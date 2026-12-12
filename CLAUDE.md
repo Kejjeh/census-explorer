@@ -19,8 +19,8 @@ acceptance (`docs/HOSPITALS.md`, `docs/RELEASE_CHECKLIST.md`). There is no HANDO
 ## Commands (verified from repo root, Windows)
 
 ```bash
-python -m pytest -q                                   # ~50s. Expect: 517 passed, 6 skipped, 48 subtests passed
-python -B -m unittest discover -s tests -t .          # what CI runs. Expect: Ran 523 tests ... OK (skipped=6)
+python -m pytest -q                                   # ~50s. Expect: 521 passed, 6 skipped, 48 subtests passed (Linux: 524 passed, 3 skipped)
+python -B -m unittest discover -s tests -t .          # what CI runs. Expect: Ran 527 tests ... OK (skipped=6; Linux skipped=3)
 python -m census_explorer.cli fixtures build          # offline; writes data/fixture-processed/
 python -m census_explorer.cli serve --data-dir data/fixture-processed   # fixture mode at http://127.0.0.1:8765/
 ```
@@ -96,7 +96,7 @@ Load these with the Skill tool when the situation comes up; the user does not ne
 
 ## Before you finish any task
 
-1. `python -m pytest -q` -> `517 passed, 6 skipped, 48 subtests passed` (more passed is fine if you added tests).
+1. `python -m pytest -q` -> `521 passed, 6 skipped, 48 subtests passed` (more passed is fine if you added tests).
 2. If you touched the UI: fixture-mode serve loads `/` and `/api/status` reports `"data_mode":"fixture"`.
 3. No new network call outside `census_explorer/retrieve/`; no new third-party dependency.
 4. `git diff --stat` -> only files you meant to change; nothing under `data/`, `artifacts/` or `site/`.

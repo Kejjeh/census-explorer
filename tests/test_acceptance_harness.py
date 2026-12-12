@@ -147,6 +147,13 @@ class PreflightTests(unittest.TestCase):
                            "--static", self.stub.base + "/census-explorer/",
                            reason='data_mode is "fixture"')
 
+    def test_directory_journey_refuses_a_fixture_build_without_rehearsal(self):
+        # The HFIS directory journey is acceptance only on live data; a fixture
+        # run needs --rehearsal and is then titled as a synthetic rehearsal.
+        self.stub.routes["/api/status"] = status({"data_mode": "fixture"})
+        self.assertRefused("directory.mjs", "--local", self.stub.base + "/",
+                           reason='data_mode is "fixture"')
+
 
 class HarnessSyntaxTests(unittest.TestCase):
     def test_every_script_parses(self):
@@ -154,7 +161,7 @@ class HarnessSyntaxTests(unittest.TestCase):
         if node is None:
             self.skipTest("Node is not installed")
         scripts = sorted(HERE.glob("*.mjs"))
-        self.assertEqual([p.name for p in scripts], ["briefs.mjs", "journeys.mjs", "lib.mjs"])
+        self.assertEqual([p.name for p in scripts], ["briefs.mjs", "directory.mjs", "journeys.mjs", "lib.mjs"])
         for script in scripts:
             proc = subprocess.run([node, "--check", str(script)],
                                   capture_output=True, text=True, timeout=60)
