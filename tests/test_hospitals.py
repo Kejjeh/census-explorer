@@ -424,8 +424,66 @@ class RegistryBuild(unittest.TestCase):
         self.assertTrue(all(c["passed"] for c in self.reg["reports"]["checks"]))
 
     def test_dates_stay_separate_by_provider(self):
-        self.assertEqual(set(self.reg["dates"]), {"cms", "nys", "acs"})
+        self.assertEqual(set(self.reg["dates"]), {"cms", "nys", "nys_certification", "acs"})
         self.assertIn("2026-08-13", self.reg["dates"]["cms"])
+        # Certification records carry their own source date and retrieval.
+        self.assertIn("HFIS Certification (2g9y-7kqm) rows updated", self.reg["dates"]["nys_certification"])
+        self.assertIn(self.reg["retrieval_manifest_id"], self.reg["dates"]["nys_certification"])
+
+
+class DirectoryRoles(unittest.TestCase):
+    """Milestone 1: hospitals, hospital divisions and extension sites stay
+    distinct, and every published main-site link appears on its main site."""
+
+    @classmethod
+    def setUpClass(cls):
+        rows = default_rows()
+        # A hospital that lists another hospital as its main site (a division,
+        # as HFIS 2 lists HFIS 1), and a second extension clinic.
+        rows["nys_general"] += [
+            gen_row("808", "Hospital", "200 Main St", main="0101", name="Synthetic South Campus"),
+            gen_row("909", "School Based Hospital Extension Clinic", "300 Main St", main="0101"),
+        ]
+        with offline(), temp_root() as root:
+            fetch(root, rows=rows)
+            cls.reg, _ = H.build_registry(H.load_inputs(root, None, CFG), CFG,
+                                          county_shapes=COUNTIES)
+        cls.sites = {s["fac_id"]: s for s in cls.reg["sites"]}
+
+    def test_each_site_has_one_role_from_type_and_main_site_link(self):
+        roles = {k: s["site_role"] for k, s in self.sites.items()}
+        self.assertEqual(roles["0101"], "hospital")
+        self.assertEqual(roles["808"], "hospital_division")
+        self.assertEqual(roles["303"], "hospital")
+        for ext in ("202", "606", "707", "909"):
+            self.assertEqual(roles[ext], "extension")
+        c = self.reg["reports"]["counts"]
+        self.assertEqual(c["sites_by_role"], {"hospital": 3, "hospital_division": 1, "extension": 4})
+        self.assertEqual(sum(c["sites_by_role"].values()), c["hospital_family_sites"])
+        # A division is still a hospital: the hospital count includes it.
+        self.assertEqual(c["hospital_sites"], 4)
+        self.assertEqual(sum(c["hospitals_by_type"].values()), c["hospital_sites"])
+        self.assertEqual(sum(c["extensions_by_type"].values()), c["extension_sites"])
+
+    def test_main_site_lists_every_linked_site_by_role(self):
+        main = self.sites["0101"]
+        self.assertEqual(main["linked_divisions"], ["808"])
+        self.assertEqual(main["linked_extensions"], ["202", "707", "909"])
+        self.assertEqual(main["operated_site_count"], 4)
+        for fid in main["linked_divisions"] + main["linked_extensions"]:
+            self.assertEqual(self.sites[fid]["main_site_fac_id"], "0101")
+        # A main site outside the registry is never given children.
+        self.assertTrue(all(not s["linked_divisions"] and not s["linked_extensions"]
+                            for k, s in self.sites.items() if k != "0101"))
+        ids = {c["check_id"]: c["passed"] for c in self.reg["reports"]["checks"]}
+        self.assertTrue(ids["site_roles_partition"] and ids["linked_sites_match_main_site_links"])
+
+    def test_hospitals_without_a_cms_candidate_stay_in_the_directory(self):
+        lonely = [s for s in self.sites.values()
+                  if s["type_group"] == "hospital"
+                  and not any(c["role"] == "hospital_candidate" for c in s["cms_candidates"])]
+        self.assertTrue(lonely)
+        self.assertEqual(self.reg["reports"]["counts"]["hospitals_without_cms_candidate"], len(lonely))
 
 
 class TamperedInputs(unittest.TestCase):

@@ -534,6 +534,8 @@ async function hospitalLayer(mode, url) {
 
   await page.check('#hosp-toggle');
   await page.waitForSelector('#hosp-summary', { timeout: 60000 });
+  // The directory opens on hospitals; these phase 1 checks cover every site.
+  await page.check('#hosp-ext'); await page.waitForTimeout(200);
   const reg = await page.evaluate(() => HospitalLayer._state.reg);
   const sites = reg.sites;
   report.check(sites.length === reg.reports.counts.hospital_family_sites && reg.cms_entities.length === reg.reports.counts.cms_ny_rows,
@@ -730,6 +732,7 @@ async function hospitalKeyboard(mode, url) {
   await page.keyboard.press('Space');
   await page.waitForSelector('#hosp-summary', { timeout: 60000 });
   report.check(await page.isChecked('#hosp-toggle'), 'Space turns the layer on');
+  await page.check('#hosp-ext'); await page.waitForTimeout(200);
   presses.search = await tabTo(page, "el.id === 'hosp-q'", 'the hospital search');
   const name = await page.evaluate(() => HospitalLayer._state.reg.sites.find((s) => s.type_group === 'hospital' && s.certified_beds.some((b) => b.beds !== null)).name);
   await page.keyboard.type(name.slice(0, 14));
