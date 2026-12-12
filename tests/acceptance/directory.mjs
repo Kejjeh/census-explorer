@@ -123,8 +123,16 @@ async function directory(mode, url) {
   report.check(ids.has(MAIN) && divIds.every((d) => ids.has(d)) && !extIds.some((e) => ids.has(e)),
     `default view: HFIS ${MAIN} and its division(s) are listed; its extension sites are not`);
   const m0 = await marks(page);
+  const expectedMapIds = reg.sites.filter((site) => ids.has(site.fac_id)
+    && site.map_status === 'mapped').map((site) => site.fac_id).sort();
+  const statewide = await page.evaluate(() => state.catalog.statewide);
   report.check(!extIds.some((e) => m0.includes(e)) && m0.every((f) => ids.has(f)),
     'default map: markers come only from the listed hospitals');
+  if (statewide) {
+    report.check(await page.evaluate(() => state.scope === 'nys' && state.level === 'county')
+      && JSON.stringify(m0.sort()) === JSON.stringify(expectedMapIds),
+    'the Hospitals entry draws every mappable hospital statewide', m0.length);
+  }
   const csv0 = await csvRows(page);
   report.check(csv0.length === filtered.length && csv0.every((r) => r.type_group === 'hospital')
     && csv0.some((r) => r.hfis_fac_id === MAIN && r.site_role === 'hospital'),
@@ -243,6 +251,10 @@ async function directory(mode, url) {
   await direct.page.waitForSelector(`#hosp-detail ul[data-role="extension"] li`, { timeout: 60000 }).catch(() => null);
   report.check(await direct.page.isChecked('#hosp-toggle') && (await text(direct.page, '#hosp-detail h3')) === main.name.replace(/\s+/g, ' ').trim(),
     `#hospitals/site/${MAIN} opens the layer and that profile`);
+  if (statewide && main.map_status === 'mapped') {
+    report.check((await marks(direct.page)).includes(MAIN),
+      'a direct profile address draws the selected hospital on the statewide map', MAIN);
+  }
   await finish(direct, `${mode} profile address`);
 }
 

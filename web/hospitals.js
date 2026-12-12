@@ -344,9 +344,14 @@ function createHospitalLayer() {
         go(parseHospitalRoute(ROUTE_PREFIX));
       });
     }
-    window.addEventListener('hashchange', () => {
+    window.addEventListener('hashchange', (event) => {
       const route = parseHospitalRoute(location.hash);
-      if (route) go(route, { fromHistory: true });
+      if (route) {
+        go(route, { fromHistory: true });
+      } else if (parseHospitalRoute(new URL(event.oldURL).hash) && hs.on) {
+        $h('hosp-toggle').checked = false;
+        setOn(false);
+      }
     });
     const first = parseHospitalRoute(location.hash);
     if (first) go(first);
@@ -354,11 +359,14 @@ function createHospitalLayer() {
 
   /** Open the Hospitals entry, or one profile, from an address. */
   async function go(route, opts = {}) {
+    const address = location.hash;
+    await hs.deps.openDirectoryMap();
+    if (location.hash !== address) return;
     if (!hs.on) {
       $h('hosp-toggle').checked = true;
       await setOn(true);
     }
-    if (!hs.reg) return;
+    if (!hs.reg || !hs.on || location.hash !== address) return;
     if (route.site && hs.sitesById.has(route.site)) {
       openSite(route.site, { focus: true, route: false });
       return;
