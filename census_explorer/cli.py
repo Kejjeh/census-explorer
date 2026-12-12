@@ -441,8 +441,11 @@ def _dispatch(args, root: Path, cfg: config_mod.ProjectConfig, log) -> int:
         from . import hospitals as hospitals_mod
         from .retrieve import hospitals as hospitals_fetch
         if args.hospitals_action == "fetch":
-            log("LIVE retrieval of the hospital sources (CMS Provider Data Catalog, "
-                "health.data.ny.gov, data.ny.gov). No key is used.")
+            if args.reuse_cms_from:
+                log("LIVE retrieval of New York sources with the specified cached CMS release.")
+            else:
+                log("LIVE retrieval of the hospital sources (CMS Provider Data Catalog, "
+                    "health.data.ny.gov, data.ny.gov). No key is used.")
             manifest = hospitals_fetch.fetch_all(root, reuse_cms_from=args.reuse_cms_from, log=log)
             for src, info in manifest.inputs["sources"].items():
                 log(f"  {src}: {info['rows']} rows (provider count {info['api_count']})")
