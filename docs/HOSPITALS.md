@@ -259,6 +259,25 @@ python -m census_explorer.cli site build --base /census-explorer/ \
   `app.js`, `app.css`, `static.js`, `index.html`, `data/manifest.json` and
   `data/digests.json`.
 
+### Refreshing HFIS independently of CMS
+
+To refresh the New York files using an existing CMS release, supply its local
+hospital retrieval manifest explicitly. For example, a checkout with the
+September 26 retrieval and its raw artifacts can run:
+
+```sh
+python -m census_explorer.cli hospitals fetch --reuse-cms-from hospitals-20260926T011722+0000
+python -m census_explorer.cli verify manifests
+python -m census_explorer.cli hospitals build
+```
+
+This fetches and validates the New York sources and terms. It copies the
+original CMS data, metadata and dictionary after checking their hashes,
+sizes, source identity, mode and configuration. The new manifest records
+the earlier CMS manifest, release and original retrieval timestamps. A
+regular fetch still refreshes every source. A first checkout needs a complete
+prior retrieval to use the reuse option.
+
 ## Release candidate (not published)
 
 This candidate is built at code `3b8d965` against the pinned census release
