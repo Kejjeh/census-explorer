@@ -566,7 +566,10 @@ async function hospitalLayer(mode, url) {
     `county filter (${expected[0].county_name}, ${county}): the map draws exactly its sites whose point lies in that county`,
     `${marks.length} markers; ${expected.length} sites, ${nUnlocated} unlocated, ${nConflict} with a point in another county`);
   const n = (x) => x.toLocaleString('en-US');
-  report.check(summary.startsWith(`${n(expected.length)} of ${n(sites.length)} sites match (county = the county HFIS lists).`)
+  const hospitalCount = sites.filter((s) => s.type_group === 'hospital').length;
+  report.check(summary.startsWith(`${n(expected.length)} of ${n(sites.length)} sites match, extension sites included`)
+    && summary.includes(`${n(hospitalCount)} hospitals and ${n(sites.length - hospitalCount)} extension sites in all`)
+    && summary.includes('County = the county HFIS lists.')
     && summary.includes(`${n(expectedMapped.length)} ${expectedMapped.length === 1 ? 'is' : 'are'} drawn on the map`)
     && summary.includes(`${n(nUnlocated)} ${nUnlocated === 1 ? 'has' : 'have'} no published location`)
     && (!nConflict || summary.includes(`${n(nConflict)} ${nConflict === 1 ? 'is' : 'are'} not drawn because the published point lies outside the listed county`))
@@ -666,7 +669,8 @@ async function hospitalLayer(mode, url) {
   await page.click(`#hosp-detail button[data-open-fac="${op.main_site_fac_id}"]`); await page.waitForTimeout(150);
   const mainText = await text(page, '#hosp-detail');
   report.check(opText.includes('Hospital extension site') && opText.includes(`HFIS ${op.main_site_fac_id}`)
-    && mainText.includes(`${op.main_site_name}`) && mainText.includes('list this as their main site'),
+    && (await text(page, '#hosp-detail h3')) === sites.find((s) => s.fac_id === op.main_site_fac_id).name
+    && await page.isVisible(`#hosp-detail ul[data-role="extension"] button[data-open-fac="${op.fac_id}"]`),
   'an extension site links to its main site, which lists the sites under it', `${op.fac_id} → ${op.main_site_fac_id}`);
   report.check(!/star rating/i.test(mainText) && !/of 5\b/.test(mainText),
     'no CMS rating is shown on an HFIS site');
