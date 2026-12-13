@@ -40,6 +40,34 @@
 .mc .mcAmount{font-size:16px;color:#11394a;margin:10px 0}
 .mc .mcAmount b{font-size:32px;letter-spacing:-.04em;margin-right:6px}
 .mc .mcNotes summary{cursor:pointer;color:#103345;font-weight:650}
+.mc .mcTrail{margin-top:15px;border-top:1px solid #d5e4e5;padding-top:14px}
+.mc .mcTrail :is(p,td,th){font-size:13px}
+.mc .mcTrail :is(td,th){padding:6px 7px}
+.mc .mcTrail .mcControls label,.mc .mcCommunity .mcControls label{min-width:0}
+.mc .mcTrail .mcControls{display:block;max-width:100%}
+.mc .mcPeer{color:#315e95}
+.mc .mcTrack{min-width:58px;text-align:right;position:relative;isolation:isolate}
+.mc .mcTrack i{position:absolute;inset:0 auto 0 0;z-index:-1;background:#a0dccd;border-radius:3px}
+.mc .mcTrack .mcPeerBar{background:#bdd9f4}
+.mc .mcTrack span{padding-right:4px}
+.mcCommunity .mcPair{margin:18px 0 16px;gap:24px}
+.mcCommunity .mcPair>div,.mcCommunity .mcControls label{min-width:0}
+.mcCommunity .mcControls{align-items:flex-end}
+.mcCommunity .mcControls button{min-height:35px;padding:5px 10px}
+.mcCommunity p{font-size:14px}
+.mc .mcCounties path{cursor:pointer}
+.mc .mcCounties path:hover{stroke:#102e43;stroke-width:2px}
+.mc .mcScale{display:flex;flex-wrap:wrap;gap:5px 11px;font-size:12px;margin-bottom:6px}
+.mc .mcScale i{display:inline-block;vertical-align:middle;height:13px;width:13px;border-radius:2px;margin-right:4px}
+.mc .mcFacts{margin:8px 0}
+.mc .mcFacts>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;font-size:14px;padding:8px;border-bottom:1px solid #d5e4e5}
+.mc .mcFacts dt{flex:1 1 130px}
+.mc .mcFacts dd{margin:0;font-weight:680;text-align:right}
+.mc .mcActive{background:#e1f4ef}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes mcResize{from{r:var(--prior)}}
+ .mc .mcMoving{animation:mcResize .55s ease-out}
+}
 @media(max-width:980px){
  .mc .mcPair{grid-template-columns:minmax(0,1fr);gap:0}
  .mc .mcDetail .mcScroll{max-height:335px}
@@ -60,5 +88,5 @@
 @media print{
  .mc .mcScroll,.mc .mcDetail .mcScroll{max-height:none;overflow:visible}
  .mc .mcActions,.mc .mcControls,.mc .mcCounter input{display:none}
- .mc .mcMap,.mc .mcYears,.mc .mcDetail{break-inside:avoid}
+ .mc .mcMap,.mc .mcYears,.mc .mcDetail,.mc .mcTrail,.mc .mcFacts{break-inside:avoid}
 }

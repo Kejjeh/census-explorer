@@ -94,7 +94,7 @@
       <label>Code type<select data-kind><option>MS-DRG</option><option>CPT</option></select></label>
       <label>Billing code<input data-code value="470" maxlength="12"></label><button type="button">Compare rates</button></div>
       <div data-comparison aria-live="polite"></div>
-      <p class="muted">June 2026 · MS-DRG inpatient or CPT outpatient. Try MS-DRG 470 or CPT 70551. Only unmodified facility rows with a unique positive dollar rate qualify. Each plan loads three verified files on request.</p>
+      <p class="muted">June 2026 · MS-DRG inpatient or CPT outpatient. Try Cigna MS-DRG 470 (daily rate) or CPT 70551 (per unit). Each plan loads three verified files. Only unmodified facility rows with one positive dollar value qualify. Other rows can have different billing units or contract limits.</p>
       ${groups.map(([pfi,k])=>ref(data.lab.links[k],data.sites[pfi].name)).join(' · ')}`;
     const pick=k=>box.querySelector('[data-'+k+']');
     const status=pick('comparison'),button=box.querySelector('button');
@@ -108,10 +108,19 @@
           const ref=records.find(([n])=>n===plan)[1],rows=await AtlasSource.rateFile(ref);
           return {pfi,name:data.sites[pfi].name,amount:dollar(rows,kind,code)};
         }));
-        if(seq===token)status.innerHTML=grid(items,id)+items.filter(i=>i.amount===null).map(i=>`<small>${esc(i.name)} · No unique dollar rate. </small>`).join('');
+        if(seq===token)status.innerHTML=campusGrid(items,id,plan,kind,code);
       }catch{if(seq===token)status.textContent='Could not verify these files. Try again.'}
       finally{if(seq===token)button.disabled=false}
     };
+  }
+  function campusGrid(items,id,plan,kind,code){
+    // The legacy extracts drop contract terms. Compare only independently checked units.
+    const unit=plan==='Cigna'&&kind==='MS-DRG'&&code==='470'?'per day of care':
+      plan==='Cigna'&&kind==='CPT'&&code==='70551'?'per unit':null;
+    if(!unit)return '<p>Individual disclosures only. Billing units or limits may differ, so a comparison is unavailable.</p>'+
+      items.map(i=>`<p>${esc(i.name)} · ${i.amount===null?'No unique dollar rate':cash(i.amount)}</p>`).join('');
+    return `<p><strong>Rates ${unit}</strong></p>`+grid(items,id)+
+      items.filter(i=>i.amount===null).map(i=>`<small>${esc(i.name)} · No unique dollar rate. </small>`).join('');
   }
   function mount(profileEl,priceEl,data,id){
     profileEl.innerHTML=profile(data,id);
@@ -129,7 +138,7 @@
     };
     cohort.onchange();
   }
-  const api={load,lookup,weights,mount,grid,dollar,profile};
+  const api={load,lookup,weights,mount,grid,dollar,profile,campusGrid};
   scope.AtlasPayers=api;
   if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
