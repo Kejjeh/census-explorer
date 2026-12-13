@@ -52,3 +52,8 @@ jobs:
               assert not problems,(year,problems)
           print('All 14 independent CSV comparisons passed')
           PY
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify all vintage checks with the browser parser
+        run: CMS_REVIEW_INPUT="$RUNNER_TEMP/review/originals" node --test tests/js/hospital-intel-cms.test.js
