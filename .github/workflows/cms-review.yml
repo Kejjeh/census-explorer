@@ -1,0 +1,43 @@
+name: Review CMS cost report sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/cms-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Review official CMS cost reports for 2011 through 2023'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Inspect each public source separately, retaining only checksums and counts in the log
+        run: |
+          python -B - <<'PY'
+          from census_explorer import cms_acquire as acq, cms_history as cms
+          from pathlib import Path
+          import json, tempfile, time
+          failed = []
+          for year in reversed(acq.YEARS):
+              for attempt in range(3):
+                  try:
+                      with tempfile.TemporaryDirectory() as root:
+                          item = acq.acquire(Path(root)/'source', [year], fetch=True)
+                          print('CMS_CHECK', year, json.dumps(item['pins'][year]), json.dumps(item['coverage'][year]), flush=True)
+                      break
+                  except Exception as exc:
+                      print('CMS_FAILURE', year, type(exc).__name__, str(exc)[:200], flush=True)
+                      if attempt == 2:
+                          failed.append(year)
+                      else:
+                          time.sleep(2**attempt)
+          if failed:
+              raise SystemExit('Unverified editions ' + ', '.join(failed))
+          PY
