@@ -1,0 +1,77 @@
+{
+  "catalog_modified": "2026-12-11",
+  "catalog_sha256": "17bc48a025b77c366b54aca1c77a988f9dd4276960c49241610dcb19e5f3adf0",
+  "catalog_url": "https://data.cms.gov/data.json",
+  "sources": {
+    "2011": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/0a31449d-f83f-4873-ba85-22accb8092ec/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/b9d68c82-8adb-46f0-9d9a-d49f2b3e9319/CostReport_2011_Final.csv"
+    },
+    "2012": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/03e9562b-7424-430b-87d8-1901959b84d0/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/1ed975f4-abc2-4e71-90c2-0d81cea4c3b8/CostReport_2012_Final.csv"
+    },
+    "2013": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/e4d392f3-f91d-4e04-8308-33adc098cae1/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/33bcf4f2-fbaf-4d82-b945-f9ac40896525/CostReport_2013_Final.csv"
+    },
+    "2014": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/fa5caf84-7fef-453b-845f-d4e28e80d98e/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/64bbb8b4-55c1-410f-a676-afff804e571c/CostReport_2014_Final.csv"
+    },
+    "2015": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/56c94ab5-aafe-41d8-adc3-1c02269970c6/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/ccf521c3-429e-4ac5-889d-e2e07d9b0b82/CostReport_2015_Final.csv"
+    },
+    "2016": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/b2af4307-65aa-40fb-a6ff-88d05a919fd2/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/e35f9c2f-8b57-44d6-9b4d-20dc1ea3d89f/CostReport_2016_Final.csv"
+    },
+    "2017": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/62b6b160-3f7f-4a31-898e-996a410fc9a1/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/e708feb7-2645-4e94-8e97-7780f93d41a0/CostReport_2017_Final.csv"
+    },
+    "2018": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/2caad1a6-e674-47ce-84e7-d14a945e38c9/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/e26efb20-0229-4b2a-861f-0552d9260bab/CostReport_2018_Final.csv"
+    },
+    "2019": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/90a10951-7457-4dc8-849d-4b344840f9c8/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/93e2ef4e-7e38-41b8-b858-6434061194fb/CostReport_2019_Final.csv"
+    },
+    "2020": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/4ebc26db-f8f2-4f7e-89cd-a5bc84dcbfbd/data-viewer",
+      "publisher_modified": "2026-09-30",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/3751e76b-c99e-48d0-b1e5-0706d9eeaf4d/CostReport_2020_Final.csv"
+    },
+    "2021": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/98b7383e-ad67-44d5-a7d8-0a80a92a72c1/data-viewer",
+      "publisher_modified": "2026-10-05",
+      "url": "https://data.cms.gov/sites/default/files/2026-10/8b21076c-309e-4eff-a3fe-bd11dff527ca/CostReport_2021_Final.csv"
+    },
+    "2022": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/8457c184-a531-40db-8597-2497fec80c7a/data-viewer",
+      "publisher_modified": "2026-10-05",
+      "url": "https://data.cms.gov/sites/default/files/2026-10/1be4ec08-6d9d-4e05-b871-c4d74fe81089/CostReport_2022_Final.csv"
+    },
+    "2023": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/f08d4c46-c0e4-4bcb-a54a-c62c87d59251/data-viewer",
+      "publisher_modified": "2026-10-05",
+      "url": "https://data.cms.gov/sites/default/files/2026-10/e48e1326-aeeb-4ad4-acf6-a506871b6d20/CostReport_2023_Final.csv"
+    },
+    "2024": {
+      "identifier": "https://data.cms.gov/data-api/v1/dataset/44060663-47d8-4ced-a115-b53b4c270acb/data-viewer",
+      "publisher_modified": "2026-10-05",
+      "url": "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+    }
+  }
+}

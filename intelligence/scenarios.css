@@ -1,0 +1,61 @@
+.scenarioLab .scHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.scenarioLab .scHeader[data-sc-anchor]{margin-top:20px;scroll-margin-top:20px}
+.scenarioLab .scLayout{display:grid;grid-template-columns:minmax(270px, .39fr) minmax(0,1fr);gap:16px;align-items:start}
+.scenarioLab .scCompare{display:grid;grid-template-columns:1fr .8fr;gap:20px;margin-top:20px}
+.scenarioLab .scCompare>div{min-width:0}
+.scenarioLab .scKnob{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;font-size:14px;font-weight:590;margin:5px 0 0}
+.scenarioLab .scKnob output{color:#00665e;white-space:nowrap;font-weight:740}
+.scenarioLab .scKnob input{accent-color:#00756b;grid-column:1/-1;padding:0;min-height:27px;cursor:pointer;margin:0;width:100%}
+.scenarioLab .scControls button{font-size:13px;padding:6px 9px;min-height:33px}
+.scenarioLab .scControls button[data-sc-stress]{width:100%;margin-top:14px}
+.scenarioLab .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.scenarioLab .stat{padding:13px 14px}
+.scenarioLab .stat strong{font-size:clamp(21px,2.1vw,27px);overflow-wrap:anywhere}
+.scenarioLab summary{cursor:pointer;font-weight:650}
+.scenarioLab details{padding-top:14px;border-top:1px solid var(--line);margin-top:14px;font-size:14px}
+.scenarioLab .scAlert{padding:14px 17px;background:#fff6df;border-left:4px solid #b7651f;grid-column:1/-1}
+.scenarioLab .scNote{line-height:1.43}
+.scenarioLab .scLedger td,.scenarioLab .scLedger th{font-size:13px;padding:7px 5px}
+.scenarioLab .scLedger th{position:static;background:none;font-weight:500}
+.scenarioLab .scLedger .scTotal :is(th,td){font-weight:690;background:#eef5f4}
+.scenarioLab .scDriver{margin:14px 0;font-size:13px}
+.scenarioLab .scDriver>div:first-child{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.scenarioLab .scRail{position:relative;background:#e6edef;border-radius:5px;height:7px;margin-top:6px}
+.scenarioLab .scRail i{display:block;background:#00756b;height:100%;border-radius:5px}
+.scenarioLab .scRail .scLoss{background:#ac4926}
+.scenarioLab .scRange{border-radius:11px;background:#103345;color:white;padding:18px;margin-top:12px}
+.scenarioLab .scRange .eyebrow{color:#97e6d0}
+.scenarioLab .scRange h3{color:white}
+.scenarioLab .scRange .muted,.scenarioLab .scRange small{color:#c5dbdf;margin-bottom:0}
+.scenarioLab .scQuantiles{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;line-height:1.4;margin:12px 0}
+.scenarioLab .scQuantiles b{display:block;font-size:20px;font-weight:680}
+.scenarioLab .scCapacity{grid-template-columns:1fr 1fr}
+.scenarioLab .scMap{background:#e6f1f5;display:block;width:100%;border-radius:10px}
+.scenarioLab .scSelected{padding:9px 13px;background:#fff2e6;margin-top:10px;border-radius:8px;color:#763e18;font-size:13px}
+.scenarioLab .scTable :is(td,th){padding:6px 4px;font-size:12px}
+.scenarioLab .scTable button{font-size:12px;padding:4px;border:0;text-align:left;font-weight:590;color:#00675f;min-height:32px;background:transparent}
+.scenarioLab .scTable button[aria-pressed=true]{color:#793e1a;background:#fff2e6}
+.scenarioLab .scTable tr:has([aria-pressed=true]) td{background:#fff2e6}
+.scenarioLab .scCapacity .scroll{max-height:325px;margin-top:9px}
+@media(max-width:1090px){
+ .scenarioLab .scCompare{grid-template-columns:1fr}
+ .scenarioLab .stats{grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr))}
+}
+@media(max-width:835px){
+ .scenarioLab .scLayout{grid-template-columns:1fr;gap:0}
+ .scenarioLab .scControls,.scenarioLab .scControls details[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+ .scenarioLab .scControls :is(details,.cardtop,details summary,.scNote,[data-sc-stress]){grid-column:1/-1}
+ .scenarioLab .scKnob{display:flex;flex-wrap:wrap;gap:0 6px;justify-content:space-between;align-content:flex-end;font-size:13px}
+}
+@media(max-width:540px){
+ .scenarioLab .scControls,.scenarioLab .scControls details[open]{display:block}
+ .scenarioLab .scLedger :is(td,th){font-size:12px}
+ .scenarioLab .stats{grid-template-columns:1fr}
+ .scenarioLab .stat{padding:11px 14px}
+ .scenarioLab .stat strong{margin:2px 0;font-size:22px}
+}
+@media print{
+ .scenarioLab .scKnob input,.scenarioLab :is([data-sc-jump],[data-sc-reset],[data-sc-stress]){display:none}
+ .scenarioLab .scRange,.scenarioLab .scRange :is(h3,small,.muted,.eyebrow){color:#103345;background:white}
+ .scenarioLab .scCapacity .scroll{max-height:none}
+}

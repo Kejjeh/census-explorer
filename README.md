@@ -1,5 +1,16 @@
 # Census Explorer
 
+## New York Hospital Atlas
+
+For the hospital project, start with the [development handoff](docs/platform/HANDOFF.md),
+[validation register](docs/platform/VALIDATION.md) and [roadmap](docs/platform/ROADMAP.md).
+The [Atlas](https://kejjeh.github.io/census-explorer/atlas.html) and
+[Model Lab](https://kejjeh.github.io/census-explorer/models/) have separate release checks.
+The [warehouse](docs/platform/WAREHOUSE.md) runs locally on reviewed inputs.
+Keep source archives and analytical databases outside the public site.
+
+## Census project
+
 **Turn a question about a place into a defensible brief someone can
 understand, check and reuse.**
 
