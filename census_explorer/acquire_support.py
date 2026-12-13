@@ -17,7 +17,9 @@ from .statement_review import REPORTS, HOSTS
 EINS = """111631746 815323275 160743905 453049405 111631837 135596796
 141338465 160743102 160743301 161471634 160743921 146049030
 160743310 161012691 222807681 150532054 160743226 150532180
-160756336 160743979 223093394 160743094 150539039 131740122 111631788""".split()
+160756336 160743979 223093394 160743094 150539039 131740122 111631788
+161523353 222565278 161533232 113418133 111635081 111631781 160960470 160743134
+131624096 131740114 131974191 112868878 111665825 133957095 111630755 141349558 141338307""".split()
 PP = 'https://projects.propublica.org/nonprofits/'
 CMS = 'https://www.medicaid.gov/medicaid/managed-care/'
 OSC = 'https://wwe2.osc.state.ny.us/transparency/checkbook/chkbkMain.cfm'
@@ -106,7 +108,7 @@ def pdf_index(path, key):
 
 def filings(doc, ein):
     org = doc['organization']
-    if str(org['ein']).zfill(9) != ein or org['state'] != 'NY':
+    if str(org['ein']).zfill(9) != ein or org['state'] != ('PA' if ein == '160743226' else 'NY'):
         raise ValueError('Check organization')
     rows = []
     for v in doc['filings_with_data']:
@@ -117,6 +119,34 @@ def filings(doc, ein):
                 raise ValueError('Unexpected figure')
             rows.append(values)
     return org['name'], rows
+
+
+def tax_xml(root, ein, doc, fetch):
+    from defusedxml.ElementTree import fromstring
+    links = re.findall(r'download-xml\?object_id=(\d{18})', doc)
+    for number in list(dict.fromkeys(links))[:1]:
+        key = 'form'+number
+        path = read(root, key, PP+'download-xml?object_id='+number, 'xml', fetch)
+        if not path:
+            continue
+        try:
+            tree = fromstring(path.read_bytes())
+            for node in tree.iter():
+                node.tag = node.tag.split('}')[-1]
+            if tree.findtext('ReturnHeader/Filer/EIN') != ein:
+                raise ValueError('EIN mismatch')
+            form = tree.find('ReturnData/IRS990')
+            if form is None:
+                raise ValueError('Form mismatch')
+            fields = ('CYTotalRevenueAmt', 'CYTotalExpensesAmt', 'TotalAssetsEOYAmt',
+                      'TotalLiabilitiesEOYAmt', 'NetAssetsOrFundBalancesEOYAmt',
+                      'CYProgramServiceRevenueAmt', 'CYContributionsGrantsAmt',
+                      'CYSalariesCompEmpBnftPaidAmt')
+            values = [int(form.findtext(k)) if form.findtext(k) else None for k in fields]
+            emit('return', ein, number, tree.findtext('ReturnHeader/TaxPeriodBeginDt'),
+                 tree.findtext('ReturnHeader/TaxPeriodEndDt'), values)
+        except Exception as exc:
+            emit('reject', key, type(exc).__name__)
 
 
 def collect(root, fetch):
@@ -156,6 +186,7 @@ def collect(root, fetch):
             time.sleep(.55)
         page = read(root, 'listing'+ein, PP+'organizations/'+ein, 'html', fetch)
         if page:
+            tax_xml(root, ein, page.read_text('utf8', errors='ignore'), fetch)
             reports = sorted(set(re.findall(r'202[3-6]-\d\d-GSAFAC-\d{10}', page.read_text('utf8', errors='ignore'))))
             emit('listing', ein, reports)
             audits.update(reports)

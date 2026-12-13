@@ -15,10 +15,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: |
-          python -m pip install -q openpyxl==3.1.5 defusedxml==0.7.1
+      - run: python -m pip install -q openpyxl==3.1.5 defusedxml==0.7.1
+      - if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'schedules')
+        run: |
           python -B -m census_explorer.support_rates "$RUNNER_TEMP/public-rates" --fetch
-      - if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'and audits')
+      - if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'audits')
         run: |
           if ! command -v pdftotext >/dev/null; then
             sudo apt-get update -qq
