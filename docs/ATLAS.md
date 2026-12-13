@@ -66,7 +66,7 @@ node tests/atlas_pages.cjs /path/to/december/pages staging
 node tests/atlas_release.cjs atlas.html /path/to/december/pages
 ```
 
-The seven-file overlay replaces the hospital directory, four supporting navigation headers and the digest inventory, then adds the public dashboard. The dashboard loads a subset of 21 pre-existing release tables from the same origin and checks each digest. Explore starts with the payer table and the two selected filing years when available. A direct Patient markets link starts with the payer table and county geometry. Hospital profiles request the full filing history, site history and clinical details. The financial workbook waits for all 15 filing years. Concurrent views share outstanding requests. A failed verification can be retried. Case costs, prices and projects are verified on demand against their release hashes.
+The overlay replaces the hospital directory, four supporting navigation headers and the digest inventory, then adds the public dashboard and four model lab files. The dashboard loads a subset of 21 pre-existing release tables from the same origin and checks each digest. Explore starts with the payer table and the two selected filing years when available. A direct Patient markets link starts with the payer table and county geometry. Hospital profiles request the full filing history, site history and clinical details. The financial workbook waits for all 15 filing years. Concurrent views share outstanding requests. A failed verification can be retried. Case costs, prices and projects are verified on demand against their release hashes.
 
 Run `node --test tests/js/hospital*.test.js` for the hospital checks. The Pages test compares 14 cold views and a filtered view to a full load, then checks concurrent navigation and export. The optional second release test argument serves the local peer tables through an offline fixture for the case mix, pricing, project and Excel checks. The public view and workbook mask small SPARCS counts and extra payer cells. The existing underlying public tables are unchanged. Inpatient volume comparisons flag a possible partial baseline using the HFIS opening date. This can reflect a new identifier, and prior campuses may appear under different identifiers.
 
@@ -75,6 +75,27 @@ Explore links can carry county, payer, start year, end year and sort order. Save
 ### Interpreting ZIP trends
 
 The Service area table adds a trend beside each ZIP with at least three reportable years. Each line covers 2019 through 2024 with its own scale from zero to the highest available count for that area. Compare shapes across rows and use the labeled counts for magnitude. Lines break at missing or withheld years. Small shares use additional decimal places and changes below 0.005 percentage points use a direction and a bound. Workbook values retain their original precision.
+
+## Model lab
+
+Open [Model lab](https://kejjeh.github.io/census-explorer/models/) and run the historical test. The page reads the existing Atlas directory and verifies the December 2026 SPARCS table against its pinned SHA-256 digest. There is no additional release dataset. A Web Worker trains all methods locally and retains results in tab memory. The code uses the browser platform without package dependencies.
+
+Run the following offline from the repository root. The release fixture must contain the December comparison table.
+
+```sh
+node --test tests/js/hospital-models.test.js
+node tests/atlas_models.cjs /path/to/december/pages
+```
+
+The current facility panel spans 2009–2024. Eligibility uses three prior reportable annual observations, at least 500 discharges for all payers and 100 for the requested target in each prior year, plus three reportable primary payer shares at the latest prior year. Each prediction uses prior log volume, two prior annual growth rates, and the latest prior shares for Medicaid, Medicare and commercial coverage. Payer-specific runs add the same three volume features for that payer. A missing outcome receives no score. The retained current directory can underrepresent closures and identifier changes. Reportable volume is a count of stays. A fall of at least 5% is an exploratory operational threshold.
+
+For each successive test from 2019 to 2024, train on 2012 through the previous year and standardize using that training sample. Baselines carry forward the latest count or use the pooled training event frequency. Score each site-year equally. Compare pooled 2019–23 MAE for volume and Brier loss for probabilities, including the baselines in selection. Display the best learned method on entry even when the baseline wins. Identify the actual validation selection separately. Report 2024 on its own. Choosing a model after examining the final year would turn that analysis into exploration. The test is retrospective, uses revised releases, and targets recurring sites. It cannot estimate generalization to hospitals without history. Shared system shocks, reporting changes and rare events complicate interpretation.
+
+See the in-page methods for fitting settings. Classification log loss clips probabilities to [0.000001, 0.999999]. AUC awards tied positive-negative pairs half credit. For descriptive peer groups, K-means uses prior profiles from the entire eligible year, capped at ±3 standardized units to reduce the influence of outliers. Its four groups are a fixed exploratory choice. The test suite perturbs all final outcomes to check prediction and grouping invariance. It independently recomputes baseline errors from release counts and renders all four target series, six test years and three analysis views.
+
+For a selected annual comparison, subtract the baseline loss from the model loss within each site. Resample those paired differences with replacement 2,000 times using a fixed seed and show the central 95% of the means. This is a site-composition sensitivity check conditional on the fitted models. It omits shared system effects, estimation uncertainty and changes in future years. No statistical significance claims or corrections for exploring multiple models are implied.
+
+Before advancing the release, review group definitions, masking, cohort coverage and calendar windows. Update the digest only after validation. Recheck baseline scores against the source and reserve a new evaluation year if tuning a model on previously inspected results.
 
 ## Weekly source review
 

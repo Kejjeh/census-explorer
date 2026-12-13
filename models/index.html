@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>Model lab · New York Hospital Atlas</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#analysis">Skip to results</a>
+<header><div class="frame bar">
+  <a class="brand" href="../atlas.html"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#8de0cb"/><path d="M13 5h10v8h8v10h-8v8H13v-8H5V13h8Z" fill="#103445"/><path d="M3 18h9l3-5 5 11 3-6h10" stroke="#ddfff6" fill="none" stroke-width="2"/></svg>New York Hospital Atlas</a>
+  <nav><a href="../atlas.html">Explore</a><a id="markets" href="../atlas.html#markets/1176">Patient markets</a><b>Model lab</b></nav>
+</div></header>
+<main class="frame">
+  <div class="topline"><div><div class="kicker">SPARCS &nbsp; / &nbsp; 2009–2024</div><h1>Model lab</h1></div>
+  <a href="#methods" id="learn">How it works ↓</a></div>
+  <div class="filters">
+    <label>Discharges<select id="task"><option value="All">All payers</option><option>Medicaid</option><option>Medicare</option><option>Commercial</option></select></label>
+    <label id="siteField" hidden>Focus hospital<select id="site"></select></label>
+    <label id="yearField" hidden>Test year<select id="year"></select></label>
+    <button id="run" class="solid">Run historical test →</button>
+    <button id="share" hidden>Copy link</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div id="progress" hidden><progress aria-label="Historical test" max="6" value="0"></progress></div>
+  <div id="intro">
+   <section class="hero"><div><div class="kicker">Six annual tests &nbsp; / &nbsp; One benchmark</div>
+    <h2>Can a model beat last year’s count?</h2>
+    <p>Step back to 2018. Use three years of hospital history to estimate 2019 discharges. Advance a year, retrain, and repeat through 2024.</p>
+    <p class="muted">Run the test to load the Atlas directory and one verified statewide table. Models fit in your browser. Hospital and payer selections stay on this device unless you share a link.</p>
+   </div>
+   <div class="steps">
+     <div class="kicker">How the test moves forward</div>
+     <div class="legend"><span>Training</span><span>Validation</span><span>Final test</span></div>
+     <div id="timeline"></div>
+     <small>Each row predicts one year using earlier observations only.</small>
+   </div>
+   </section>
+   <div class="tiles">
+    <section><div class="kicker">01 &nbsp; / &nbsp; Volume</div><h3>How many stays?</h3><p>Compare linear regression, a decision tree, a random forest, gradient boosting and nearest neighbors with carrying last year’s count forward.</p></section>
+    <section><div class="kicker">02 &nbsp; / &nbsp; Decline risk</div><h3>Will volume fall at least 5%?</h3><p>Compare logistic regression and four other classifiers. See how often declines occurred at each predicted probability.</p></section>
+    <section><div class="kicker">03 &nbsp; / &nbsp; Peers</div><h3>Which hospitals look alike?</h3><p>Use K-means to find groups by size, payer mix and past growth. Explore the nearest hospitals in your selected group.</p></section>
+   </div>
+  </div>
+  <div id="analysis" tabindex="-1" hidden>
+    <div class="tabs" role="group" aria-label="Analysis">
+      <button data-view="volume">Volume</button><button data-view="risk">Decline risk</button><button data-view="peers">Peer groups</button>
+    </div>
+    <div id="results"></div>
+  </div>
+  <details id="methods"><summary>Methods, coverage and limits</summary>
+   <div class="notes">
+    <h3>What is being predicted?</h3>
+    <p>Each example represents a hospital identifier and year. Volume models estimate the change relative to the prior year and convert it to whole stays, floored at zero. Risk models estimate the probability that stays fall at least 5%. The risk baseline is the observed event rate across training examples. The volume baseline carries last year’s count forward.</p>
+    <h3>Who is included?</h3>
+    <p>Use the Atlas SPARCS inpatient series linked to current facilities. Each of the three previous years needs at least 500 all-payer discharges and 100 for the selected series. The latest prior year needs reportable shares for Medicaid, Medicare and commercial coverage. The Atlas masks small counts and complementary cells. Unavailable test outcomes are excluded from scoring. A hospital missing from the list may lack sufficient history.</p>
+    <p>Counts represent stays, including repeat stays. The current directory introduces survivorship bias. A new facility identifier, partial reporting or a merger can resemble a volume shock. Annual values use the current release and may include revisions unavailable in real time. The test assumes the previous year has been released by the prediction date.</p>
+    <h3>How is the comparison kept fair?</h3>
+    <p>Models train on outcomes from 2012 through the year immediately before each test. Each hospital-year has equal weight. All models use log prior volume, two lagged annual changes and the three prior payer shares. Payer models add their own log volume and two growth rates. Scaling uses training records only. Hospital ID, ownership, current beds and financial data are excluded.</p>
+    <p>The selection uses pooled 2019–2023 error, including the pandemic years. The final 2024 year is excluded from selection. Exploring a different model after seeing 2024 is exploratory. The same hospitals recur across years, so this measures performance for returning sites. It does not establish performance for unseen facilities, causal effects or individual patient outcomes.</p>
+    <h3>Models and settings</h3>
+    <p>Linear and logistic models use an L2 penalty of 0.02 on standardized slopes with mean loss. Trees use depth 3 and a minimum of 24 examples per leaf. The random forest averages 40 bootstrap trees of depth 6 with a random subset of predictors at each split. Gradient boosting adds 32 depth-2 trees to squared-error or logistic-loss gradients. K-nearest neighbors averages 25 training examples by standardized Euclidean distance. Classification trees and nearest neighbors use add-one smoothing.</p>
+    <p>K-means uses the eligible prior-year feature profiles, including sites without a test outcome. Values are standardized across that cohort and capped at three standard deviations for clustering. Ten seeded starts compete for the smallest within-group sum of squares using four clusters. Group numbers can change across years. Peer similarity reflects these inputs only.</p>
+    <p id="source">Source · December 2026 New York Hospital Atlas release, NYSDOH SPARCS annual inpatient discharges. Commercial combines Blue Cross/Blue Shield and private insurance. Each run verifies the payer table against the release checksum.</p>
+    <p>Further reading · <a href="https://otexts.com/fpp3/tscv.html">Time series cross-validation</a> · <a href="https://scikit-learn.org/stable/modules/calibration.html">Probability calibration</a> · <a href="https://scikit-learn.org/stable/common_pitfalls.html">Data leakage</a></p>
+   </div>
+  </details>
+</main>
+<footer class="frame">New York Hospital Atlas &nbsp; / &nbsp; Retrospective research · Hospital-level estimates</footer>
+</body></html>

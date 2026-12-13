@@ -1,4 +1,4 @@
-/* Test the Pages loader with the existing export and the seven-file overlay. */
+/* Test the Pages loader and model lab with the existing export and additive overlay. */
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -14,6 +14,10 @@ async function check() {
   for(const [k,v] of Object.entries(index.files)) assert.equal(hash(read(k)),v,k);
   const page=read('atlas.html').toString();
   const seed=JSON.parse(page.match(/id="records">(.+?)<\/script>/s)[1]);
+  assert.ok(page.includes('models/#site='));
+  for(const name of ['index.html','engine.js','style.css','app.js'])
+    assert.ok(index.files['models/'+name]);
+  assert.ok(read('models/app.js').toString().includes(seed.parts.mix.sha256));
   assert.ok(!seed.mix && !seed.icr);
   assert.ok(Object.values(seed.sites).every(s=>!s.diagnoses&&!s.stay&&!s.infections));
   assert.equal((read('hospitals/index.html').toString().match(/atlas\.html#profile\//g)||[]).length,218);

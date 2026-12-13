@@ -50,6 +50,11 @@ def prepare(site, hcris, out):
     page = page.replace("<noscript>", '<p class="lead" role="status">Loading verified hospital records…</p><noscript>')
     page = page.replace("<title>New York", '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>New York')
     changes = {"atlas.html": page}
+    for filename in ("index.html", "app.js", "engine.js", "style.css"):
+        key = "models/" + filename
+        changes[key] = (web.parent / key).read_text("utf-8")
+    if parts["mix"]["sha256"] not in changes["models/app.js"]:
+        raise ValueError("Review model coverage and pin the new SPARCS checksum")
     for name in ("hospital-systems", "hospital-peers", "hospital-scorecard", "hospital-compare"):
         key = name + ".html"
         old = (site / key).read_text("utf-8")
