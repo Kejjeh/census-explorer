@@ -24,11 +24,12 @@ function benchmarkFor(slice,picked,shortlist) {
   const rows=slice.filtered.filter(r=>slice.usable(r) && (!shortlist || picked.has(r[0])));
   return {count:rows.length,value:median(rows.map(r=>numeric(r[3])))};
 }
+const compareText=new Intl.Collator('en',{numeric:true}).compare;
 function cmp(a,b,desc) {
   const na=numeric(a),nb=numeric(b);
   const empty=v=>!textOf(v) || /^(not available|unavailable|n\/a)$/i.test(textOf(v));
   if(empty(a)!==empty(b)) return empty(a)?1:-1;
-  const v=na!==null && nb!==null ? na-nb : textOf(a).localeCompare(textOf(b),'en',{numeric:true});
+  const v=na!==null && nb!==null ? na-nb : compareText(textOf(a),textOf(b));
   return desc?-v:v;
 }
 function csvCell(x) {
@@ -64,19 +65,66 @@ async function loadJson(file,sha) {
   return obj;
 }
 async function init() {
-  const catalog=(await loadJson('index.json',document.querySelector('meta[name="catalog-digest"]').content)).datasets;
+  const manifest=await loadJson('index.json',document.querySelector('meta[name="catalog-digest"]').content);
+  const catalog=manifest.datasets,V=HospitalVisuals;
+  let drawMap=null,geoError='',chartFacets=[],geoPending=false;
+  async function ensureMap(){
+    if(drawMap||geoPending||geoError)return;
+    geoPending=true;
+    try{const geo=await loadJson(manifest.locations.file,manifest.locations.sha256);drawMap=V.makeMap(geo);}
+    catch(e){geoError=e.message;}
+    geoPending=false;if(ready)draw();
+  }
   const params=new URLSearchParams(location.search), picked=new Set();
   let restrictions=[];
   let data=[],measureList=[],meta=null,result=[],page=0,sort=1,desc=false,request=0,ready=false,slice=null;
   const peer=()=>meta.kind==='peer';
-  const featured=['safety','infection','payer','safety_volume'];
-  const keys=[...featured,...Object.keys(catalog).filter(k=>!featured.includes(k)).sort((a,b)=>catalog[a].title.localeCompare(catalog[b].title))];
-  options($('dataset'),keys.filter(k=>catalog[k]).map(k=>[k,catalog[k].title]),'safety');
-  if(params.has('dataset') && catalog[params.get('dataset')]) $('dataset').value=params.get('dataset');
+  const initial=catalog[params.get('dataset')]?params.get('dataset'):'safety';
+  const tabs=new Map();
+  function selectCategory(label,first){
+    for(const [name,button] of tabs)button.setAttribute('aria-pressed',String(name===label));
+    const keys=V.groups[label].filter(k=>catalog[k]);
+    $('dataset').replaceChildren();options($('dataset'),keys.map(k=>[k,catalog[k].title]),first||keys[0]);
+  }
+  for(const label of Object.keys(V.groups)){
+    const b=node('button',label);tabs.set(label,b);$('categories').append(b);
+    b.onclick=()=>{selectCategory(label);setDataset();};
+  }
+  selectCategory(Object.keys(V.groups).find(label=>V.groups[label].includes(initial)),initial);
+  function configureChart(){
+    const k=V.base($('dataset').value);
+    const indexes=peer()?[3,4,5,6,7,14,15].filter(i=>data.some(r=>V.number(r[i])!==null)):V.stats[k]||[];
+    const choices=indexes.map(i=>[String(i),meta.columns[i]]);
+    if(!peer())choices.push(['-1','Record count']);
+    $('stat').replaceChildren();options($('stat'),choices);
+    $('slicers').replaceChildren();chartFacets=[];
+    const fields=V.facets[k]||[];
+    $('facetBar').hidden=!fields.length;
+    for(const i of fields){
+      const label=node('label',meta.columns[i]),select=document.createElement('select');
+      label.append(select);$('slicers').append(label);chartFacets.push([i,select]);
+      select.onchange=()=>{refreshFacets(i);page=0;draw();};
+    }
+    refreshFacets(null);
+  }
+  function refreshFacets(changed){
+    let rows=data,update=changed===null;
+    const strict=['timely','cms_hai','hcahps'].includes($('dataset').value);
+    for(const [i,select] of chartFacets){
+      if(update){
+        const vals=[...new Set(rows.map(r=>textOf(r[i])).filter(Boolean))].sort(compareText);
+        const limited=strict&&vals.length;
+        options(select,[...(limited?[]:[['','All values']]),...vals.map(x=>[x,x])]);
+      }
+      if(select.value)rows=rows.filter(r=>textOf(r[i])===select.value);
+      if(i===changed)update=true;
+    }
+  }
   function setDataset() {
     $('benchmark').value='cohort';
-    meta=catalog[$('dataset').value]; picked.clear();restrictions=[];sort=peer()?1:0;desc=false;
+    meta=catalog[$('dataset').value]; $('measure').replaceChildren();picked.clear();restrictions=[];sort=peer()?1:0;desc=false;
     $('measureSearch').value='';$('search').value='';$('exact').value='';$('availability').value='';$('county').replaceChildren();$('owner').replaceChildren();
+    $('ownerLabel').textContent=$('dataset').value==='cms_outcomes'?'CMS ownership':'Current HFIS ownership';
     const periods=Object.keys(meta.periods).sort((a,b)=> {
       const stamp=s=>/^\d{4}(-\d{4})?$/.test(s)?Date.parse(s.slice(-4)+'-12-31'):Date.parse(s);
       return (stamp(b)||0)-(stamp(a)||0)||b.localeCompare(a);
@@ -90,6 +138,8 @@ async function init() {
     return loadPeriod();
   }
   async function loadPeriod() {
+    $('visualArea').hidden=true;
+    const previousMeasure=$('measure').value?JSON.parse($('measure').value):null;
     const token=++request;ready=false;result=[];slice=null;
     $('bars').replaceChildren();$('selected').replaceChildren();
     $('add').disabled=true;$('clear').disabled=true;
@@ -107,9 +157,17 @@ async function init() {
         const list=[...measures].sort((a,b)=>a[1].localeCompare(b[1]));
         const preferredPattern={payer:/acute.*peds discharges.*HMO\/PHSP Medicaid/i,safety:/^PSI03\b/,infection:/^CDI Hospital Onset|^C\. difficile.*hospital onset, standardized infection ratio/i}[$('dataset').value];
         const preferred=preferredPattern?list.find(e=>preferredPattern.test(e[1])):null;
-        measureList=list;filterMeasures(preferred?.[0]);
+        const related=previousMeasure && list.find(([key])=>{
+          const m=JSON.parse(key);
+          if(m[1]!==previousMeasure[1])return false;
+          if(m[0]===previousMeasure[0])return true;
+          const code=/^PSI[0-9]+(?:_[A-Z_]+)?\b/.exec(m[0]);
+          return code && code[0]===/^PSI[0-9]+(?:_[A-Z_]+)?\b/.exec(previousMeasure[0])?.[0];
+        });
+        measureList=list;filterMeasures(related?.[0]||preferred?.[0]);
         facets('county',11,'All counties');facets('owner',12,'All ownership types');
       }
+      configureChart();$('visualArea').hidden=false;
       ready=true;$('add').disabled=false;page=0;draw();
     }catch(e){if(token===request) $('summary').textContent=e.message;}
   }
@@ -137,7 +195,7 @@ async function init() {
       const n=bench.count;slice.displayMedian=bench.value;
       stats=(shortlist?'Shortlist median ':'Peer median ')+(bench.value===null?'unavailable':bench.value.toLocaleString('en-US',{maximumFractionDigits:4})+' '+(filtered[0]?.[9]||''))+
         ' · '+n+ (shortlist?' shortlisted':' unique numeric')+' reporter'+(n===1?'':'s')+(shortlist?' with comparable records. ':' before text filters or shortlist. ');
-      filtered=filtered.filter(r=>(!picked.size||picked.has(r[0])) && (!$('availability').value ||
+      filtered=filtered.filter(r=>(!$('availability').value ||
         ($('availability').value==='numeric')===slice.usable(r)));
     }
     $('restrictions').replaceChildren(...restrictions.map((f,i)=>{
@@ -145,7 +203,37 @@ async function init() {
       b.onclick=()=>{restrictions.splice(i,1);page=0;draw();};return b;
     }));
     $('restrict').disabled=!$('search').value.trim();
-    result=filtered.filter(r=>restrictions.every(f=>matches(r,f.term,f.field,f.exact))).filter(r=>matches(r,$('search').value,$('field').value,$('exact').value==='exact')).slice().sort((a,b)=>cmp(a[sort],b[sort],desc));
+    for(const [i,select] of chartFacets)if(select.value)filtered=filtered.filter(r=>textOf(r[i])===select.value);
+    const matching=filtered.filter(r=>restrictions.every(f=>matches(r,f.term,f.field,f.exact))).filter(r=>matches(r,$('search').value,$('field').value,$('exact').value==='exact'));
+    result=(picked.size?matching.filter(r=>picked.has(r[0])):matching).slice().sort((a,b)=>cmp(a[sort],b[sort],desc));
+    const key=$('dataset').value,idx=Number($('stat').value),scope=V.siteScopes.has(key);
+    const numericOk=r=>!peer() || (idx===3?slice.usable(r):Boolean(r[0]) && slice.counts.get(r[0])===1 && r[13]!=='Disputed filing');
+    const category={changes:4,affiliations:2,owners:4,projects:3}[key]??1;
+    const field=idx<0?meta.columns[category]:idx===3&&peer()?(result[0]?.[2]||'Measure'):meta.columns[idx];
+    const label=peer()&&result.length
+      ? (idx===3?field:field+' · '+result[0][2])+([3,6,7].includes(idx)?' ('+result[0][9]+')':'')
+      :field;
+    const style=idx<0?'distribution':$('chartStyle').value;
+    $('styleLabel').hidden=idx<0;
+    $('chartTitle').textContent=idx<0?'Records by '+field:style==='distribution'?'Distribution':style==='highest'?'Highest reported values':'Lowest reported values';
+    if(style==='distribution')V.chart(result,idx,numericOk,category,label);
+    else{
+      const nameIndex=key.startsWith('prices')?0:key==='medicaid_rates'?3:1;
+      const context=key.startsWith('prices')?[4,5,6]:V.facets[key]||[];
+      V.ranked(result,idx,numericOk,style==='lowest',label,nameIndex,context);
+    }
+    $('mapCard').hidden=!scope;
+    if(scope){
+      if(drawMap)drawMap(matching,idx,numericOk,idx<0?'Record count':label,$('period').value,picked,peer(),row=>{
+        if(peer()){
+          picked.add(row[0]);page=0;draw();$('bars').scrollIntoView({block:'center'});
+        }else{
+          $('field').value='0';$('exact').value='exact';$('search').value=row[0];page=0;draw();
+          $('summary').scrollIntoView({block:'center'});
+        }
+      });
+      else{$('mapInfo').textContent=geoError||'Loading verified hospital locations…';ensureMap();}
+    }
     const size=Number($('size').value),pages=Math.ceil(result.length/size);page=Math.min(page,Math.max(0,pages-1));
     $('summary').textContent=stats+result.length.toLocaleString('en-US')+(result.length===1?' matching record.':' matching records.');
     $('clear').disabled=!picked.size;$('export').disabled=!result.length;
@@ -183,8 +271,9 @@ async function init() {
     $('prev').disabled=page===0;$('next').disabled=page+1>=pages;
   }
   $('dataset').onchange=setDataset;$('period').onchange=loadPeriod;
-  for(const id of ['measure','county','owner','field','exact','availability','size','benchmark']) $(id).onchange=()=>{page=0;draw();};
-  $('search').oninput=()=>{page=0;draw();};
+  for(const id of ['measure','county','owner','field','exact','availability','size','benchmark','stat','mapZoom','chartStyle']) $(id).onchange=()=>{page=0;draw();};
+  let timer;
+  $('search').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{page=0;draw();},120);};
   $('details').onchange=draw;
   $('measureSearch').oninput=()=>{filterMeasures();page=0;draw();};
   $('restrict').onclick=()=>{
@@ -195,6 +284,7 @@ async function init() {
   $('reset').onclick=()=>{
     restrictions=[];picked.clear();$('benchmark').value='cohort';
     for(const id of ['search','field','exact','availability','county','owner']) $(id).value='';
+    for(const [,sel] of chartFacets)sel.replaceChildren();refreshFacets(null);
     $('measureSearch').value='';if(peer())filterMeasures();page=0;draw();
   };
   $('add').onclick=()=>{if($('pick').value)picked.add($('pick').value);page=0;draw();};

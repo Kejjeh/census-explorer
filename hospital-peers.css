@@ -3,3 +3,27 @@
 #restrictions{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}#restrictions:empty{display:none}.filters>div:has(#restrict){align-self:end}
 
 #bars:not(:empty){margin:1rem 0;max-width:54rem}.barrow{display:grid;align-items:center;gap:.6rem;grid-template-columns:minmax(9rem,2fr) 3fr minmax(3rem,auto);font-size:.85rem;margin:.4rem 0}.track{height:.55rem;background:#edf3f1;border-radius:2px}.track i{display:block;height:100%;background:#19756b}.barrow:last-child i{background:#586378}.barrow strong{text-align:right}.wide{min-width:0}@media(min-width:56rem){.filters .wide{grid-column:span 2}}
+#categories{justify-content:flex-start;gap:.25rem;border-bottom:1px solid #aac0ba;flex-wrap:wrap}
+#categories button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:.65rem .9rem}
+#categories [aria-pressed=true]{color:#054b49;border-bottom-color:#168579;background:#deeee8}
+.advanced{margin:.4rem 0 1rem}.advanced summary{cursor:pointer;color:#165852;font-weight:650}.advanced .filters{margin-top:.5rem}
+.vizgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1rem;margin-bottom:1rem}
+.vizgrid article{min-width:0;background:white;border:1px solid #c1d5ce;border-radius:12px;padding:1.15rem}
+.vizgrid:has(#mapCard[hidden]){grid-template-columns:1fr}.vizhead{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+#nyMap{width:100%;height:clamp(17rem,31vw,25rem);background:#f3f8f6;display:block;margin:.8rem 0;border-radius:8px}
+.county{fill:#e1eae4;stroke:white;stroke-width:.7;vector-effect:non-scaling-stroke}
+#nyMap circle{cursor:pointer;stroke:white;stroke-width:.8;vector-effect:non-scaling-stroke}
+#nyMap circle.active,#nyMap circle:focus{stroke:#bf601e;stroke-width:3}
+#mapInfo{font-weight:650;min-height:3em}#mapCard small{display:block;color:#445b55}
+#mapLegend:before{content:'';display:inline-block;width:3.4rem;height:.55rem;margin-right:.4rem;background:linear-gradient(90deg,#d1e7e0,#0a484c)}
+#slicers{display:contents}.vizcontrols{background:#eef5f2}.vizcontrols label{min-width:0}
+#chartNote{font-size:.9rem;color:#405952}.histrow{display:grid;grid-template-columns:minmax(6rem,1.5fr) 2fr minmax(2.3rem,auto);align-items:center;gap:.65rem;line-height:1.25;margin:.7rem 0;font-size:.88rem;font-variant-numeric:tabular-nums}
+.histrow b{text-align:right}.histtrack{height:.95rem;background:#ebf1ee;border-radius:3px;overflow:hidden}.histtrack i{display:block;background:#227a70;height:100%}
+@media(max-width:760px){.vizgrid{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}#categories button{padding:.55rem}.filters select{max-width:100%}}
+@media(max-width:440px){.filters{grid-template-columns:1fr}.vizgrid article{padding:.8rem}}
+
+#chartCard .vizhead{margin-bottom:.6rem}#chartCard select{max-width:15rem}#styleLabel{display:inline-flex;gap:.6rem;align-items:center}
+#slicers label{max-width:100%}.vizhead label{max-width:100%}.vizhead select{max-width:100%}
+@media(min-width:760px){h1{font-size:clamp(2.15rem,3.3vw,3.1rem);margin:.65rem 0 .2rem}.lead{margin:0 0 .65rem}#categories{margin:.55rem 0}.filters{padding:.7rem 1rem;gap:.45rem .8rem}}
+
+#nyMap circle.selected{stroke:#aa501c;stroke-width:2.5}
