@@ -1,0 +1,23 @@
+name: Public hospital source review
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/support-review.yml','census_explorer/acquire_support.py']
+permissions:
+  contents: read
+jobs:
+  intake:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Collect public hospital sources')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils
+          fi
+          python -B -m census_explorer.acquire_support "$RUNNER_TEMP/public-finance" --fetch
