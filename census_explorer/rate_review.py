@@ -11,8 +11,7 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 SOURCES = json.loads((Path(__file__).resolve().parents[1]/'config/ny_rate_sources.json').read_text())
-BASKET = {'APR-DRG': {'540-1','560-1','194-1','139-1','302-1','301-1','140-1','720-1','045-1','249-1'},
-          'CPT': {'70551','74177','71046','99284','99285','70450','73721','45378','80053','72148'}}
+BASKET = {'APR-DRG': {'540-1','560-1','194-1','139-1','302-1','301-1','140-1','720-1','045-1','249-1'}}
 PLANS = {('ANTHEM','Blue Access Large Group'),('ANTHEM','Blue Access Small Group'),
          ('ANTHEM','Small Group EPO_PPO'),('Healthfirst','Small Group'),
          ('Anthem HealthPlus','EXCHANGE'),('Healthfirst','EXCHANGE')}
@@ -42,10 +41,10 @@ def extract(rows):
         code, typ = r[1], r[2]
         if code not in BASKET.get(typ,()):
             continue
-        if r[9].lower()!=('inpatient' if typ=='APR-DRG' else 'outpatient'):
+        if r[9].lower()!='inpatient':
             continue
         plans.add((r[14],r[15]))
-        if (r[14],r[15]) not in PLANS or r[23]!='Case Rate' or typ!='APR-DRG':
+        if (r[14],r[15]) not in PLANS or r[23]!='Case Rate':
             continue
         if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',r[16]) or r[17] or r[18]:
             continue
@@ -76,16 +75,61 @@ def review(item):
         at=datetime.now(timezone.utc).isoformat(timespec='seconds')
         with path.open(encoding='utf-8-sig',errors='replace',newline='') as src:
             identity,n,result,plans,titles,conflicts=extract(csv.reader(src))
-        print('CHECK',pfi,json.dumps([identity,n,h.hexdigest(),expected,at,len(result),conflicts]),flush=True)
-        if pfi in ('1165','1438'):
-            print('TITLES',pfi,json.dumps(titles))
+        if not titles or not plans or conflicts:
+            raise ValueError('Insufficient rate evidence')
+        print('Verified',pfi,at,n,len(result),h.hexdigest())
+        return pfi,result
 
-        for key in sorted(set(v[1] for v in result)):
-            print('PRICE',pfi,key,json.dumps([v[2:] for v in result if v[1]==key],separators=(',',':')),flush=True)
+
+def comparison(reviews):
+    codes=sorted(BASKET['APR-DRG'])
+    plans=sorted(' · '.join(p) for p in PLANS)
+    sites={}
+    for pfi,rows in reviews:
+        if pfi in sites:
+            raise ValueError('Duplicate site')
+        data={(code,payer+' · '+plan):amount for typ,code,payer,plan,method,amount in rows
+              if typ=='APR-DRG' and method=='Case Rate'}
+        if len(data)!=len(codes)*len(plans) or len(data)!=len(rows):
+            raise ValueError('Missing or repeated rates')
+        sites[pfi]=[[data[c,p] for p in plans] for c in codes]
+    return dict(codes=codes,plans=plans,sites=sites)
+
+
+def serialize(obj):
+    return (json.dumps(obj,ensure_ascii=False,separators=(',',':'))+'\n').encode()
+
+
+def bundle(mix,rates):
+    obj=dict(release='hospitals-20261212T234725+0000',payerMix=mix,payerRates=rates)
+    raw=serialize(obj)
+    if hashlib.sha256(raw).hexdigest()!='27717ff2919d9fb72c0470a84c80a3912772e171720c562f2b42d95346dd6f4f':
+        raise ValueError('Unexpected payer release. Review both sources before changing any pins.')
+    return raw
+
+
+def main():
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--fetch',action='store_true',required=True)
+    parser.add_argument('--metrics',type=Path)
+    parser.add_argument('--out',type=Path)
+    args=parser.parse_args()
+    if bool(args.metrics)!=bool(args.out):
+        parser.error('Supply both --metrics and --out to create a local package')
+    if args.out and args.out.resolve().is_relative_to(Path(__file__).resolve().parents[1]):
+        parser.error('Keep the generated file outside the repository')
+    with ThreadPoolExecutor(3) as pool:
+        items=sorted((k,u) for k,u in SOURCES.items() if u.startswith('https://nychh.pt.panaceainc.com/MRFDownload/nychh/'))
+        actual=comparison(pool.map(review,items))
+    if hashlib.sha256(serialize(actual)).hexdigest()!='42353732b59ff0fd05b250bb4d6497ca475c7a84ad0acb81c0e4fdf3a525d224':
+        raise ValueError('Rate table changed')
+    if args.out:
+        raw=bundle(json.loads(args.metrics.read_bytes()),actual)
+        with args.out.open('xb') as out:
+            out.write(raw)
+    print('Verified every plan, code, location and amount')
 
 
 if __name__ == '__main__':
-    with ThreadPoolExecutor(3) as pool:
-        jobs=[pool.submit(review,(k,url)) for k,url in SOURCES.items() if 'nychh.pt.panaceainc.com/' in url]
-        for job in jobs:
-            job.result()
+    main()

@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [review/atlas-workbench]
+    paths: ['.github/workflows/ny-rates.yml','census_explorer/rate_review.py','config/ny_rate*.json']
 permissions:
   contents: read
 jobs:
@@ -15,4 +16,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Review public data formats and availability without publishing files
-        run: python -B -m census_explorer.rate_review
+        run: python -B -m census_explorer.rate_review --fetch
