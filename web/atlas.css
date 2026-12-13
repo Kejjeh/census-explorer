@@ -133,3 +133,64 @@ h2{font-size:16px}
 a{color:inherit;text-decoration:none}
 .chart{max-height:210px}
 }
+
+/* Responsive section picker and analysis controls */
+nav.wrap{position:relative;overflow:visible}
+nav .navwide{display:contents}
+nav .more{position:relative;background:none;border:none;margin:0;padding:0;min-width:0}
+nav .more summary{color:#dcf3ec;font-size:14px;padding:9px 0 16px;white-space:nowrap}
+nav .moremenu{position:absolute;z-index:12;background:white;right:0;top:93%;min-width:208px;border:1px solid #bacdce;border-radius:12px;box-shadow:0 12px 40px #16344635;padding:7px;max-height:65vh;overflow:auto}
+nav .moremenu a{display:block;padding:10px 14px;color:#103b4b;border-radius:6px;border:0}
+nav .moremenu a:hover,nav .moremenu a[aria-current]{background:#e1f3ec;color:#06544c}
+nav .moremenu a:nth-child(-n+3){display:none}
+.launch,.scoregrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin:18px 0}
+.launch a{border:1px solid #ccdedd;border-radius:10px;background:white;text-decoration:none;padding:13px 16px;color:var(--muted);font-size:13px}
+.launch a:hover{border-color:var(--teal);background:#ecf8f5}
+.launch b{display:block;font-size:15px;color:var(--teal);margin-bottom:4px}
+.headline{background:#eaf5f0;border-color:#b9d9d1}
+.headline p{font-size:17px;font-weight:520;line-height:1.55;max-width:96ch;margin:10px 0 14px}
+.headline a{padding-right:12px;font-size:14px;font-weight:600}
+.score .row{padding:9px 0;border-bottom:1px solid var(--rule)}
+.score .row small{display:inline}
+.score h3{min-height:42px}
+.score .chart{margin-top:4px}
+.diverge{position:relative;height:10px;background:linear-gradient(90deg,#edf1f2 49.8%,#9baeb5 49.8% 50.2%,#edf1f2 50.2%);border-radius:4px;margin-top:6px}
+.diverge i{position:absolute;top:0;height:100%;border-radius:4px}
+.diverge .loss{right:50%;background:#bb5437}
+.diverge .gain{left:50%;background:#02796e}
+.bridge,.flowMap{width:100%;display:block;height:auto}
+.bridge text{font:600 16px system-ui;fill:#193f50}
+.bridge [role=button],.flowMap [role=button]{cursor:pointer}
+.bridge [role=button]:hover rect{opacity:.8}
+.flowMap{background:#e6f1f5;border:1px solid #cbdde0;border-radius:14px;max-height:65vh}
+.flowMap .counties{fill:#fbfcf7;stroke:#b9cfd2;stroke-width:1px}
+.flowMap [role=button]:hover circle:last-child,.flowMap [role=button]:focus circle:last-child{fill:#d65522;stroke:#162e42}
+.maplabels text{fill:#103a4d;font:680 16px system-ui;font-variant-numeric:tabular-nums}
+.controls label:has(#hospital){min-width:0;flex:1 1 315px;max-width:min(100%,540px)}
+.controls label:has(#mDirection){flex:1 1 240px;max-width:325px}
+.controls label:has(#mZip),.controls label:has(#mBase),.controls label:has(#mYear){flex:1 1 95px}
+.flowKey{font-size:13px;font-weight:600;margin-top:9px}
+.scroll td:first-child button{white-space:normal;text-align:left}
+main .controls select{max-width:min(100%,540px)}
+@media(max-width:1060px){nav .navwide{display:none}nav .moremenu a:nth-child(-n+3){display:block}nav.wrap{justify-content:space-between;gap:10px}}
+@media(max-width:580px){
+nav.wrap a,nav .more summary{font-size:13px;letter-spacing:-.25px}
+nav.wrap{gap:5px}
+nav.wrap>a:nth-child(2){display:none}
+nav .moremenu{right:-4px}
+.controls label{flex:1 1 140px}
+.controls label:has(#hospital),.controls label:has(#mDirection),.controls label:has(#drg),.controls label:has(#plan){max-width:100%;flex:1 1 100%}
+.controls:has(#mZip){gap:8px}
+.controls label:has(#mZip),.controls label:has(#mBase),.controls label:has(#mYear){flex:1 1 78px}
+.launch{grid-template-columns:1fr;gap:6px}
+.launch a{padding:10px 13px}
+.launch b{margin-bottom:2px}
+.flowMap{border-radius:8px}
+.bridge text{font-size:19px}
+}
+@media(max-width:355px){nav.wrap>a:nth-child(4){display:none}}
+@media print{.launch,.more,.flowKey{display:none}.score,.headline,.bridge{break-inside:avoid}.scoregrid{grid-template-columns:1fr 1fr}.flowMap{max-height:370px}}
+
+nav .moremenu a:nth-last-child(-n+2){display:none}
+@media(max-width:580px){nav .moremenu a:nth-last-child(2){display:block}}
+@media(max-width:355px){nav .moremenu a:last-child{display:block}}

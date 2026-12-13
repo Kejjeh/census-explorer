@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import math
+import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -134,6 +135,29 @@ def counties(data, geo):
     return result, measures["total_population"]["period_label"]
 
 
+def extensions(registry, datasets, rows):
+    """Public provider statistics and identifiers for optional, checksum-pinned tables."""
+    anchors = defaultdict(list)
+    for r in registry["sites"]:
+        if r.get("map_status") == "mapped" and r.get("zip5") and r["zip5"].isdigit():
+            anchors[r["zip5"][:3]].append((r["lat"], r["lon"]))
+    positions = {k: [round(statistics.median(a), 5) for a in zip(*points)] for k, points in anchors.items()}
+    timely = {}
+    for r in rows("timely", "12/31/2025"):
+        if r[3] in {"OP_18a", "OP_18b", "OP_18c", "OP_18d"} and r[8:] == ["01/01/2025", "12/31/2025"]:
+            if r[5].isdigit() and r[6].isdigit() and int(r[6]) >= 11:
+                bucket = timely.setdefault(r[0], {})
+                if r[3] in bucket:
+                    raise ValueError("Duplicate emergency department measure")
+                bucket[r[3]] = [int(r[5]), int(r[6])]
+    parts = {}
+    for key in ("prices", "prices_southampton", "prices_eastern", "costs", "projects", "changes"):
+        parts[key] = {period: {k: desc[k] for k in ("file", "sha256", "rows")}
+                      for period, desc in datasets[key]["periods"].items()}
+    return dict(anchors=positions, ed=timely, tables=parts,
+                links={k: datasets[k]["url"] for k in [*parts, "timely"]})
+
+
 def build(data, registry, comparison, datasets, geo, web, costs=None):
     peer = data / "hospitals" / "peers"
     comp = peer.parent / "compare"
@@ -193,6 +217,7 @@ def build(data, registry, comparison, datasets, geo, web, costs=None):
                 for k in ("hcris", "sparcs", "sparcs_los", "sparcs_diagnosis", "infection",
                           "hcahps", "cms_stars", "finance")}
     payload = dict(sites=sites, groups=groups, mix=mix, icr=icr, excluded=excluded,
+                   lab=extensions(registry, datasets, rows),
                    reports=reports, stars=stars, surveys=surveys, counties=shapes, period=period,
                    capacity=comparison["capacity"], dates=registry["dates"], sources=metadata,
                    release=registry["retrieval_manifest_id"], icrSources=system["annual_sources"],
@@ -201,6 +226,8 @@ def build(data, registry, comparison, datasets, geo, web, costs=None):
                    archive=comparison["archive"]["catalog"])
     encoded = json.dumps(payload, ensure_ascii=True, separators=(",", ":"), allow_nan=False, sort_keys=True)
     html, css, js = [(web / ("atlas." + ext)).read_text("utf-8") for ext in ("html", "css", "js")]
+    js = "\n".join((web / name).read_text("utf8") for name in
+                   ("atlas-analysis.js", "atlas-markets.js", "atlas-exports.js")) + "\n" + js
     return html.replace("__STYLE__", css).replace("__APP__", js).replace("__RECORDS__", encoded.replace("<", r"\u003c"))
 
 
