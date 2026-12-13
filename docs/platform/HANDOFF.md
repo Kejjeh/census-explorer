@@ -1,5 +1,7 @@
 # Handoff · New York Hospital Atlas
 
+[December 13 supplemental source inventory and replay](ACQUISITION.md) · Review only. Verify recipient and payment overlaps before using these data in the site.
+
 Resume on [review/atlas-workbench](https://github.com/Kejjeh/census-explorer/tree/review/atlas-workbench) in [draft PR 8](https://github.com/Kejjeh/census-explorer/pull/8). Read the repository instructions, [context](PROJECT_CONTEXT.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), [data dictionary](DATA_DICTIONARY.md), [methods](METHODOLOGY.md), [decision log](DECISIONS.md) and [validation](VALIDATION.md).
 
 ## Current checkpoint · hospital sustainability · 2026-12-13
