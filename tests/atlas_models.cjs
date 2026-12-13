@@ -4,6 +4,11 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
 const engine=require('../models/engine');
 const read=f=>fs.readFileSync(path.join(__dirname,'../models',f),'utf8');
+for(const file of ['app.js','style.css']){
+  const buf=Buffer.from(read(file).replace(/\r\n/g,'\n'));
+  const version=crypto.createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex').slice(0,8);
+  assert.ok(read('index.html').includes(file+'?v='+version),'Update the asset version for '+file);
+}
 const sha='f9b74292adbfd028b33fcb0597aa821b29fbcf66d62b3d556f8315f051b2fc96';
 const raw=fs.readFileSync(path.join(process.argv[2],'data/hospitals/compare/mix-sparcs-'+sha.slice(0,16)+'.json'));
 assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),sha);
