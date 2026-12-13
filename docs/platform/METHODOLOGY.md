@@ -1,0 +1,17 @@
+# Analytical methodology
+
+## Scope and identification
+
+Match facilities by verified identifiers. Aggregate money at the filing grain and discharges at the site grain. Do not attribute an entire multi-site financial filing to an individual campus. Show coverage, missing values, partial openings and changes in reporting scope. Treat DPT and other classification changes as comparability risks.
+
+## Validation design
+
+Use strictly earlier outcomes for prediction, including preprocessing, feature selection and calibration. Compare all methods on the same eligible observations against simple baselines. Use MAE in stays, signed bias and empirical interval coverage for volume. Use Brier score, calibration and event counts alongside discrimination for binary outcomes. Missing target years cannot serve as negative outcomes. The existing 2024 tests are retrospective and have already been examined. Use a later release for prospective evaluation.
+
+The existing all-payer test scored 161 sites. Carry-forward MAE was 604.55 stays. The logistic model assigned 30.6% mean probability of a decline of at least 5%, observed at 5.6%. Avoid operational risk labels based only on model rank. Financial pressure proxies must describe the measured endpoint. Losses alone cannot identify insolvency, closure or an assistance requirement.
+
+## Market and simulation design
+
+Paired ZIP effects hold prior share fixed at final area volume, round once and balance the share residual. Changes in shares do not identify transfers by individual patients. Flag suppression and missing coverage when measuring concentration. Separate demand, supply, reimbursement and fixed and variable cost assumptions. Preserve unmet volume under capacity constraints. Conditional simulation ranges reflect specified inputs and model choices.
+
+[Earlier methods](../ATLAS.md) describe the original Atlas and Model Lab. Update this record when introducing each estimator.
