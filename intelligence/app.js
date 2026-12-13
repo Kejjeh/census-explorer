@@ -212,6 +212,8 @@ function nav(k,x=id){
 }
 async function render(restore){
  const token=++seq;
+ const marketQuery=view==='markets'?new URLSearchParams(location.hash.split('?')[1]):null;
+ $('share').disabled=true;
  $('site').value=id;$('title').textContent=site().name;
  $('details').textContent=[site().city,site().county+' County','PFI '+id,site().system].filter(Boolean).join(' · ');
  $('models').href='../models/#site='+id;
@@ -236,9 +238,10 @@ async function render(restore){
      await AtlasSource.geometry(data);
      if(token!==seq)return;
      root.innerHTML='';
-     if(view==='markets')AtlasMarkets.mount(root,data,id,new URLSearchParams(location.hash.split('?')[1]));
+     if(view==='markets')AtlasMarkets.mount(root,data,id,marketQuery);
      if(view==='scenarios')AtlasScenarios.mount(root,data,id);
    }
+   $('share').disabled=false;
    if(restore)$(restore)?.focus({preventScroll:true});
  }catch(e){if(token===seq)failure(e)}
 }
@@ -256,6 +259,7 @@ async function init(){
    $('site').onchange=e=>nav(view,e.target.value);
    $('sources').onclick=()=>nav('methods');
    $('share').onclick=async()=>{
+     if($('share').disabled)return;
      history.replaceState(null,'',url(view,id,true));
      try{await navigator.clipboard.writeText(location.href);$('notice').textContent=view==='markets'?'Market link copied. Choose Load to check the selected years when opening the link.':'Hospital and view copied. Scenario assumptions stay in this tab.'}
      catch{$('notice').textContent='Copy the hospital and view link from the address bar.'}
