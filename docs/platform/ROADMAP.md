@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 0 | Baseline and handoff | Compare source and deployment refs, inventory available data, identify release risks | Reviewed |
 | 1 | [Warehouse](WAREHOUSE.md) | Verified DuckDB build, Parquet round trip, key and total checks | Passed for 12 tables including CMS |
-| 2 | [History](CMS_HISTORY.md) | Extend finance, provider, utilization and service data with dates and provenance | Partial. New York ICR 2010–24, discharges 2009–24 and CMS 2024 verified. CMS 2011–23 awaits raw files and review |
+| 2 | [History](CMS_HISTORY.md) | Extend finance, provider, utilization and service data with dates and provenance | Verified New York ICR 2010–24, SPARCS discharges 2009–24 and all 14 CMS years, 2011–24 |
 | 3 | [Data quality](VALIDATION.md) | Reject invalid inputs, count exclusions, reproduce independent benchmark | Passed on reviewed inputs |
 | 4 | [Vulnerability and anomalies](MODELS.md) | Distinguish measured pressures, unusual movements and probabilities | Reproduced. Negative service margin estimates remain experimental |
 | 5 | [Market intelligence](MARKETS.md) | Area denominators, pair coverage, competitor overlap, concentration and maps | Implemented. Paired comparisons require successful public queries |

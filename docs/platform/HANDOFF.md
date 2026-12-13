@@ -4,7 +4,7 @@ Resume on [review/atlas-workbench](https://github.com/Kejjeh/census-explorer/tre
 
 ## Current checkpoint · 2026-12-13
 
-[Hospital Intelligence](https://kejjeh.github.io/census-explorer/intelligence/) is available alongside the existing [Atlas](https://kejjeh.github.io/census-explorer/atlas.html) and [Model Lab](https://kejjeh.github.io/census-explorer/models/). Source work remains a draft. No merge into main was performed. Phase 2 has an open federal history gap. Forecast and service loss results carry performance warnings. See [what was actually tested](VALIDATION.md).
+[Hospital Intelligence](https://kejjeh.github.io/census-explorer/intelligence/) is available alongside the existing [Atlas](https://kejjeh.github.io/census-explorer/atlas.html) and [Model Lab](https://kejjeh.github.io/census-explorer/models/). Source work remains a draft. No merge into main was performed. All 14 CMS editions passed the [source audit](CMS_HISTORY.md). See [commercial mix](COMMERCIAL.md) for the payer-share analysis. Forecast and service loss results carry performance warnings. See [what was actually tested](VALIDATION.md).
 
 | GitHub checkpoint | Contents |
 |---|---|
@@ -37,8 +37,12 @@ python -B -m tests.verify_platform --site /path/to/december/pages --hcris /path/
 
 ## Next work in order
 
-1. Obtain the 13 earlier CMS editions using the explicit [acquisition and review process](CMS_HISTORY.md). Archive original bytes and compare the catalog entries, national and New York counts, period lengths, report overlaps and totals. The inventory has 14 URLs and only one verified vintage. Add `--inputs` and `--pins` together to the offline audit for reviewed prior editions. Keep administrative and financial reporting units separate.
+1. Use the [full backfill and offline audit commands](CMS_HISTORY.md) for a 14-edition warehouse. The original shorter command above only includes FY2024. The full history is available on demand in Finances. Verify a changed release independently before updating source pins.
 2. Validate historical provider links before reporting hospital-level liquidity trends. Preserve shared and missing certificates. Review historical changes in filing scope and calendar coverage. A current directory entry does not imply historical continuity.
 3. For the next true holdout year, freeze the model, origin availability and comparison population in advance. Report error, calibration and interval coverage by horizon and hospital size. Keep estimates exploratory until the [model warnings](MODELS.md) are resolved on independent data.
 4. On a new Atlas release, inspect source schemas and scope before changing the seed and table pins in `intelligence/source.js`. Rebuild and reconcile the full release. After each JS or CSS edit, update the matching `?v=` in `intelligence/index.html` to the first ten hex characters of the LF-normalized SHA-256. Run both test paths in [Validation](VALIDATION.md). Record changes and limitations in this directory.
 5. Preserve the original Atlas routes and the Model Lab. The standalone deployment has no navigation change on older pages. To roll back, review intervening changes and revert the affected Pages commits on that branch, newest first. A full rollback of this series removes only `intelligence/`. Inspect the resulting diff and check the old URLs. Never use a source branch as a Pages deployment tree.
+
+## CMS and payer update
+
+[Source intake](https://github.com/Kejjeh/census-explorer/commit/ae71567c04564e8c1d44eed2927a3af2ddbae7a6), [financial interface](https://github.com/Kejjeh/census-explorer/commit/032c2e35c20458715bb8db483cf51474ef2269c4), [review workflow](https://github.com/Kejjeh/census-explorer/commit/ed86c3f5828540e7973aae25f3e33f22e47c3fa5) and [four-file Pages change](https://github.com/Kejjeh/census-explorer/commit/473af8fe128c5432ee88b755874e4a55cc04cd2a) extend the preceding series. Revert the latter first for a Pages rollback. Retain the original attribution and checksum evidence. Verify every source pin against CMS when making any update. Run the regular suite, the full public CMS check and the local offline audit. See [CMS history](CMS_HISTORY.md) for the two distinct input paths.

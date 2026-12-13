@@ -15,7 +15,7 @@ Let R be reported net service revenue and E reported expense, expressed in nomin
 | Quantity | Definition |
 |---|---|
 | Revenue at changed volume | R₁ = round(R × (1 + volume change)) |
-| Revenue after rate changes | R₂ = round(R₁ × (1 + Medicaid revenue share × Medicaid rate change + Medicare revenue share × Medicare rate change)) |
+| Revenue after rate changes | R₂ = round(R₁ × (1 + Medicaid revenue share × Medicaid rate change + Medicare revenue share × Medicare rate change + commercial revenue share × commercial rate change)) |
 | Expense at changed volume | E₁ = round(E × (1 + variable expense share × volume change)) |
 | Expense after wage changes | E₂ = round(E₁ × (1 + labor share × labor unit cost change)) |
 | Patient service result | R₂ − E₂ |
@@ -23,11 +23,11 @@ Let R be reported net service revenue and E reported expense, expressed in nomin
 | Adjusted balance | R₂ − E₂ + F |
 | Break-even gap | max(0, −adjusted balance) |
 
-Revenue shares default to 30% Medicaid and 35% Medicare. Variable costs default to 30% of expenses and labor to 55%. These are editable illustrations. The app never substitutes discharge shares for revenue shares. Medicaid plus Medicare cannot exceed 100%. Other payment rates and unit costs stay fixed. The volume slider assumes all activities scale together, including revenue streams that in practice may respond differently. Enter only incremental funding outside any amount already reflected in rates. Changes in DPT classification, settlement timing, cash balances, other income and contract-specific reimbursement rules require separate review. The result is conditional patient service income plus the entered adjustment. It is unsuitable for inferring solvency or estimating an award.
+Revenue shares default to 30% Medicaid, 35% Medicare and 25% commercial, leaving 10% at unchanged rates. Variable costs default to 30% of expenses and labor to 55%. These are editable illustrations. The app never substitutes discharge shares for revenue shares. The three payer shares together cannot exceed 100%. The commercial impact is the adjusted balance minus the balance with commercial rate change set to zero. It is already included in the ledger. The SPARCS percentage beside the inputs is site-level inpatient context only. See the [payer mix analysis](COMMERCIAL.md). Other payment rates and unit costs stay fixed. The volume slider assumes all activities scale together, including revenue streams that in practice may respond differently. Enter only incremental funding outside any amount already reflected in rates. Changes in DPT classification, settlement timing, cash balances, other income and contract-specific reimbursement rules require separate review. The result is conditional patient service income plus the entered adjustment. It is unsuitable for inferring solvency or estimating an award.
 
 A five-line bridge assigns the interaction terms to the rate and labor effects after volume changes. The five lines must sum to adjusted balance less the reported result. Marginal sensitivities change one driver by one additional percentage point with the rest held fixed.
 
-For 2,000 draws, the same seeded sequence generates four independent changes centered on the selected volume, Medicaid rate, Medicare rate and labor cost settings. Each draw adds the chosen half-width times the difference of two independent uniform draws, a symmetric triangular shock. The half-width defaults to 3 percentage points and can be set to zero. Shares and funding stay fixed. Published 5th, 50th and 95th percentiles are nearest-rank estimates of the adjusted balance. The negative fraction is a frequency under the assumed shocks. The shocks are uncalibrated and exclude joint market shocks and structural changes.
+For 2,000 draws, the same seeded sequence generates five independent changes centered on the selected volume, Medicaid rate, Medicare rate, commercial rate and labor cost settings. Each draw adds the chosen half-width times the difference of two independent uniform draws, a symmetric triangular shock. The half-width defaults to 3 percentage points and can be set to zero. Shares and funding stay fixed. Published 5th, 50th and 95th percentiles are nearest-rank estimates of the adjusted balance. The negative fraction is a frequency under the assumed shocks. The shocks are uncalibrated and exclude joint market shocks and structural changes.
 
 ## Site diversion
 

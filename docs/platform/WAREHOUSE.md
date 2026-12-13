@@ -48,7 +48,7 @@ All identifiers are text. Fiscal year, discharge year, snapshot date, effective 
 | `staffed` | PFI and observed date. Total staffed acute beds on December 11, 2026. | 210 available, 8 missing. |
 | `certified` | PFI, release snapshot date, bed category and certification type. `effective_date` can precede the snapshot. | 1,136 rows. Do not treat certified categories as staffed or available capacity. |
 | `cms_fy24` | FY2024 public-use report ID with provider CCN and actual fiscal dates, beds, available bed days and financial values. | 187 NY reports. 121 CCNs appear in the current comparison directory. |
-| `cms_history` | Optional vintage year and report ID. All 26 columns include provider identity, period bounds and flags, provenance and 15 decimal measures. | The reviewed FY2024 edition contains 187 NY reports across 187 CCNs. Fifty periods end in 2025 and five have lengths other than 365 or 366 days. Editions 2011–2023 remain unverified. |
+| `cms_history` | Optional vintage year and report ID. All 26 columns include provider identity, period bounds and flags, provenance and 15 decimal measures. | The reviewed FY2024 edition contains 187 NY reports across 187 CCNs. Fifty periods end in 2025 and five have lengths other than 365 or 366 days. The full [2011–24 panel](CMS_HISTORY.md) contains 2,853 NY reports, including 85 irregular periods. Verify the edition list in each build. |
 | `sources` and `exclusions` | Source identifier with release artifact path, SHA-256, known upstream URL, input digest, retrieval time, expected rows and scope. Exclusion counts by source and reason. | 65 artifact records and 23 exclusion groups in the base build. |
 
 ## Validation and limitations

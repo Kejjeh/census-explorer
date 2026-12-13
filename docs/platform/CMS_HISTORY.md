@@ -4,7 +4,21 @@ The [CMS Hospital Provider Cost Report](https://data.cms.gov/provider-compliance
 
 ## Baseline and limits
 
-The initial run used only the original FY2024 CSV. The 13 earlier editions remain unverified. Historical CMS liquidity trends cannot be inferred from this one edition. The [warehouse](WAREHOUSE.md) separately contains New York ICR historical financial filings.
+The [complete source audit](https://github.com/Kejjeh/census-explorer/actions/runs/49151958008) verified the 14 original CSVs against [independent checksums and row counts](../../config/cms_review.json). There are 86,212 national report rows and 2,853 unique New York reports across 236 provider numbers. Of these, 85 cover periods other than 365 or 366 days. Two especially short reports ended in December of the preceding calendar year. The 2012 edition includes report 7716 for CCN 330409. The 2019 edition includes report 671156 for CCN 331320. These exact identifiers, dates and edition digests are accepted. Unexpected prior periods still fail. Never treat a short period as annual.
+
+### Full backfill
+
+Use the pinned analytics environment and choose a fresh working directory for each build. The first command downloads 14 public CMS files, reviews their bytes and counts, and creates originals, time-stamped pins and the full Parquet panel. The second command combines that panel with the original Atlas release. The third reruns the offline audit from the original files.
+
+```sh
+python -B -m census_explorer.cms_backfill --fetch --out ../work/cms-all
+python -B -m census_explorer.warehouse --site "$SITE" --cms-history ../work/cms-all/panel --out ../work/full-warehouse
+python -B -m tests.verify_platform --site "$SITE" --hcris ../work/cms-all/originals/CostReport_2024_Final.csv --inputs ../work/cms-all/originals --pins ../work/cms-all/pins.json --out ../work/full-audit
+```
+
+The full source review executes separately from general tests. It compares the panel with direct DuckDB reads of every CSV and exercises the browser parser. The runner retains no dataset artifact. To replay locally without network, use `python -B -m census_explorer.cms_backfill --inputs ../work/cms-all/originals --out ../work/cms-replay` and keep the original pins beside the originals directory.
+
+On [Finances](https://kejjeh.github.io/census-explorer/intelligence/#finance?site=1176), choose three years or the full series. The browser requests the national files only on demand, validates the published hashes and coverage and displays the currently linked CCN. It retains multiple filings separately. A broken or changed source cannot silently replace a reviewed one.
 
 The 2024 release contains 6,109 national reports and 187 New York reports across 187 CCNs. Fifty New York fiscal years ended in 2025 and five reporting periods had lengths other than 365 or 366 days. The sum of net patient revenue across 163 populated New York reports was $108,015,886,135. Net income summed to $4,520,255,032 across 181 populated reports. These totals are reconciliation checks across differing coverage and reporting periods.
 

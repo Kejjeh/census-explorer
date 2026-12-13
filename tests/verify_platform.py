@@ -23,10 +23,14 @@ def verify(site, hcris, out, inputs=None, pins=None):
     if out.exists() or out.is_symlink():
         raise FileExistsError('Use a new private audit directory')
     site, hcris, out = site.resolve(strict=True), hcris.resolve(strict=True), out.resolve()
-    extra = []
+    extra = ['--hcris', hcris]
     if inputs is not None:
         inputs, pins = inputs.resolve(strict=True), pins.resolve(strict=True)
-        extra = ['--inputs', inputs, '--pins', pins]
+        if '2024' in json.loads(pins.read_bytes()):
+            if sha(inputs / 'CostReport_2024_Final.csv') != sha(hcris):
+                raise ValueError('CMS history and Atlas reference different FY2024 inputs')
+            extra = []
+        extra.extend(['--inputs', inputs, '--pins', pins])
     if any(out.is_relative_to(d) for d in (site, ROOT, inputs) if d is not None):
         raise ValueError('Write audit products outside source and release directories')
     node = shutil.which('node') or shutil.which('nodejs')
@@ -56,9 +60,10 @@ def verify(site, hcris, out, inputs=None, pins=None):
     cms, lake, overlay = out / 'cms', out / 'warehouse', out / 'overlay'
     dashboard, report = out / 'standalone.html', out / 'metrics.json'
     step('unit', *py, 'unittest', 'tests.test_cms_acquire', 'tests.test_cms_history',
-         'tests.test_warehouse', 'tests.test_atlas', 'tests.test_intelligence')
-    step('cms', *py, 'census_explorer.cms_history', '--hcris', hcris, *extra, '--out', cms)
+         'tests.test_warehouse', 'tests.test_atlas', 'tests.test_intelligence', 'tests.test_commercial_mix')
+    step('cms', *py, 'census_explorer.cms_history', *extra, '--out', cms)
     step('warehouse', *py, 'census_explorer.warehouse', '--site', site, '--cms-history', cms, '--out', lake)
+    step('commercial', *py, 'census_explorer.commercial_mix', lake / 'atlas.duckdb')
     step('standalone', *py, 'census_explorer.atlas', '--site', site, '--hcris', hcris, '--out', dashboard)
     step('pages', *py, 'census_explorer.atlas_pages', '--site', site, '--hcris', hcris, '--out', overlay)
     env.update(ATLAS_BASE_RELEASE=str(site), ATLAS_OVERLAY=str(overlay),
