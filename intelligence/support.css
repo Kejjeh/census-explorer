@@ -1,0 +1,36 @@
+.support-path,.su-controls,.su-key{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.support-path,.su-controls{margin-bottom:16px}
+.su-controls label,#basis-control label{font-weight:640;font-size:13px;display:grid;gap:5px;max-width:100%}
+.su-controls select,.su-controls input{font-weight:450;font-size:15px;width:100%}
+.su-inputs label{flex:1 1 26%;min-width:min(245px,100%)}
+.su .hint{align-items:center}
+.su .hint div{flex:1 1 250px}
+.su-ribbon{display:flex;overflow:hidden;border-radius:4px;margin:18px 0 8px;height:12px}
+.su-ribbon span:first-child,.su-key span:first-child:before{background:#83dfc4}
+.su-ribbon span:nth-child(2),.su-key span:nth-child(2):before{background:#ffca76}
+.su-ribbon span:nth-child(3),.su-key span:nth-child(3):before{background:#ed8a6c}
+.su-key{gap:6px 18px;font-size:14px;margin-bottom:16px}
+.su-key span:before{content:"";display:inline-block;margin-right:6px;width:10px;height:10px;border-radius:2px}
+.su td,.su th{white-space:nowrap}
+.su td:first-child,.su th:first-child{text-align:left;min-width:150px;white-space:normal}
+.su td .link{font-size:13px;max-width:325px}
+.su summary{font-weight:640;color:var(--teal);cursor:pointer;margin:12px 0 0}
+.su-years{display:flex;gap:6px;margin-top:12px}
+.su-years>div{flex:1;text-align:center}
+.su-years>div>div{background:linear-gradient(transparent 49%,var(--line) 49% 51%,transparent 51%);position:relative;height:94px}
+.su-years i{position:absolute;width:75%;left:12.5%;background:var(--teal);max-height:50%;border-radius:2px}
+.su-delta{display:grid;grid-template-columns:minmax(120px,1fr) 32% minmax(82px,auto);font-size:13px;gap:8px;align-items:center;padding:9px 0}
+.su-delta div{height:12px;position:relative;background:linear-gradient(90deg,#f0f4f5 49.5%,#90aab4 49.5% 50.5%,#f0f4f5 50.5%);border-radius:4px}
+.su-delta i{height:100%;position:absolute;background:var(--teal);border-radius:2px}
+.su-delta b{text-align:right}
+.su .stat strong{overflow-wrap:anywhere}
+tbody th[scope="row"]{position:static;z-index:auto;background:transparent}
+#basis-control{margin:8px 0 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:600px){
+ .su-controls label{flex:1 1 125px}
+ .su-delta{grid-template-columns:1fr 18% 80px;font-size:12px}
+ .su-years{gap:2px}
+ .su-years small{font-size:10px}
+ .su .card{padding:15px}
+ .su table{min-width:730px}
+}

@@ -23,30 +23,43 @@
     return f?.net>0&&Array.isArray(v)&&v.length===4&&v.every((a,i)=>i===0&&a===null||Number.isInteger(a)&&a>=0)
       &&v[0]<=v[1]&&v[1]+v[2]+v[3]<=10000?v:null;
   }
-  function weights(v,mode){
-    if(!v||mode==='core'&&v[0]===null)return null;
-    return {commercialWeight:v[mode==='core'?0:1]/100,medicaidWeight:v[2]/100,medicareWeight:v[3]/100};
+  const mode=data=>data?.commercialMode==='core'?'core':'expanded';
+  const label=which=>which==='core'?'Narrow commercial':'Broad commercial proxy';
+  function share(v,which='expanded'){
+    const bp=which==='core'?v?.[0]:which==='expanded'?v?.[1]:null;
+    return Number.isInteger(bp)&&bp>=0&&bp<=10000?bp/10000:null;
+  }
+  function flags(v){
+    if(!v)return ['No verified 2024 payer breakdown.'];
+    if(v[0]===null)return ['Narrow share unavailable. The mixed category cannot be split.'];
+    return v[1]-v[0]>=1000?['The definitions differ by at least 10 percentage points. Test both.']:[];
+  }
+  function weights(v,which='expanded'){
+    if(share(v,which)===null)return null;
+    return {commercialWeight:v[which==='core'?0:1]/100,medicaidWeight:v[2]/100,medicareWeight:v[3]/100};
   }
   function profile(data,id){
-    const v=lookup(data,id),cert=data.sites[id].certificate;
+    const v=lookup(data,id),cert=data.sites[id].certificate,which=mode(data);
     if(!v)return '<p>'+(!data.payerMix?'The payer summary could not be verified. Reload to retry.':'This site has no matching 2024 filing that passed the payer reconciliation checks.')+' Scenario defaults are illustrative.</p>';
-    const [core,broad,md,mc]=v,net=data.icr[2024][cert].net;
-    const peers=Object.values(data.payerMix).map(row=>row[0]).filter(Number.isInteger).sort((a,b)=>a-b);
-    const median=peers[Math.floor(peers.length/2)];
-    const money=b=>cash(Math.round(net*b/10000*.05));
-    const rows=[['Core commercial',core],['Including mixed HMO',broad],['Medicaid',md],['Medicare',mc]];
-    return `<p>Estimated share of patient revenue for <b>${esc(cert)}</b>. All services and linked sites share one filing.</p>
-      <div class="pyGrid"><div>${rows.map(([label,b])=>`<div class="pyLine"><div><span>${label}</span><b>${pct(b)}</b></div>
+    const i=which==='core'?0:1,alt=i?'core':'expanded',net=data.icr[2024][cert].net;
+    const all=Object.values(data.payerMix);
+    const peers=all.map(row=>row[i]).filter(Number.isInteger).sort((a,b)=>a-b);
+    const median=peers.length?(peers[peers.length>>1]+peers[(peers.length-1)>>1])/2:null;
+    const rows=[[label(which)+' (selected)',v[i]],[label(alt),v[1-i]],['Medicaid',v[2]],['Medicare',v[3]]];
+    return `<p>Estimated share of 2024 patient revenue for <b>${esc(cert)}</b>. All services and linked sites share one filing.</p>
+      <div class="pyGrid"><div>${rows.map(([name,b])=>`<div class="pyLine"><div><span>${name}</span><b>${pct(b)}</b></div>
         <div class="pyTrack">${b===null?'':`<i style="width:${b/100}%"></i>`}</div></div>`).join('')}</div>
-      <div class="pyFocus"><div class="eyebrow">If commercial rates rose 5%</div>
-        <strong>${core===null?money(broad):money(core)}</strong>
-        <span>${core===null?'Mixed definition only. Core coverage cannot be separated.':'using core share · '+money(broad)+' including mixed HMO'}</span>
-        <p>Assumes fixed volume and costs. Applies the selected share to net patient revenue.</p>
-        <button data-tab="scenarios">Test a rate change →</button></div></div>
-      <p class="muted">Core includes both indemnity categories and self-insured plans. The second row includes HMO/PHSP Other, which can cover Child Health Plus. These rows are alternatives. Other payers are omitted.</p>
+      <div class="pyFocus"><div class="eyebrow">If selected rates rose 5%</div>
+        <strong>${v[i]===null?'Unavailable':cash(Math.round(net*(1+5*(v[i]/100)/10000))-net)}</strong>
+        <span>${label(which)}${i?' including mixed HMO/PHSP Other':''}</span>
+        <p>Estimated additional revenue at fixed volume and costs, using the selected share of net patient revenue.</p>
+        <button data-tab="scenarios">Test a rate change</button></div></div>
+      <p class="muted">Narrow includes nonprofit and commercial indemnity plus self-insured plans. Broad adds HMO/PHSP Other, which can include Child Health Plus. The first two rows are alternatives. Other payers are omitted.</p>
+      ${flags(v).map(note=>`<p class="hint">${esc(note)}</p>`).join('')}
+      <button type="button" data-tab="mix">Test mixed HMO assumptions</button>
       <details><summary>How these shares compare and what they measure</summary>
-        <p>The core median is <b>${pct(median)}</b> across ${peers.length} linked NY reporting certificates with identifiable core revenue. In 2024, core share explained 7.6% of margin variation. Annual changes across 2010–24 showed no reliable positive relationship.</p>
-        <p>For each payer, subtract its allowances from gross charges. Divide by the total after payer allowances, before shared adjustments and bad debt. The simulator allocates the remaining adjustments proportionally. Actual net collections by payer can differ. Discharge mix counts inpatient stays.</p>
+        <p>${label(which)} median <b>${pct(median)}</b> across ${peers.length} of ${all.length} NY certificates with usable payer breakdowns. Reporting scope can differ across hospitals.</p>
+        <p>Divide payer charges less its allowances by the total after payer allowances, before shared adjustments and bad debt. The simulator allocates remaining adjustments proportionally. Actual net collections by payer can differ. Discharge mix counts inpatient stays.</p>
         ${ref(data.icrSources[2024],'NYS audited cost reports · Exhibit 46')} · ${ref('https://github.com/Kejjeh/census-explorer/blob/review/atlas-workbench/docs/platform/PAYERS.md','Analysis and limitations')}
       </details>`;
   }
@@ -126,7 +139,7 @@
     profileEl.innerHTML=profile(data,id);
     const nyc=!!data.payerRates?.sites[id],stony=!!campuses[id];
     priceEl.innerHTML=`<p><span data-label></span>
-      These are published facility prices. Payments and patient bills can differ. They do not set the rate slider.</p>
+      Facility prices use published plan labels independently of the revenue definition. Payments and patient bills can differ. Prices do not set the rate slider.</p>
       <label>Comparison group<select data-cohort><option value="ny">NYC Health + Hospitals</option>
       <option value="sb" ${stony||!data.payerRates?'selected':''}>Stony Brook Medicine</option></select></label>
       <div data-box class="pyBox"></div>`;
@@ -138,7 +151,7 @@
     };
     cohort.onchange();
   }
-  const api={load,lookup,weights,mount,grid,dollar,profile,campusGrid};
+  const api={load,lookup,mode,label,share,flags,weights,mount,grid,dollar,profile,campusGrid};
   scope.AtlasPayers=api;
   if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

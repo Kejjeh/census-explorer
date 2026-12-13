@@ -272,6 +272,29 @@
   }
 
   const history=new Map();
+  function applyMix(s,data,id){
+    const payer=scope.AtlasPayers,which=payer?.mode(data)||'expanded';
+    const w=payer?.weights(payer.lookup(data,id),which);
+    for(const key of ['commercialWeight','medicareWeight','medicaidWeight']){
+      s.financeInputs[key]=w?w[key]:fSpec[key][4];
+    }
+    s.manual=false;
+    s.basis=w?'NY ICR 2024 proxy · '+payer.label(which)+(which==='expanded'?' including mixed HMO/PHSP Other':''):
+      'Illustrative payer shares · '+(payer?.label(which)||'Selected breakdown')+' unavailable';
+  }
+  // A switch on another tab can precede a direct export from the briefing.
+  function refresh(data,id){
+    const s=history.get(String(id));
+    if(!s)return;
+    if(s.release!==data.release||s.certificate!==data.sites[id]?.certificate){
+      history.delete(String(id));return;
+    }
+    if(s.manual)return;
+    applyMix(s,data,id);
+    const f=data.icr?.[YEAR]?.[s.certificate];
+    try{s.finance=f?finance(f,s.financeInputs):null}
+    catch(e){if(!(e instanceof RangeError))throw e;s.finance=null}
+  }
   function snapshot(id){
     const s=history.get(String(id));
     return s?JSON.parse(JSON.stringify(s)):null;
@@ -279,7 +302,7 @@
   function summary(id){
     const s=history.get(String(id));
     if(!s)return '';
-    return [s.finance?'2024 certificate '+s.certificate+' · adjusted balance '+money(s.finance.balance)+' · break-even gap '+money(s.finance.gap)+'.':'',
+    return [s.finance?'2024 certificate '+s.certificate+' · adjusted balance '+money(s.finance.balance)+' · break-even gap '+money(s.finance.gap)+'. '+s.basis+'.':'',
       s.closure?'Site diversion · '+fmt(s.closure.demand)+' displaced, '+fmt(s.closure.assigned)+' assigned, '+fmt(s.closure.unallocated)+' unallocated.':''].filter(Boolean).join(' ');
   }
   function assumptions(id){
@@ -296,22 +319,17 @@
     const f=site.certificate?data.icr?.[YEAR]?.[site.certificate]:null;
     const count=Object.values(data.sites).filter(r=>r.certificate===site.certificate).length;
     const mix2024=scope.AtlasPayers?.lookup(data,id);
-    const calibrated=mode=>scope.AtlasPayers?.weights(mix2024,mode);
-    function applyMix(mode){
-      const w=calibrated(mode);
-      Object.assign(s.financeInputs,w||{});
-      s.basis=w?'NY ICR 2024 proxy · '+(mode==='core'?'indemnity and self-insured':'includes mixed HMO/PHSP Other'):'Illustrative payer shares';
-    }
+    const selected=scope.AtlasPayers?.weights(mix2024,scope.AtlasPayers.mode(data));
     const prev=history.get(id);
     const s=prev&&prev.release===data.release?prev:{id,release:data.release,certificate:site.certificate,
       financeInputs:defaults(fSpec),closureInputs:defaults(cSpec)};
-    if(s!==prev)applyMix('core');
+    if(!s.manual)applyMix(s,data,id);
     history.set(id,s);
     root.innerHTML=`<div class="scenarioLab">
       <div class="scHeader"><div><div class="eyebrow">Scenario lab · separate exercises</div><h2>Stress-test finances and capacity</h2></div>
         <button type="button" data-sc-jump>Jump to diversion ↓</button>
       </div>
-      ${note('Each exercise uses its own assumptions. Settings stay in this tab for the selected hospital. Shared links restore the hospital only.')}
+      ${note('Each exercise uses its own assumptions. Settings stay in this tab for the selected hospital. Shared links omit manual assumptions.')}
       <div class="scLayout" data-sc-finance></div>
       <div class="scHeader" tabindex="-1" data-sc-anchor><div><div class="eyebrow">Capacity stress test</div><h2>Where could displaced stays fit?</h2></div></div>
       ${note('Use 100% for a hypothetical full closure. Results show modeled slots among NY hospitals within the selected radius. They do not establish service compatibility, travel time or actual availability.')}
@@ -332,12 +350,10 @@
           <div class="cardtop"><h3>Financial inputs</h3><button type="button" data-sc-reset="finance">Reset finances</button></div>
           ${controls(fSpec,['volume','medicaid','medicare','commercial','wages','funding','spread'],inputs)}
           <details open><summary>Assumed shares</summary>
-            ${note('2024 commercial share of inpatient stays at this site · '+observed+'. The filing covers all patient services. Revenue shares below are estimates.')}
+            ${note('2024 private insurance and Blue Cross/Blue Shield inpatient stays at this site · '+observed+'. Revenue shares below cover all patient services in the filing.')}
             <p data-sc-basis class="muted">${esc(s.basis)}</p>
-            ${mix2024?`<div class="inline">
-              ${mix2024[0]!==null?'<button type="button" data-sc-mix="core">Use core mix</button>':''}
-              <button type="button" data-sc-mix="expanded">Include mixed HMO</button></div>
-              ${note('2024 charges less payer allowances, scaled to net revenue. The mixed group can include Child Health Plus. These are scenario weights, not contract-level receipts.')}`:''}
+            <button type="button" data-sc-mix="selected">${selected?'Use selected shares':'Use illustrative shares'}</button>
+            ${mix2024?note('2024 charges less payer allowances, scaled to net revenue. The broad proxy applies the rate change to all HMO/PHSP Other, which can include Child Health Plus.'):''}
             ${controls(fSpec,['medicaidWeight','medicareWeight','commercialWeight','variable','labor'],inputs)}
           </details>
           <button type="button" data-sc-stress>Try a cost squeeze</button>
@@ -392,7 +408,8 @@
       el.setAttribute('aria-valuetext',value);
       el.closest('label').querySelector('output').textContent=value;
       if(k.endsWith('Weight')){
-        s.basis='User-adjusted payer shares';
+        s.manual=true;
+        s.basis='User-adjusted payer shares · independent of the global definition';
         fin.querySelector('[data-sc-basis]').textContent=s.basis;
       }
       (isFin?s.financeInputs:s.closureInputs)[k]=+el.value;
@@ -403,10 +420,10 @@
       if(!el)return;
       const d=el.dataset;
       if(d.scMix){
-        applyMix(d.scMix);renderFinance();
+        applyMix(s,data,id);renderFinance();
         fin.querySelector('[data-sc-mix="'+d.scMix+'"]')?.focus({preventScroll:true});
       }else if(d.scReset==='finance'||d.scStress!==undefined){
-        s.financeInputs=defaults(fSpec);applyMix('core');
+        s.financeInputs=defaults(fSpec);applyMix(s,data,id);
         if(d.scStress!==undefined)Object.assign(s.financeInputs,{volume:-4,medicaid:5,medicare:-2,wages:6,funding:-10});
         renderFinance();
         fin.querySelector(d.scStress!==undefined?'[data-sc-stress]':'[data-sc-reset]')?.focus({preventScroll:true});
@@ -423,7 +440,7 @@
     });
     renderFinance();renderClosure();
   }
-  const api={mount,summary,assumptions,snapshot,finance,closure,allocate,miles};
+  const api={mount,refresh,summary,assumptions,snapshot,finance,closure,allocate,miles};
   scope.AtlasScenarios=api;
   if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

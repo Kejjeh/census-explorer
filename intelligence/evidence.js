@@ -105,11 +105,11 @@
     root.innerHTML=`<section class="card">
       <div class="eyebrow">New York · 2010–24 · Annual cost reports</div>
       <h2>Does more commercial revenue go with better margins?</h2>
-      <p>After accounting for differences between reporting certificates and common changes by year, the historical relationship is uncertain. Both estimates are compatible with gains or losses.</p>
-      <div class="stats">${stat('Core commercial share',signed(core.pp)+' pp','95% interval '+range(core.ci)+' pp')}
-      ${stat('Including HMO/PHSP Other',signed(expanded.pp)+' pp','95% interval '+range(expanded.ci)+' pp')}
+      <p>After accounting for differences between reporting certificates and common changes by year, the historical relationship is uncertain. Both estimates are compatible with gains or losses. <button class="link" data-tab="mix">Compare operating margin results →</button></p>
+      <div class="stats">${stat('Narrow commercial share',signed(core.pp)+' pp','95% interval '+range(core.ci)+' pp')}
+      ${stat('Broad commercial proxy',signed(expanded.pp)+' pp','95% interval '+range(expanded.ci)+' pp')}
       ${stat('Matched certificate-years',core.n.toLocaleString('en-US'),core.certificates+' current reporting certificates')}</div>
-      <p class="muted">Each estimate shows the associated change in patient service margin per 10 percentage points of estimated revenue share. Both use the same filings with identifiable core shares. The broader definition adds a mixed category. Intervals allow for repeated filings. Coding shifts, patient mix and changing costs could affect both measures.</p>
+      <p class="muted">Each estimate shows the associated change in patient service margin per 10 percentage points of estimated revenue share. Both use the same filings with identifiable narrow shares. The broader definition adds a mixed category. Intervals allow for repeated filings. Coding shifts, patient mix and changing costs could affect both measures.</p>
       <div class="hint"><strong>Selected certificate · Margin history</strong><p>${history(shifts,data.sites[id]?.certificate)}</p>
       <small>We screened ${Object.keys(shifts).length} certificates. A split needs three years on each side, at least five points between averages and at least a 50% reduction in squared error. This descriptive check cannot establish a lasting change or its cause. Several sites may share one filing.</small></div>
       </section>

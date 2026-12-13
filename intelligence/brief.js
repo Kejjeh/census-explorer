@@ -42,12 +42,17 @@ function snapshot(data,id,m={},scenario={}){
   const marginText=!num(gap)?'A two-year margin comparison requires two verified filings with positive net revenue.':
     'The patient service margin '+direction(gap)+(gap?' by '+precise(Math.abs(gap),2)+' percentage points':'')+' from 2023 to 2024.';
   const scope=cert?'Certificate '+cert+' · '+linked+' currently linked '+(linked===1?'site':'sites')+'. Amounts cover the entire filing.':'No verified certificate link for this hospital.';
+  const payer=globalThis.AtlasPayers,mode=payer?.mode(data);
+  const v=payer?.lookup(data,id),share=payer?.share(v,mode);
+  const commercial=(payer?.label(mode)||'Commercial')+' · 2024 revenue share '+(num(share)?f(share*100,2)+'%':'unavailable')+'.';
+  const basis=mode==='expanded'?'Includes mixed HMO/PHSP Other, which can include Child Health Plus.':'Indemnity and self-insured plans only.';
+  const payerNote=payer?basis+' Shares use all services after payer allowances. '+payer.flags(v).join(' '):'Payer breakdown unavailable.';
   const risks=m.risk||{},risk=cert?risks.sites?.[cert]:null;
   const flags=(m.alerts||[]).filter(r=>r.year===2024&&r.flag&&
     (r.kind==='volume'&&r.id===id||r.kind==='margin'&&cert&&r.id===cert));
   const forecasts=m.forecasts?.[id]||[];
   return {activity,finance,a,b,y,x,cert,id,name:site.name,county:site.county,release:data.release,
-    countText,marginText,scope,risks,risk,forecasts,flags,scenario,
+    countText,marginText,scope,commercial,payerNote,commercialShare:share??null,commercialLabel:payer?.label(mode)||'Commercial',risks,risk,forecasts,flags,scenario,
     warning:site.opened&&site.opened>'2023-01-01'?'Check the opening date. A partial year or identifier change may affect this comparison.':'',
     alert:flags.length?'Review unusual '+flags.map(t=>t.kind==='margin'?'filing margin':'hospital volume').join(' and ')+' movement. Check reporting scope before attributing a cause.':'',
     riskText:num(risk?.p)?'The experimental model estimates a '+pct(risk.p)+' probability of a negative '+risks.target+' patient service margin for this certificate.':
@@ -60,6 +65,7 @@ function workbook(d){
   const sheets={
     Guide:{rows:[['Field','Description'],['Hospital',hospitalName(d)],['Location',d.county],['Scope',d.scope],
       ['Activity',d.countText],['Financial trend',d.marginText],['Review',d.warning||d.alert||'Verify reporting scope across years.'],
+      ['2024 payer definition',d.commercial],['Measurement',d.payerNote],
       ['Units','Discharges are stays, including repeat stays. Financial values are nominal US dollars. Percentages use fractions with Excel formatting.'],
       ['Missing data','Blank cells may indicate unavailable, suppressed or non-comparable values.'],
       ['Forecast',d.forecastNote],['Experimental endpoint',d.riskText],['Risk limits',d.riskNote],
@@ -67,8 +73,8 @@ function workbook(d){
       ['2024 SPARCS',a.source],['2024 ICR',y.source]]},
     Activity:{percents:[4],counts:[2,3],rows:[['Year','Site PFI','Inpatient stays','Medicaid stays','Medicaid share','NYSDOH SPARCS'],
       ...d.activity.map(r=>[r.year,d.id,r.stays,r.mcd,r.share,r.source])]},
-    Filings:{percents:[6],counts:[3,4,5,7,8],rows:[['Year','Certificate','Filer','Net patient revenue','Expenses','Patient service result','Service margin','Assets','Liabilities','NYSDOH ICR','Source file'],
-      ...d.finance.map(r=>[r.year,d.cert,r.name,r.net,r.expense,r.result,r.margin,r.assets,r.liabilities,r.source,r.file])]},
+    Filings:{percents:[6,11],counts:[3,4,5,7,8],rows:[['Year','Certificate','Filer','Net patient revenue','Expenses','Patient service result','Service margin','Assets','Liabilities','NYSDOH ICR','Source file',d.commercialLabel+' share (2024 only)'],
+      ...d.finance.map(r=>[r.year,d.cert,r.name,r.net,r.expense,r.result,r.margin,r.assets,r.liabilities,r.source,r.file,r.year===2024?d.commercialShare:null])]},
     Forecasts:{percents:[4,7],counts:[3,5,6,8,9,10],rows:[['Site PFI','Target year','Horizon (years)','Estimated stays','Nominal coverage','Low','High','Empirical coverage','Test site-years','MAE (stays)','Baseline MAE (stays)','Method'],
       ...d.forecasts.flatMap(r=>r.intervals.map(b=>[d.id,r.year,r.horizon,r.estimate,b.level,b.lo,b.hi,b.coverage,r.n,r.mae,r.baselineMae,r.method]))]},
     Pressure:{percents:[2,3],rows:[['Certificate','Target year','Filing probability','Baseline probability','Outcome'],
@@ -125,7 +131,7 @@ function deck(d){
   tiles([['2024 net revenue',money(d.y.net)],['Expenses',money(d.y.expense)],['Service result',money(d.y.result)],['Service margin',pct(d.y.margin)]]);
   text(36,226,888,53,d.marginText,18,ink,true);
   history(d.finance,'margin',pct);
-  text(36,451,888,47,d.scope+' The margin excludes other income. Dollar amounts are nominal.',14,slate);
+  text(36,451,888,47,d.scope+' '+d.commercial+' Margin excludes other income. Nominal dollars.',13,slate);
   page('NEW YORK HOSPITAL ATLAS     /     RESEARCH ESTIMATES','Discharge outlook for PFI '+d.id,'Derived from NYSDOH SPARCS and NY ICR   ·   '+d.release);
   if(d.forecasts.length){
     const left=[45,186,380,680],widths=[125,175,280,225];
@@ -173,6 +179,7 @@ function markup(d){
           <p>Counts include repeat stays. Medicaid refers to the primary payer. ${esc(d.warning)}</p></div>
         <div><div class="eyebrow">Certificate &nbsp; / &nbsp; margin</div><h3>${esc(d.marginText)}</h3>
           ${historyTable(d.finance,'margin',pct,'Annual filing margins')}
+          <p><b>${esc(d.commercial)}</b> ${esc(d.payerNote)}</p>
           <p>${esc(d.y.name||'Filing unavailable')} · Patient service margin excludes other income. Dollar amounts are nominal.</p></div>
       </div>
       ${d.alert?`<p class="bf-alert">${esc(d.alert)}</p>`:''}
@@ -189,6 +196,7 @@ function markup(d){
 }
 function mount(root,data,id,m){
   const engine=globalThis.AtlasScenarios;
+  engine?.refresh?.(data,id);
   const d=snapshot(data,id,m,{text:engine?.summary?.(id),assumptions:engine?.assumptions?.(id)});
   root.innerHTML=markup(d);
   root.querySelectorAll('[data-brief]').forEach(btn=>btn.addEventListener('click',()=>{
