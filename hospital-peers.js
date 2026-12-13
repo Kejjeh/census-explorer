@@ -91,6 +91,69 @@ async function init() {
     b.onclick=()=>{selectCategory(label);setDataset();};
   }
   selectCategory(Object.keys(V.groups).find(label=>V.groups[label].includes(initial)),initial);
+  let payerEntities=new Map(),payerView='',payerPreference={};
+  function configurePayer(){
+    const k=$('dataset').value,audited=k==='payer',visible=audited||k==='sparcs';
+    $('payerOverview').hidden=!visible;
+    if(!visible)return;
+    payerView=k;payerEntities=new Map();
+    for(const r of data){
+      if(!r[0]||!r[1])continue;
+      if(!payerEntities.has(r[0]))payerEntities.set(r[0],[]);
+      payerEntities.get(r[0]).push(r);
+    }
+    const choices=[...payerEntities].map(([id,rows])=>[id,rows[0][1]+' · '+id]).sort((a,b)=>compareText(a[1],b[1]));
+    const requested=payerPreference[k]??(params.get('dataset')===k?params.get(audited?'id':'pfi'):null);
+    $('payerEntity').replaceChildren();options($('payerEntity'),[['','Choose a hospital'],...choices]);
+    $('payerEntity').value=requested?(payerEntities.has(requested)?requested:''):(params.has('choose')?'':choices[0]?.[0]||'');
+    if(payerPreference[k]===undefined&&$('payerEntity').value)payerPreference[k]=$('payerEntity').value;
+    $('payerTitle').textContent=audited?'Audited payer mix by service':'Hospital payer mix';
+    $('payerEntityLabel').textContent=audited?'Reporting hospital or filer':'Hospital facility';
+    $('payerBasisField').hidden=!audited;
+    $('payerScope').textContent=audited?'ICR Exhibit 32 counts days or discharges for a single service. A reporting certificate may cover several campuses.':'SPARCS counts each inpatient discharge at this facility once, under its published primary payer. The breakdown includes every payer, including any hidden by the detail filters below.';
+    const link=$('payerSwitch'),other=audited?'sparcs':'payer',query=new URLSearchParams({dataset:other,choose:"1"});
+    if(catalog[other]?.periods[$('period').value])query.set('period',$('period').value);
+    link.href='?'+query;link.textContent=audited?'Choose a facility for all inpatient discharges':'Choose a filer for audited service breakdowns';
+    setPayerBasis();
+  }
+  function setPayerBasis(){
+    const rows=payerEntities.get($('payerEntity').value)||[];
+    const bases=payerView==='payer'?[...new Set(rows.map(r=>V.payerParts(r[2])?.[0]).filter(Boolean))].sort(compareText):[];
+    const prev=$('payerBasis').value;
+    $('payerBasis').replaceChildren();
+    options($('payerBasis'),bases.map(b=>[b,b]),bases.includes(prev)?prev:bases.find(b=>/^acute.*peds discharges/i.test(b))||bases[0]);
+    renderPayer();
+  }
+  function renderPayer(){
+    const audited=payerView==='payer',id=$('payerEntity').value;
+    const rows=(payerEntities.get(id)||[]).filter(r=>!audited||V.payerParts(r[2])?.[0]===$('payerBasis').value);
+    const mix=V.payerMix(rows,payerView),body=$('payerBars'),details=$('payerLines');
+    body.replaceChildren();details.replaceChildren();$('payerEvidence').hidden=Boolean(mix.error);
+    if(mix.error){$('payerTotal').textContent=id?mix.error:'Choose a hospital for this reporting period.';return;}
+    const basis=audited?$('payerBasis').value:'All inpatient discharges';
+    $('payerTotal').textContent=basis+' · '+mix.denominator.toLocaleString('en-US')+' '+(/days/i.test(basis)?'days':'discharges')+' · '+$('period').value+
+      (mix.blank?' · '+mix.blank+' original payer '+(mix.blank===1?'cell was':'cells were')+' left blank. Shares use reported counts.':'');
+    for(const g of mix.groups){
+      const line=node('div',''),track=node('span',''),fill=node('i','');
+      line.className='mixrow';track.className='histtrack';
+      const pct=g.count/mix.denominator*100;fill.style.width=pct+'%';track.append(fill);
+      line.append(node('span',g.name),track,node('b',g.known?V.formatStat('payer',3,pct,{9:'%'})+' · '+g.count.toLocaleString('en-US'):'Unreported'));
+      body.append(line);
+      const name=node('h3',g.name),ul=node('ul','');
+      for(const [label,n] of g.lines)ul.append(node('li',label+' — '+(n===null?'unreported':n.toLocaleString('en-US'))));
+      details.append(name,ul);
+    }
+  }
+  $('payerEntity').onchange=()=>{
+    const id=$('payerEntity').value;payerPreference[payerView]=id;setPayerBasis();
+    if(payerView==='sparcs'){
+      $('field').value=id?'0':'';$('exact').value=id?'exact':'';$('search').value=id;
+    }else{
+      picked.clear();if(id)picked.add(id);
+    }
+    page=0;draw();
+  };
+  $('payerBasis').onchange=renderPayer;
   function configureChart(){
     const k=V.base($('dataset').value);
     const indexes=peer()?[3,4,5,6,7,14,15].filter(i=>data.some(r=>V.number(r[i])!==null)):V.stats[k]||[];
@@ -138,7 +201,7 @@ async function init() {
     return loadPeriod();
   }
   async function loadPeriod() {
-    $('visualArea').hidden=true;
+    $('visualArea').hidden=true;$('payerOverview').hidden=true;
     const previousMeasure=$('measure').value?JSON.parse($('measure').value):null;
     const token=++request;ready=false;result=[];slice=null;
     $('bars').replaceChildren();$('selected').replaceChildren();
@@ -167,7 +230,7 @@ async function init() {
         measureList=list;filterMeasures(related?.[0]||preferred?.[0]);
         facets('county',11,'All counties');facets('owner',12,'All ownership types');
       }
-      configureChart();$('visualArea').hidden=false;
+      configurePayer();configureChart();$('visualArea').hidden=false;
       ready=true;$('add').disabled=false;page=0;draw();
     }catch(e){if(token===request) $('summary').textContent=e.message;}
   }
@@ -193,7 +256,7 @@ async function init() {
       const shortlist=$('benchmark').value==='shortlist';
       const bench=benchmarkFor(slice,picked,shortlist);
       const n=bench.count;slice.displayMedian=bench.value;
-      stats=(shortlist?'Shortlist median ':'Peer median ')+(bench.value===null?'unavailable':bench.value.toLocaleString('en-US',{maximumFractionDigits:4})+' '+(filtered[0]?.[9]||''))+
+      stats=(shortlist?'Shortlist median ':'Peer median ')+(bench.value===null?'unavailable':V.formatStat($('dataset').value,3,bench.value,filtered[0]))+
         ' · '+n+ (shortlist?' shortlisted':' unique numeric')+' reporter'+(n===1?'':'s')+(shortlist?' with comparable records. ':' before text filters or shortlist. ');
       filtered=filtered.filter(r=>(!$('availability').value ||
         ($('availability').value==='numeric')===slice.usable(r)));
@@ -216,11 +279,12 @@ async function init() {
     const style=idx<0?'distribution':$('chartStyle').value;
     $('styleLabel').hidden=idx<0;
     $('chartTitle').textContent=idx<0?'Records by '+field:style==='distribution'?'Distribution':style==='highest'?'Highest reported values':'Lowest reported values';
-    if(style==='distribution')V.chart(result,idx,numericOk,category,label);
+    const display=n=>V.formatStat(key,idx,n,matching[0]);
+    if(style==='distribution')V.chart(result,idx,numericOk,category,label,display);
     else{
       const nameIndex=key.startsWith('prices')?0:key==='medicaid_rates'?3:1;
       const context=key.startsWith('prices')?[4,5,6]:V.facets[key]||[];
-      V.ranked(result,idx,numericOk,style==='lowest',label,nameIndex,context);
+      V.ranked(result,idx,numericOk,style==='lowest',label,nameIndex,context,display);
     }
     $('mapCard').hidden=!scope;
     if(scope){
@@ -231,7 +295,7 @@ async function init() {
           $('field').value='0';$('exact').value='exact';$('search').value=row[0];page=0;draw();
           $('summary').scrollIntoView({block:'center'});
         }
-      });
+      },display);
       else{$('mapInfo').textContent=geoError||'Loading verified hospital locations…';ensureMap();}
     }
     const size=Number($('size').value),pages=Math.ceil(result.length/size);page=Math.min(page,Math.max(0,pages-1));
@@ -243,13 +307,12 @@ async function init() {
     if(peer() && picked.size && slice.displayMedian!==null) {
       const entries=result.filter(slice.usable).slice().sort((a,b)=>numeric(b[3])-numeric(a[3])).slice(0,8)
         .map(r=>[r[1],numeric(r[3])]);
-      if(entries.length && entries.every(e=>e[1]>=0)){
+      if(entries.length){
         entries.push([$('benchmark').value==='shortlist'?'Shortlist median':'Peer median',slice.displayMedian]);
-        const max=Math.max(1,...entries.map(e=>e[1]));
+        const scale=V.signedScale(entries.map(e=>e[1]));
         for(const [label,value] of entries){
-          const line=node('div',''),track=node('span',''),fill=node('i','');
-          line.className='barrow';track.className='track';fill.style.width=(100*value/max)+'%';
-          track.append(fill);line.append(node('span',label),track,node('strong',value.toLocaleString('en-US',{maximumFractionDigits:4})));
+          const line=node('div','');line.className='barrow';
+          line.append(node('span',label),V.signedTrack(value,scale),node('strong',V.formatStat(key,3,value,result[0])));
           bars.append(line);
         }
       }
@@ -263,7 +326,8 @@ async function init() {
     for(const r of result.slice(page*size,(page+1)*size)){
       const row=document.createElement('tr');
       for(const i of indexes){let value=r[i];
-        if(peer()&&i===3&&numeric(value)!==null)value=numeric(value).toLocaleString('en-US',{maximumFractionDigits:$('dataset').value==='payer'?2:5});
+        const isStat=peer()?[3,4,5,6,7,14,15].includes(i):V.stats[V.base(key)]?.includes(i);
+        if(isStat && V.number(value)!==null)value=V.formatStat(key,i,V.number(value),r);
         if(peer()&&i===13&&r[0]&&slice.counts.get(r[0])>1)value+=' · Multiple reported rows; excluded from median';
         row.append(node('td',textOf(value)||'—'));
       }frag.append(row);

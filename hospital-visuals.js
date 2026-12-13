@@ -2,7 +2,7 @@
 const HospitalVisuals = (() => {
   const groups = {
     'Quality & safety':['safety','infection','readmissions','cms_outcomes','safety_composite','safety_volume','cms_hai','cardiac','maternity','hcahps','timely','cms_stars'],
-    'Patients & capacity':['payer','sparcs','sparcs_los','sparcs_diagnosis','beds'],
+    'Patients & capacity':['sparcs','payer','sparcs_los','sparcs_diagnosis','beds'],
     'Finance & prices':['finance','costs','hcris','medicare_ip','medicare_op','spending','prices','prices_southampton','prices_eastern','medicaid_rates','inpatient_rates','exempt_rates'],
     'Organizations':['projects','owners','changes','affiliations']
   };
@@ -20,21 +20,96 @@ const HospitalVisuals = (() => {
   const base=k=>k.startsWith('prices')?'prices':k;
   const siteScopes=new Set(['safety','safety_composite','safety_volume','infection','maternity','cardiac','readmissions','beds','projects','costs','sparcs','sparcs_los','sparcs_diagnosis']);
   const colors=['#d1e7e0','#93c7b3','#46a18e','#167a73','#0a484c'];
-  const format=n=>n.toLocaleString('en-US',{maximumFractionDigits:4});
+  const decimal=new Intl.NumberFormat('en-US',{maximumFractionDigits:5});
+  const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+  const percent=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+  const format=n=>decimal.format(n);
+  const moneyCols={finance:[3,4,5,6,7,8],costs:[7,8,9,10],hcris:[7,8,9],medicare_ip:[5,6,7],medicare_op:[5,6,7],
+    spending:[4],projects:[4],prices:[9,12,13],medicaid_rates:[4,5,6],inpatient_rates:[2,3,4,8,9,10,11],exempt_rates:Array.from({length:15},(_,i)=>i+2)};
+  const percentCols={hcahps:[5,11],owners:[6],prices:[10],inpatient_rates:[7,12],exempt_rates:[17]};
+  function formatStat(dataset,idx,n,row){
+    const k=base(dataset);
+    if(moneyCols[k]?.includes(idx))return dollars.format(n);
+    if(percentCols[k]?.includes(idx))return percent.format(n)+'%';
+    if(!Object.hasOwn(stats,k) && row){
+      const unit=[3,6,7].includes(idx)||(['safety','cardiac','readmissions'].includes(k)&&[14,15].includes(idx))?row[9]:'';
+      if(unit==='%')return percent.format(n)+'%';
+      if(unit)return format(n)+' '+unit;
+    }
+    if(k==='inpatient_rates'&&[5,6].includes(idx))return n.toLocaleString('en-US',{maximumFractionDigits:8});
+    return format(n);
+  }
+  function signedScale(values){
+    const low=Math.min(0,...values),high=Math.max(0,...values),range=high-low||1;
+    const zero=-low/range*100;
+    return {zero,bar(value){const point=(value-low)/range*100;return {left:Math.min(zero,point),width:Math.abs(point-zero)};}};
+  }
+  function signedTrack(value,scale){
+    const track=text('span',''),fill=text('i',''),axis=text('span',''),b=scale.bar(value);
+    track.className='histtrack signed';axis.className='zeroAxis';axis.style.left=scale.zero+'%';
+    fill.style.left=b.left+'%';fill.style.width=b.width+'%';
+    if(value<0)fill.className='negative';
+    track.append(fill,axis);return track;
+  }
   function number(v){
     if(v===null||v===undefined)return null;
-    const s=String(v).trim().replace(/^\$/,'').replace(/,/g,'').replace(/%$/,'');
+    let s=String(v).trim().replace(/^\(([^()]+)\)$/,'-$1').replace(/,/g,'').replace(/%$/,'');
+    s=s.replace(/^([+-]?)\$/,'$1');
     return /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(s)&&Number.isFinite(Number(s))?Number(s):null;
   }
+  function payerParts(label){
+    const at=label.lastIndexOf(' · ');
+    return at<0?null:[label.slice(0,at),label.slice(at+3)];
+  }
+  function payerGroup(label){
+    const s=label.toLowerCase().trim();
+    if(['medicare','hmo/medicare'].includes(s))return 'Medicare';
+    if(['medicaid','medicaid ffs','hmo/phsp medicaid'].includes(s))return 'Medicaid';
+    if(s.startsWith('essential plan '))return 'Essential Plan';
+    if(['blue cross/blue shield','private health insurance','commercial indemnity ins','commercial indemnity insurance',
+      'non profit indemnity ins','profit indemnity insurance','self insured'].includes(s))return 'Commercial & self-insured';
+    if(['self-pay','uninsured self pay','uninsured/self pay'].includes(s)||s.startsWith('free (charity'))return 'Self-pay & charity care';
+    return 'Other or unspecified';
+  }
+  function payerMix(rows,dataset){
+    const audited=dataset==='payer',groups=new Map(),seen=new Set(),bases=new Set(),ids=new Set();
+    let denominator=null,sum=0,blank=0;
+    for(const row of rows){
+      ids.add(row[0]);
+      const parts=audited?payerParts(row[2]):['All inpatient discharges',row[2]];
+      if(!parts||!row[0]||ids.size!==1)return {error:'Choose one identified facility or reporting certificate.'};
+      bases.add(parts[0]);
+      if(bases.size>1||seen.has(parts[1].toLowerCase()))return {error:'The selected records do not form a unique set of payer lines for one service.'};
+      seen.add(parts[1].toLowerCase());
+      if(audited){
+        if(row[13]!=='Verified filing')return {error:'The filing is disputed or unverified. A combined breakdown is unavailable.'};
+        const d=number(row[4]);
+        if(d===null||d<=0||denominator!==null&&d!==denominator)return {error:'A consistent positive service total is unavailable.'};
+        denominator=d;
+      }
+      const label=parts[1],group=payerGroup(label),value=number(row[audited?5:3]);
+      if(!groups.has(group))groups.set(group,{name:group,count:0,known:0,lines:[]});
+      const bucket=groups.get(group);
+      if(value===null&&audited&&row[8]==='Source omitted payer cell'){
+        blank++;bucket.lines.push([label,null]);continue;
+      }
+      if(value===null||!Number.isSafeInteger(value)||value<0||audited&&row[8]!=='Published payer cell')return {error:'A payer count could not be verified.'};
+      bucket.lines.push([label||'Unspecified in source',value]);bucket.count+=value;bucket.known++;sum+=value;
+    }
+    if(!audited)denominator=sum;
+    if(!denominator)return {error:'No positive discharge or service total is available for this selection.'};
+    if(sum!==denominator)return {error:'The reported payer counts do not reconcile to the service total.'};
+    return {denominator,blank,groups:[...groups.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name))};
+  }
   function summary(rows,index,eligible){
-    let min=Infinity,max=-Infinity,count=0;
+    let min=Infinity,max=-Infinity,count=0,whole=true;
     for(const r of rows){const n=number(r[index]);if(n===null||!eligible(r))continue;
-      min=Math.min(min,n);max=Math.max(max,n);count++;}
+      min=Math.min(min,n);max=Math.max(max,n);whole=whole&&Number.isInteger(n);count++;}
     if(!count)return {count:0,bins:[]};
     const bins=Array(min===max?1:8).fill(0);
     for(const r of rows){const n=number(r[index]);if(n!==null&&eligible(r))
       bins[min===max?0:Math.min(7,Math.floor(8*(n-min)/(max-min)))]++;}
-    return {min,max,count,bins};
+    return {min,max,count,bins,whole};
   }
   const svgNS='http://www.w3.org/2000/svg';
   function svg(tag,attrs){
@@ -43,7 +118,7 @@ const HospitalVisuals = (() => {
     return e;
   }
   function text(tag,value){const e=document.createElement(tag);e.textContent=value;return e;}
-  function chart(rows,idx,eligible,category,label){
+  function chart(rows,idx,eligible,category,label,display=format){
     const body=document.getElementById('chartBody'),caption=document.getElementById('chartNote');
     body.replaceChildren();
     let bars=[];
@@ -55,8 +130,16 @@ const HospitalVisuals = (() => {
     }else{
       const s=summary(rows,idx,eligible);
       caption.textContent=s.count?format(s.count)+' numeric records of '+format(rows.length)+' filtered · '+label:'No comparable numeric values for this selection.';
-      bars=s.bins.map((n,i)=>[s.bins.length===1?format(s.min):
-        format(s.min+i*(s.max-s.min)/8)+(i===7?' – ':' – <')+format(s.min+(i+1)*(s.max-s.min)/8),n]);
+      bars=s.bins.flatMap((n,i)=>{
+        if(s.bins.length===1)return [[display(s.min),n]];
+        const low=s.min+i*(s.max-s.min)/8,high=s.min+(i+1)*(s.max-s.min)/8;
+        if(s.whole){
+          const first=Math.ceil(low),last=i===7?s.max:Math.ceil(high)-1;
+          if(first>last)return [];
+          return [[first===last?display(first):display(first)+' – '+display(last),n]];
+        }
+        return [[display(low)+(i===7?' – ':' – <')+display(high),n]];
+      });
     }
     const max=Math.max(1,...bars.map(x=>x[1]));
     for(const [label,n] of bars){
@@ -66,20 +149,18 @@ const HospitalVisuals = (() => {
     }
     if(!bars.length)body.append(text('p','No records to chart.'));
   }
-  function ranked(rows,idx,eligible,ascending,label,nameIndex,context){
+  function ranked(rows,idx,eligible,ascending,label,nameIndex,context,display=format){
     const values=rows.filter(r=>eligible(r)&&number(r[idx])!==null)
       .map(r=>({label:[r[nameIndex],...context.map(i=>r[i])].filter(Boolean).join(' · '),value:number(r[idx])}));
     values.sort((a,b)=>ascending?a.value-b.value:b.value-a.value);
-    const top=values.slice(0,8),max=Math.max(1,...top.map(r=>Math.abs(r.value)));
+    const top=values.slice(0,8),scale=signedScale(top.map(r=>r.value));
     const body=document.getElementById('chartBody');body.replaceChildren();
     document.getElementById('chartNote').textContent=top.length?
-      top.length+' of '+format(values.length)+' numeric records · '+label+' · bar length shows magnitude':
+      top.length+' of '+format(values.length)+' numeric records · '+label+' · bars start at zero; negative values extend left':
       'No comparable numeric values for this selection.';
     for(const r of top){
-      const line=text('div',''),track=text('span',''),fill=text('i','');
-      line.className='histrow';track.className='histtrack';fill.style.width=Math.abs(r.value)/max*100+'%';
-      if(r.value<0)fill.style.background='#a95735';
-      track.append(fill);line.append(text('span',r.label),track,text('b',format(r.value)));body.append(line);
+      const line=text('div','');
+      line.className='histrow';line.append(text('span',r.label),signedTrack(r.value,scale),text('b',display(r.value)));body.append(line);
     }
   }
   function makeMap(geo){
@@ -91,7 +172,7 @@ const HospitalVisuals = (() => {
       layers.append(svg('path',{d,class:'county','fill-rule':'evenodd'}));
     }
     map.replaceChildren(layers,dots);
-    return (rows,idx,eligible,metric,period,picked,isPeer,choose)=>{
+    return (rows,idx,eligible,metric,period,picked,isPeer,choose,display=format)=>{
       dots.replaceChildren();
       const info=document.getElementById('mapInfo'),legend=document.getElementById('mapLegend');
       const located=new Map();let unmapped=0;
@@ -106,14 +187,14 @@ const HospitalVisuals = (() => {
       const nums=values.filter(n=>n!==null),lo=Math.min(...nums),hi=Math.max(...nums);
       const caption=format(located.size)+' mapped sites · '+format(unmapped)+' records without a verified current point';
       info.textContent=caption;
-      legend.textContent=nums.length?'Scale  '+format(lo)+'  →  '+format(hi)+'  ·  gray = unavailable or multiple rows':'Gray = unavailable or multiple rows';
+      legend.textContent=nums.length?'Scale  '+display(lo)+'  →  '+display(hi)+'  ·  gray = unavailable or multiple rows':'Gray = unavailable or multiple rows';
       const zoom=document.getElementById('mapZoom').value;
       map.setAttribute('viewBox',zoom==='nyc'?'425 431 75 72':zoom==='long'?'440 407 210 85':'4 9 650 493');
       let i=0;
       for(const [id,{row,n,point}] of located){
         const val=values[i++],[x,y]=proj(point[0],point[1]);
         const color=val===null?'#82919a':colors[hi===lo?2:Math.min(4,Math.floor((val-lo)/(hi-lo)*5))];
-        let line=(row[1]||point[2])+' · PFI '+id+' · '+period+' · '+(idx>=0&&n>1?format(n)+' matching records; narrow filters for a site value':metric+' '+(val===null?'unavailable':format(val)));
+        let line=(row[1]||point[2])+' · PFI '+id+' · '+period+' · '+(idx>=0&&n>1?format(n)+' matching records; narrow filters for a site value':metric+' '+(val===null?'unavailable':display(val)));
         if(isPeer&&n===1){
           if(row[4]!==null && row[4]!==undefined && row[4]!=='')line+=' · denominator '+row[4];
           if(number(row[6])!==null && number(row[7])!==null)line+=' · published interval '+row[6]+' to '+row[7];
@@ -129,7 +210,6 @@ const HospitalVisuals = (() => {
       }
     };
   }
-  return {groups,stats,facets,base,siteScopes,summary,number,chart,ranked,makeMap};
+  return {groups,stats,facets,base,siteScopes,summary,number,formatStat,signedScale,signedTrack,payerParts,payerGroup,payerMix,chart,ranked,makeMap};
 })();
 if(typeof module!=='undefined')module.exports=HospitalVisuals;
-

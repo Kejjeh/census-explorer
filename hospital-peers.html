@@ -12,6 +12,12 @@
 <label><span>Match</span><select id="exact"><option value="">Contains</option><option value="exact">Exact value</option></select></label>
 <div><button id="restrict" type="button">Keep this filter</button> <button id="reset" type="button">Reset filters</button></div>
 <div id="restrictions" aria-label="Applied restrictions"></div></section></details>
+<section class="result" id="payerOverview" aria-labelledby="payerTitle" hidden>
+<div class="vizhead"><h2 id="payerTitle">Hospital payer mix</h2><a id="payerSwitch"></a></div>
+<p id="payerScope"></p><div class="payerControls"><label><span id="payerEntityLabel">Hospital</span><select id="payerEntity"></select></label>
+<label id="payerBasisField">Service counted<select id="payerBasis"></select></label></div>
+<p id="payerTotal" role="status"></p><div id="payerBars"></div><details id="payerEvidence"><summary>See original payer categories and counts</summary><div id="payerLines"></div></details>
+</section>
 <section id="visualArea" hidden>
 <div class="filters vizcontrols" id="facetBar"><div id="slicers"></div></div>
 <div class="vizgrid">
