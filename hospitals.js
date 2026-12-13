@@ -1023,6 +1023,11 @@ function createHospitalLayer() {
     return `
       <p class="hosp-crumbs"><a href="${ROUTE_PREFIX}" class="hosp-back" data-back="directory">Hospitals directory</a> › HFIS ${hEsc(s.fac_id)}</p>
       <h3>${hEsc(s.name)}</h3>
+      ${reg.peer_dashboard ? (s.type_group === 'hospital'
+        ? `<p><a class="btn" href="hospital-compare.html?site=${encodeURIComponent(s.fac_id)}">Compare this hospital</a></p>`
+        : s.main_site_status === 'listed' && hs.sitesById.get(s.main_site_fac_id)?.type_group === 'hospital'
+          ? `<p><a href="hospital-compare.html?site=${encodeURIComponent(s.main_site_fac_id)}">Compare the linked main hospital</a> · The extension has no separate trend profile.</p>`
+          : '<p><a href="hospital-compare.html">Choose a hospital to compare</a> · The extension has no separate trend profile.</p>') : ''}
       <p><span class="hosp-role" data-role="${hEsc(role)}">${hEsc(ROLE_LABEL[role])}</span>${roleOf} · ${hEsc(s.type)}</p>
       <dl class="hosp-dl">
         <dt>HFIS facility ID</dt><dd>${hEsc(s.fac_id)} <span class="muted tiny">${hEsc(reg.definitions.fac_id)}</span></dd>
@@ -1037,7 +1042,7 @@ function createHospitalLayer() {
         <dt>Confirmed parent system</dt><dd>${parentHtml(s)}</dd>
         <dt>Operating certificate</dt><dd>${hEsc(s.operating_certificate || 'not listed')}</dd>
       </dl>
-      ${reg.peer_dashboard && s.type_group === 'hospital' ? `<p><a href="hospital-peers.html?dataset=safety&amp;id=${encodeURIComponent(s.fac_id)}">Compare this hospital with peers</a>${s.operating_certificate && !reg.reports.duplicates.field_conflicts.some(r=>
+      ${reg.peer_dashboard && s.type_group === 'hospital' ? `<p><a href="hospital-peers.html?dataset=safety&amp;id=${encodeURIComponent(s.fac_id)}">Explore patient safety records</a>${s.operating_certificate && !reg.reports.duplicates.field_conflicts.some(r=>
         r.fac_id===s.fac_id && r.field==='Operating Certificate Number') ? ` · <a href="hospital-peers.html?dataset=payer&amp;id=${encodeURIComponent(s.operating_certificate)}">Audited payer mix for this certificate</a>` : ''}</p>` : ''}
       ${reg.peer_dashboard && s.type_group === 'hospital' ? `<details><summary>More New York data for this hospital</summary><ul>
         ${[['infection','Infections'],['safety_composite','Patient safety composite'],['maternity','Maternity practices'],
@@ -1123,6 +1128,7 @@ function createHospitalLayer() {
     return `
       <h3>${hEsc(e.name)}</h3>
       <p>CMS reporting entity · CCN ${hEsc(e.ccn)} · ${hEsc(e.hospital_type)}</p>
+      ${reg.peer_dashboard ? `<p><a class="btn" href="hospital-compare.html?ccn=${encodeURIComponent(e.ccn)}">Compare this hospital</a></p>` : ''}
       ${reg.peer_dashboard ? `<p><a href="hospital-peers.html?dataset=hcahps&amp;ccn=${encodeURIComponent(e.ccn)}">Explore this Medicare entity’s patient experience</a></p>` : ''}
       ${reg.peer_dashboard ? `<details><summary>More public records for this Medicare entity</summary><ul>
         ${[['timely','Timely care'],['cms_hai','CMS infections'],['hcris','Federal cost reports'],
