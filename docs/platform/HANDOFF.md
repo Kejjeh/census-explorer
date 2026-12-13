@@ -13,6 +13,9 @@ Resume on [review/atlas-workbench](https://github.com/Kejjeh/census-explorer/tre
 | [929cba5](https://github.com/Kejjeh/census-explorer/commit/929cba5879bb9e675548e1584bd1e9934daa46d6) | CMS intake and browser implementation used for release |
 | [2d659eb](https://github.com/Kejjeh/census-explorer/commit/2d659eb828b3bcd8f27dad39b911fbea8525e627) | All 26 fields, source acquisition, manifest validation and browser tests in CI |
 | [c11a710](https://github.com/Kejjeh/census-explorer/commit/c11a7107c29e2de17181dcfc93f1baac9d6383ea) | Pages addition of 13 code files under `intelligence/`. Initial tree was `cca431de7f5a1ac6bb67d8a9e29efc2bf076c902` |
+| [5094c18](https://github.com/Kejjeh/census-explorer/commit/5094c184761bdd92ccfa5305f853990cdc336a21) | One-command release audit and shareable market selection |
+| [04ac70f](https://github.com/Kejjeh/census-explorer/commit/04ac70fb058a9fb73b7f1597b5ad7179835c9a12) | Latest audited implementation. Includes delayed-map test and the preceding app and cache-version changes |
+| [d1ff489](https://github.com/Kejjeh/census-explorer/commit/d1ff489b120b502ddb7cdc11b06cce70fe0a56c5) and [40a57aa](https://github.com/Kejjeh/census-explorer/commit/40a57aad3423b9ff9efe507c8e2706ad7525cf29) | Pages updates confined to market filters, site labels, loading state and asset versions in `intelligence/` |
 
 ## Resume safely
 
@@ -38,4 +41,4 @@ python -B -m tests.verify_platform --site /path/to/december/pages --hcris /path/
 2. Validate historical provider links before reporting hospital-level liquidity trends. Preserve shared and missing certificates. Review historical changes in filing scope and calendar coverage. A current directory entry does not imply historical continuity.
 3. For the next true holdout year, freeze the model, origin availability and comparison population in advance. Report error, calibration and interval coverage by horizon and hospital size. Keep estimates exploratory until the [model warnings](MODELS.md) are resolved on independent data.
 4. On a new Atlas release, inspect source schemas and scope before changing the seed and table pins in `intelligence/source.js`. Rebuild and reconcile the full release. After each JS or CSS edit, update the matching `?v=` in `intelligence/index.html` to the first ten hex characters of the LF-normalized SHA-256. Run both test paths in [Validation](VALIDATION.md). Record changes and limitations in this directory.
-5. Preserve the original Atlas routes and the Model Lab. The standalone deployment has no navigation change on older pages. To roll back this release, review intervening changes and revert only the Pages addition on its own branch. Inspect the resulting diff and check the old URLs. Never use a source branch as a Pages deployment tree.
+5. Preserve the original Atlas routes and the Model Lab. The standalone deployment has no navigation change on older pages. To roll back, review intervening changes and revert the affected Pages commits on that branch, newest first. A full rollback of this series removes only `intelligence/`. Inspect the resulting diff and check the old URLs. Never use a source branch as a Pages deployment tree.
