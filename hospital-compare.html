@@ -1,20 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="comparison-digest" content="2f4dbe61ea386fa203ed0cc9f2ba393a7ea184a4b72e43df00b7b9ad9747b674"><title>Compare hospitals · New York Hospital Atlas</title>
+<meta name="comparison-digest" content="97262fab8a5b448d3fff22fb637e4b260244354fb18b7de24f01a5d77becc83f"><title>Compare hospitals · New York Hospital Atlas</title>
 <link rel="stylesheet" href="hospital-compare.css"><script defer src="hospital-compare.js"></script></head>
 <body><header><div><a href="./#hospitals">New York Hospital Atlas</a><a href="hospital-peers.html">All measures</a></div></header>
 <main><a id="back" href="./#hospitals">← Hospital directory</a>
 <h1>Compare hospitals</h1><p id="status" role="status">Loading hospital directory…</p>
 <div id="workspace" hidden>
 <section class="setup" aria-label="Hospitals in comparison"><div class="fields"><label>Starting hospital<select id="anchor"></select></label>
-<label>Find peers<select id="scope"><option value="system">Same confirmed system</option><option value="local">Same county</option><option value="all">All New York hospitals</option></select></label>
+<label>Find peers<select id="scope"><option value="system">Same confirmed system</option><option value="local">Same county</option><option value="nearby">Nearby across county lines</option><option value="all">All New York hospitals</option></select></label>
+<label id="radiusLabel" hidden>Straight-line radius (miles)<select id="radius"><option>10</option><option>25</option><option>50</option><option>100</option></select></label>
+<label>HFIS hospital type<select id="type"></select></label><label>Staffed adult acute-care beds<select id="beds"><option value="">Any bed count</option><option value="0-49">0–49</option><option value="50-149">50–149</option><option value="150-299">150–299</option><option value="300+">300 or more</option></select></label>
 <label>Hospital to add<select id="candidate"></select></label><button id="add" type="button">Add peer</button></div>
-<p id="pool"></p><div id="selection" aria-label="Selected hospitals"></div></section>
+<p id="pool"></p><small id="filterNote"></small><div id="selection" aria-label="Selected hospitals"></div></section>
 <nav id="categories" aria-label="Trend categories"><button data-tab="safety">Patient safety</button><button data-tab="infection">Infections</button><button data-tab="payer">Payer mix</button></nav>
 <section class="panel"><div class="top"><div><h2 id="chartTitle">Trend</h2><p id="scopeNote"></p></div><button id="share" type="button">Copy comparison link</button></div>
 <label id="shareFallback" hidden>Comparison link<input id="link" readonly></label><p id="message" role="status"></p>
 <div class="fields controls"><label id="serviceLabel" hidden>Service and denominator<select id="service"></select></label><label><span id="metricLabel">Measure</span><select id="measure"></select></label></div>
-<p id="method"></p><div id="plot"></div><div id="legend"></div>
+<p id="method"></p><p id="benchmarkNote"></p><div id="plot"></div><div id="legend"></div>
 <p id="chartStatus" role="status"></p><button id="retry" type="button" hidden>Retry trend</button>
 <details id="details"><summary>Annual values and sources</summary><div id="table" class="scroll"></div></details>
-</section></div><noscript>Enable JavaScript to compare hospital trends.</noscript></main></body></html>
+<div class="exports"><button id="printBrief" disabled>Print / save PDF</button><button id="exportBrief" disabled>Download brief (HTML)</button></div>
+</section></div><noscript>Enable JavaScript to compare hospital trends.</noscript></main><article id="printCopy" hidden></article></body></html>

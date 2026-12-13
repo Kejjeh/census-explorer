@@ -5,6 +5,8 @@ const DEFAULTS = {safety:'PSI03 · Pressure Ulcer Rate', infection:'SSI Hip',
   payer:'Acute · Adults & peds discharges (exc newborn) · Medicare'};
 const COLORS = ['#115c50','#ad5325','#48559b','#913b6a','#26748a','#635820'];
 const MAX_SITES = COLORS.length;
+const RADII = [10,25,50,100];
+const BED_BANDS = {'0-49':[0,49],'50-149':[50,149],'150-299':[150,299],'300+':[300,Infinity]};
 
 function readSelection(query, catalog) {
   const params = new URLSearchParams(query);
@@ -19,7 +21,10 @@ function readSelection(query, catalog) {
       (dataset.measures.find(m => m.label === DEFAULTS[key]) || dataset.measures[0]).id;
   }
   return {anchor:exists(anchor) ? anchor : '', peers:exists(anchor) ? peers.slice(0,MAX_SITES-1) : [],
-    scope:['system','local','all'].includes(scope) ? scope : catalog.sites[anchor]?.system ? 'system' : 'local',
+    radius:RADII.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : 50,
+    type:Object.values(catalog.sites).some(s=>s.type===params.get('type')) ? params.get('type') : '',
+    beds:Object.hasOwn(BED_BANDS,params.get('beds')) ? params.get('beds') : '',
+    scope:['system','local','nearby','all'].includes(scope) ? scope : catalog.sites[anchor]?.system ? 'system' : 'local',
     tab:Object.hasOwn(TOPICS,tab) ? tab : 'safety', choices};
 }
 
@@ -28,20 +33,42 @@ function queryFor(state) {
   if (state.anchor) p.set('site',state.anchor);
   state.peers.forEach(id => p.append('peer',id));
   p.set('scope',state.scope); p.set('tab',state.tab);
+  if(state.radius && state.radius!==50)p.set('radius',String(state.radius));
+  if(state.type)p.set('type',state.type);
+  if(state.beds)p.set('beds',state.beds);
   for (const [key,id] of Object.entries(state.choices)) p.set(key,id);
   return p.toString();
 }
 
-function eligiblePeers(sites, state) {
+function milesBetween(a,b){
+  const valid=p=>Array.isArray(p) && p.length===2 && p.every(Number.isFinite) && Math.abs(p[0])<=90 && Math.abs(p[1])<=180;
+  if(!valid(a)||!valid(b))return null;
+  const rad=d=>d*Math.PI/180;
+  const h=Math.sin(rad(b[0]-a[0])/2)**2 + Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(rad(b[1]-a[1])/2)**2;
+  return 3958.76*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));
+}
+
+function cohortSites(sites,state) {
   const a = sites[state.anchor];
   if (!a) return [];
   return Object.keys(sites).filter(id => {
-    if (id === state.anchor || state.peers.includes(id)) return false;
-    const s = sites[id];
+    if (id === state.anchor) return false;
+    const s = sites[id], band=BED_BANDS[state.beds];
+    if (state.type && s.type!==state.type) return false;
+    if (band && (!Number.isInteger(s.beds) || s.beds<band[0] || s.beds>band[1])) return false;
+    if (state.scope==='nearby'){
+      const miles=milesBetween(a.point,s.point);
+      return miles!==null && miles<=state.radius;
+    }
     if (state.scope === 'system') return Boolean(a.system && s.system === a.system);
     if (state.scope === 'local') return Boolean(a.fips && s.fips === a.fips);
     return true;
-  }).sort((a,b) => sites[a].name.localeCompare(sites[b].name) || a.localeCompare(b));
+  }).sort((i,j) => (state.scope==='nearby' ? milesBetween(a.point,sites[i].point)-milesBetween(a.point,sites[j].point) : 0)
+    || sites[i].name.localeCompare(sites[j].name) || i.localeCompare(j));
+}
+
+function eligiblePeers(sites,state) {
+  return cohortSites(sites,state).filter(id=>!state.peers.includes(id));
 }
 
 function seriesFor(sites,state) {
@@ -54,6 +81,28 @@ function seriesFor(sites,state) {
     const g = groups.get(token); g.names.push(site.name); g.ids.push(id);
   }
   return [...groups.values()];
+}
+
+function annualBenchmarks(sites,state,years,data){
+  const ids=cohortSites(sites,state), payer=state.tab==='payer';
+  const anchorKey=payer?sites[state.anchor]?.certificate:state.anchor;
+  const keys=[...new Set(ids.map(id=>payer?sites[id].certificate:id).filter(key=>key && key!==anchorKey))];
+  const result={};
+  for(const year of years){
+    const rows=data[year]||{}, observed=keys.map(k=>rows[k]).filter(r=>Number.isFinite(r?.[0]));
+    let usable=observed,version='',reason='';
+    if(state.tab==='safety'){
+      const versions=new Set(observed.map(r=>r[1]).filter(Boolean));
+      version=Number.isFinite(rows[anchorKey]?.[0]) ? (rows[anchorKey][1] || '') :
+        versions.size===1?[...versions][0]:'';
+      usable=version?observed.filter(r=>r[1]===version):[];
+      if(observed.length && !version)reason='No single comparable software version';
+    }
+    const vals=usable.map(r=>r[0]).sort((a,b)=>a-b), count=vals.length,mid=Math.floor(count/2);
+    const value=count?(count%2?vals[mid]:(vals[mid-1]+vals[mid])/2):null;
+    result[year]={value,count,possible:keys.length,version,reason:reason || (count?'':'No eligible numeric results')};
+  }
+  return result;
 }
 
 function splitPayer(label) {
@@ -93,7 +142,7 @@ function comparePage() {
     if(text!==undefined)n.textContent=text;
     return n;
   };
-  let catalog, state, request=0;
+  let catalog, state, request=0, currentBrief=null;
   const cache = new Map();
 
   function optionList(id, items, current) {
@@ -104,16 +153,29 @@ function comparePage() {
     history.replaceState(null,'',location.pathname+'?'+queryFor(state));
     $('shareFallback').hidden=true; $('message').textContent='';
   }
+  function cohortLabel(){
+    const s=catalog.sites[state.anchor];
+    const place=state.scope==='nearby'? 'Within '+state.radius+' miles of '+(s?.name||'starting hospital') :
+      state.scope==='system'?s?.system||'No confirmed system':state.scope==='local'?(s?.fips?s.county+' County':'No matched county'):'New York State';
+    return [place,state.type||'all hospital types',state.beds?state.beds+' staffed adult acute-care beds':'all bed sizes'].join(' · ');
+  }
   function peerControls() {
     const site=catalog.sites[state.anchor];
     $('anchor').value=state.anchor; $('scope').value=state.scope;
+    $('radiusLabel').hidden=state.scope!=='nearby';$('radius').value=String(state.radius);
+    $('type').value=state.type;$('beds').value=state.beds;
     const ids=eligiblePeers(catalog.sites,state);
-    optionList('candidate',[['','Choose a peer'],...ids.map(id=>[id,siteLabel(id)])],'');
+    optionList('candidate',[['','Choose a peer'],...ids.map(id=>{
+      const s=catalog.sites[id], distance=state.scope==='nearby'?milesBetween(site.point,s.point).toFixed(1)+' mi · ':'';
+      return [id,distance+siteLabel(id)+' · '+(s.beds===null?'beds unavailable':s.beds+' beds')];
+    })],'');
     $('add').disabled=true;
     $('candidate').disabled=!ids.length || state.peers.length>=MAX_SITES-1;
     $('scope').disabled=!site;$('share').disabled=!site;
-    const group=state.scope==='system' ? site?.system || 'No confirmed parent system' :
-      state.scope==='local' ? (site?.fips ? site.county+' County' : 'No matched county') : 'New York State';
+    const group=cohortLabel();
+    $('filterNote').textContent=(state.scope==='nearby' ? 'Straight-line miles between HFIS locations. '+(!site?.point?'Starting location unavailable. ':'') : '')+
+      'Beds are staffed adult acute-care beds on '+catalog.capacity.date+'. Sites without a count are omitted from bed-range filters. ';
+    const capacitySource=el('a','NYSDOH bed snapshot');capacitySource.href=catalog.capacity.landing;capacitySource.target='_blank';capacitySource.rel='noopener noreferrer';$('filterNote').append(capacitySource);
     $('pool').textContent=!site?'Choose a starting hospital to see its peers.':
       group+' · '+ids.length+' further hospital sites available. '+(ids.length?'Choose up to '+(MAX_SITES-1)+' peers.':'Try another peer group.');
     $('selection').replaceChildren();
@@ -154,9 +216,10 @@ function comparePage() {
     return metric;
   }
 
-  function plot(years,groups,data,unit) {
+  function plot(years,groups,data,unit,bench) {
     const host=$('plot');host.replaceChildren();$('legend').replaceChildren();
     const vals=groups.flatMap(g=>years.map(y=>pointFor(data,y,g)[0])).filter(Number.isFinite);
+    vals.push(...years.map(y=>bench[y].value).filter(Number.isFinite));
     if(!vals.length){const p=el('p','No numeric results for these hospitals and this measure. The annual table shows the available evidence.');p.className='empty';host.append(p);return;}
     const w=880,h=270,left=66,right=24,top=15,bottom=32;
     const min=Math.min(0,...vals),max=Math.max(0,...vals),span=max-min||1;
@@ -170,6 +233,15 @@ function comparePage() {
     }
     years.forEach((yr,i)=>{if(i===0||i===years.length-1||(i%2===0 && i!==years.length-2))
       svg.append(svgEl('text',{x:x(yr),y:h-7,'text-anchor':'middle',class:'tick'},yr));});
+    const benchLegend=el('span',''), diamond=el('b','◆');
+    benchLegend.append(diamond,document.createTextNode(' Annual peer median'));$('legend').append(benchLegend);
+    const peerMarks=[];
+    for(const yr of years){
+      const b=bench[yr];if(b.value===null)continue;
+      const px=x(yr),py=y(b.value),d=5;
+      const marker=svgEl('polygon',{points:[[px,py-d],[px+d,py],[px,py+d],[px-d,py]].map(p=>p.join(',')).join(' '),fill:'none',stroke:'#253630','stroke-width':2});
+      marker.append(svgEl('title',{},yr+' peer median: '+display(b.value,unit)+' · '+b.count+' reporters'));peerMarks.push(marker);
+    }
     groups.forEach((g,i)=>{
       const color=COLORS[i], name=g.names.join(' / '),legend=el('span',''),swatch=el('i','');
       swatch.style.background=color;legend.append(swatch,document.createTextNode(name+(state.tab==='payer'&&g.key?' · '+g.key:'')));$('legend').append(legend);
@@ -184,12 +256,13 @@ function comparePage() {
         prev=row;prevYear=yr;
       }
     });
+    svg.append(...peerMarks);
     const box=el('div','');box.className='plot-scroll';box.append(svg);host.append(box);
   }
 
-  function annualTable(years,groups,data,metric){
+  function annualTable(years,groups,data,metric,bench){
     const table=el('table','');const head=table.createTHead().insertRow();
-    for(const title of ['Year','Hospital / reporting certificate','Value','Denominator','95% limits','Source detail'])head.append(el('th',title));
+    for(const title of ['Year','Hospital / reporting certificate','Value','Denominator','95% limits','Source detail','Peer median','Eligible peers'])head.append(el('th',title));
     const body=table.createTBody(), ds=catalog.categories[state.tab];
     for(const yr of [...years].reverse())for(const group of groups){
       const r=pointFor(data,yr,group), tr=body.insertRow(), a=el('a',String(yr)), source=ds.sources[yr];
@@ -200,11 +273,15 @@ function comparePage() {
       tr.insertCell().textContent=r[2]!==null && r[2]!==undefined && r[2]!==''?r[2]:'—';
       tr.insertCell().textContent=[r[4],r[5]].every(x=>x!==null&&x!==undefined&&x!=='')?r[4]+' to '+r[5]:'—';
       tr.insertCell().textContent=r[0]===null?r[1]:[r[1]?'Version '+r[1]:'',r[6]].filter(Boolean).join(' · ')||'Published value';
+      const b=bench[yr];tr.insertCell().textContent=b.value===null?b.reason:display(b.value,metric.unit)+(b.version?' ('+b.version+')':'');
+      tr.insertCell().textContent=b.count+' / '+b.possible;
     }
     $('table').replaceChildren(table);
   }
 
   async function draw(){
+    currentBrief=null;$('printBrief').disabled=true;$('exportBrief').disabled=true;
+    $('printCopy').replaceChildren();$('benchmarkNote').textContent='';
     const ticket=++request, metric=measures();
     for(const id of ['plot','legend','table'])$(id).replaceChildren();
     $('retry').hidden=true;$('details').hidden=true;$('chartStatus').textContent='';
@@ -218,11 +295,71 @@ function comparePage() {
       const published=Object.keys(catalog.categories[state.tab].sources).map(Number);
       const first=Math.min(...published),last=Math.max(...published);
       const years=Array.from({length:last-first+1},(_,i)=>first+i);
-      plot(years,groups,data,metric.unit);annualTable(years,groups,data,metric);
+      const bench=annualBenchmarks(catalog.sites,state,years,data);
+      $('benchmarkNote').textContent='Peer median for '+cohortLabel()+'. Each eligible reporter counts once per year. The starting '+(state.tab==='payer'?'filing certificate':'hospital')+' is excluded. '+(state.tab==='safety'?'Safety values use a common software version. ':'')+'Current peer characteristics apply across the displayed years.';
+      plot(years,groups,data,metric.unit,bench);annualTable(years,groups,data,metric,bench);
+      currentBrief={metric,years,groups,bench};
+      $('printBrief').disabled=false;$('exportBrief').disabled=false;
       $('details').hidden=false;
       const count=groups.filter(g=>years.some(y=>Number.isFinite(pointFor(data,y,g)[0]))).length;
       $('chartStatus').textContent=count+' of '+groups.length+' selected '+(state.tab==='payer'?'filers':'sites')+' with a numeric result in at least one year. Missing values appear as gaps.';
     }catch(e){if(ticket===request){$('chartStatus').textContent=e.message;$('retry').hidden=false;}}
+  }
+
+  const briefCss=`
+    @page{size:auto;margin:14mm}
+    .brief{font:10pt/1.4 system-ui,sans-serif;color:#203833;background:white;max-width:1100px;margin:auto}
+    .brief h1{font:normal 24pt/1.12 Georgia,serif;margin:0 0 4pt}.brief h2{font-size:15pt;margin:12pt 0 4pt}
+    .brief p{margin:4pt 0}.brief svg{width:100%;height:auto;display:block}.brief .axis{stroke:#d4ded7}
+    .brief .tick{fill:#486058;font:12px system-ui,sans-serif}.brief figure{margin:7pt 0;break-inside:avoid}
+    .brief figcaption{display:flex;flex-wrap:wrap;gap:8pt;font-size:9pt}.brief figcaption i{width:13pt;height:3pt;display:inline-block;margin-right:3pt}
+    .brief table{width:100%;border-collapse:collapse;font:8.5pt/1.3 system-ui,sans-serif}
+    .brief th,.brief td{position:static;text-align:left;vertical-align:top;border-bottom:1px solid #ced9d3;padding:4pt;overflow-wrap:anywhere}
+    .brief thead{display:table-header-group}.brief tr{break-inside:avoid}.brief a{color:#0c604f;overflow-wrap:anywhere}
+    .brief li{overflow-wrap:anywhere}.brief *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    @media screen{body.offline{padding:20px}.brief .plot-scroll{overflow:auto}}
+    @media print{body{margin:0!important;background:white!important}body:has(#printCopy:not(:empty))>header,body:has(#printCopy:not(:empty))>main{display:none!important}
+      #printCopy[hidden]:not(:empty){display:block!important}.brief .plot-scroll{overflow:visible}}
+  `;
+  function makeBrief(){
+    if(!currentBrief)return null;
+    const {metric,years,groups}=currentBrief, doc=el('section','');doc.className='brief';
+    doc.append(el('h1',TOPICS[state.tab]+' comparison'),el('h2',metric.label),el('p',metric.unit+' · '+years[0]+'–'+years.at(-1)));
+    doc.append(el('p',groups.map(g=>g.names.join(' / ')+' ('+(state.tab==='payer'?'certificate ':'PFI ')+(g.key||'unavailable')+')').join(' · ')));
+    doc.append(el('p',$('method').textContent),el('p',$('benchmarkNote').textContent),el('p',$('chartStatus').textContent));
+    const figure=el('figure','');
+    for(const child of $('plot').children)figure.append(child.cloneNode(true));
+    const legend=el('figcaption','');for(const child of $('legend').children)legend.append(child.cloneNode(true));
+    figure.append(legend);doc.append(figure,el('h2','Annual values and sources'),$('table').firstElementChild.cloneNode(true));
+    doc.append(el('h2','Sources and comparison settings'),el('p',catalog.hfis),
+      el('p','Hospital types and locations use the current HFIS release. Distance is straight-line miles. Staffed adult acute-care beds use the '+catalog.capacity.date+' state snapshot.'));
+    const sources=new Map();
+    for(const [year,url] of Object.entries(catalog.categories[state.tab].sources)){
+      if(!sources.has(url))sources.set(url,[]);sources.get(url).push(year);
+    }
+    const ul=el('ul','');
+    function addLink(label,url){
+      const li=el('li',label+' · '),a=el('a',url);a.href=url;li.append(a);ul.append(li);
+    }
+    for(const [url,ys] of sources)addLink('Annual source ('+ys.join(', ')+')',url);
+    addLink('Hospital bed capacity',catalog.capacity.landing);
+    addLink('HFIS facility directory','https://health.data.ny.gov/d/vn5v-hh5r');
+    const url=new URL(location.href);url.search=queryFor(state);addLink('Reopen comparison',url.href);
+    doc.append(ul);return doc;
+  }
+  function preparePrint(){
+    const brief=makeBrief();if(brief)$('printCopy').replaceChildren(brief);
+  }
+  function exportBrief(){
+    const brief=makeBrief();if(!brief)return;
+    const doc=document.implementation.createHTMLDocument('New York Hospital Atlas · '+currentBrief.metric.label);
+    doc.documentElement.lang='en';const charset=doc.createElement('meta');charset.setAttribute('charset','utf-8');
+    const style=doc.createElement('style');style.textContent=briefCss;doc.head.prepend(charset);doc.head.append(style);
+    doc.body.className='offline';doc.body.append(brief);
+    const blob=new Blob(['<!doctype html>\n',doc.documentElement.outerHTML],{type:'text/html;charset=utf-8'});
+    const file=URL.createObjectURL(blob),a=el('a','');a.href=file;a.download='NY-hospital-'+state.anchor+'-'+state.tab+'-brief.html';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(file),60000);
+    $('message').textContent='Comparison brief downloaded.';
   }
 
   async function start(){
@@ -243,6 +380,8 @@ function comparePage() {
       : 'No verified hospital site is linked to this Medicare entity in the 2023 filing crosswalk. Choose a starting hospital manually.';
     const ids=Object.keys(catalog.sites).sort((a,b)=>siteLabel(a).localeCompare(siteLabel(b)));
     optionList('anchor',[['','Choose a hospital'],...ids.filter(id=>!cmsIds.length || cmsIds.includes(id)).map(id=>[id,siteLabel(id)])],state.anchor);
+    const types=[...new Set(Object.values(catalog.sites).map(s=>s.type).filter(Boolean))].sort();
+    optionList('type',[['','All hospital types'],...types.map(t=>[t,t])],state.type);
     $('anchor').onchange=()=>{
       state.anchor=$('anchor').value;state.peers=state.peers.filter(id=>id!==state.anchor);
       if(!state.anchor)state.peers=[];
@@ -253,7 +392,9 @@ function comparePage() {
       }
       updateUrl();peerControls();draw();
     };
-    $('scope').onchange=()=>{state.scope=$('scope').value;updateUrl();peerControls();};
+    for(const id of ['scope','radius','type','beds'])$(id).onchange=()=>{
+      state[id]=id==='radius'?Number($(id).value):$(id).value;updateUrl();peerControls();draw();
+    };
     $('candidate').onchange=()=>{$('add').disabled=!$('candidate').value;};
     $('add').onclick=()=>{
       const id=$('candidate').value;
@@ -268,6 +409,10 @@ function comparePage() {
       state.choices.payer=(next.find(m=>splitPayer(m.label)[1]===old)||next[0]).id;updateUrl();draw();
     };
     $('retry').onclick=draw;
+    const style=el('style',briefCss);document.head.append(style);
+    $('printBrief').onclick=()=>{preparePrint();window.print();};
+    window.addEventListener('beforeprint',preparePrint);
+    $('exportBrief').onclick=exportBrief;
     $('share').onclick=async()=>{
       const link=new URL(location.href);link.search=queryFor(state);
       $('shareFallback').hidden=false;$('link').value=link.href;
@@ -280,5 +425,5 @@ function comparePage() {
 }
 
 if(typeof module!=='undefined' && module.exports)
-  module.exports={readSelection,queryFor,eligiblePeers,seriesFor,pointFor,canConnect,splitPayer};
+  module.exports={readSelection,queryFor,eligiblePeers,cohortSites,milesBetween,annualBenchmarks,seriesFor,pointFor,canConnect,splitPayer};
 if(typeof document!=='undefined')comparePage();
