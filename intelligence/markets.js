@@ -113,13 +113,33 @@ function competitorView(data,id,s,stats){
     ${rows?table(['Hospital','Shared ZIPs','Overlap floor','Gains / paired','Gain effect'],rows):'<p class="muted">No overlapping sites have reportable counts.</p>'}
     <small>Peer gains can coincide with focus-site declines for many reasons. They do not identify patients switching hospitals. Open any peer to compare in the original Atlas and load its reported years.</small></section>`;
 }
-function mount(root,data,id){
+function filters(data,id){
+  const s=states.get(data);
+  if(!s||s.id!==String(id))return {};
+  const {payer,year,base,metric,extent,rank,zip}=s;
+  return {payer,year,...(base?{base}:{}),metric,extent,rank,...(/^\d{3}$/.test(zip)?{zip}:{})};
+}
+function restore(s,q){
+  if(!q||!['year','base','payer','metric','extent','rank','zip'].some(k=>q.has(k)))return;
+  const pick=(k,allowed,fallback)=>allowed.includes(q.get(k))?q.get(k):fallback;
+  s.year=pick('year',years,'2024');
+  const earlier=years.filter(y=>y<s.year);
+  s.base=pick('base',earlier,earlier.at(-1)||'');
+  s.payer=pick('payer',groups,'All');
+  s.metric=pick('metric',['change','share','stays'],'change');
+  s.extent=pick('extent',['area','region','state'],'area');
+  s.rank=pick('rank',['overlap','gain'],'overlap');
+  s.zip=/^\d{3}$/.test(q.get('zip'))?q.get('zip'):'';
+  s.requested=s.zip;
+}
+function mount(root,data,id,q){
   id=String(id);
   if(!data.sites[id])throw Error('Unknown market site.');
   if(!states.has(data))states.set(data,{loaded:{},year:'2024',base:'2023',payer:'All',extent:'area',
     rank:'overlap',metric:'change',shape:outlines(data),errors:{},recovery:50});
   const s=states.get(data);
-  if(s.id!==id){s.zip='';s.id=id}
+  if(s.id!==id){s.zip='';s.id=id;s.requested=''}
+  restore(s,q);
   clearInterval(s.timer);s.timer=null;
   const page=document.createElement('div');page.className='mc';
   root.replaceChildren(page);
@@ -151,7 +171,9 @@ function mount(root,data,id){
         (verified.length<6?'<button data-mc="all">Load 2019–24</button>':'')}
         ${allowPlay?`<button data-mc="play">${playback}</button>`:''}</div>
         <span role="status" class="muted">${s.pending?'Checking '+s.pending+' · ':''}${verified.length} of 6 years verified</span></div>
-      <small>Each load contacts NYSDOH for statewide grouped counts. Your selected hospital and ZIP stay in this tab.</small>
+      <small>Each load contacts NYSDOH for statewide grouped counts. The request omits your selected hospital and ZIP. Copy link includes the market filters.</small>
+      ${s.requested&&!now?`<p>Load the selected years to check ZIP ${s.requested}.</p>`:''}
+      ${s.requested&&now&&chosen?.zip!==s.requested?`<p role="status">ZIP ${s.requested} has no reportable result here.${chosen?' Showing ZIP '+chosen.zip+'.':''}</p>`:''}
       ${Object.keys(s.errors).length?`<p role="alert">Could not verify ${Object.keys(s.errors).sort().join(', ')}. Retry the missing years. Results already verified remain available.</p>`:''}
     </div>`;
     const methods=`<details class="card mcNotes"><summary>Methods and sources</summary>
@@ -227,7 +249,7 @@ function mount(root,data,id){
   page.addEventListener('change',e=>{
     const key=e.target.dataset.mc;
     if(!['payer','base','extent','rank','metric'].includes(key))return;
-    stop();s[key]=e.target.value;draw(key);
+    stop();s.requested='';s[key]=e.target.value;draw(key);
   });
   page.addEventListener('keydown',e=>{
     if(['Enter',' '].includes(e.key)&&e.target.matches('svg [data-mc]')){
@@ -240,6 +262,7 @@ function mount(root,data,id){
     const [key,v]=action.split('-');
     if(key==='pair'){load([s.year,s.base]);return}
     if(key==='all'){load([s.year,s.base,...years.slice().reverse()]);return}
+    if(['year','play','area','zip'].includes(key))s.requested='';
     if(key==='play'){
       if(s.timer){stop();draw('play');return}
       const ready=years.filter(y=>s.loaded[y]);
@@ -256,7 +279,7 @@ function mount(root,data,id){
   });
   s.refresh=()=>draw();draw();
 }
-const api={mount};
+const api={mount,filters};
 if(typeof module!=='undefined')module.exports=api;
 else globalThis.AtlasMarkets=api;
 })();

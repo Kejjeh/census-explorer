@@ -25,7 +25,8 @@ let data,m,id,view,choices,serviceList,serviceID='',sigYear=2024,sigKind='all',s
 const site=()=>data.sites[id],cert=()=>site().certificate,filing=y=>data.icr[y]?.[cert()],total=y=>data.mix[y]?.[id]?.[0];
 const count=(k,v)=>v?Object.values(data.sites).filter(r=>r[k]===v).length:0;
 const yrLink=(y,k='icrSources')=>`<a href="${esc(data[k][y])}">${y}</a>`;
-const scope=()=>`<p class="muted">NY ICR · Certificate ${esc(cert()||'unlinked')} · ${count('certificate',cert())} current sites. Each filing covers the entire certificate. Links reflect the current directory.</p>`;
+const siteLabel=(n,modifier='')=>n+' '+modifier+(n===1?'site':'sites');
+const scope=()=>`<p class="muted">NY ICR · Certificate ${esc(cert()||'unlinked')} · ${siteLabel(count('certificate',cert()),'current ')}. Each filing covers the entire certificate. Links reflect the current directory.</p>`;
 function plot(label,rows,fmt,refLabel){
  const vals=rows.flatMap(r=>r.slice(1)).filter(finite);
  if(!vals.length)return '<p>No reportable history.</p>';
@@ -64,8 +65,8 @@ function overview(){
    pair(card('Site · 2009–24','Inpatient activity',plot('Discharges',rows,num)+link('outlook','View projection ranges')),
      card('Certificate · 2010–24','Patient service margin',plot('Filing',margins,pct,'NY median filing')+link('finance','Explore financial pressure')))+
    `<div class="widegrid">${card('2024 · Reporting scope','One hospital, three reporting levels',
-     line('Hospital site',esc(site().name)+' · '+id)+line('NY operating certificate',esc(cert()||'Missing')+' · '+count('certificate',cert())+' sites')+
-     line('CMS provider',esc(site().ccn||'Missing')+' · '+count('ccn',site().ccn)+' sites')+
+     line('Hospital site',esc(site().name)+' · '+id)+line('NY operating certificate',esc(cert()||'Missing')+' · '+siteLabel(count('certificate',cert())))+
+     line('CMS provider',esc(site().ccn||'Missing')+' · '+siteLabel(count('ccn',site().ccn)))+
      '<p class="muted">A multi-site filing cannot be assigned in full to one campus. The annual median uses one observation per verified filing with positive revenue.</p>'+
      `<div class="profileline"><a href="../atlas.html#profile/${id}">Hospital profile ↗</a>${link('services','Service history')}${link('brief','Executive brief')}</div>`)}
      ${card('Statewide review · 2024',screen.length+' unusual changes',
@@ -87,7 +88,7 @@ function finance(){
    scope()+pair(card('2025 projection · Research only','Probability of a service loss','<div style="height:14px"></div>'+risk,'feature'),
    card('CMS cost report · FY 2024 release','Liquidity and income',cms?
      line('Current ratio',num(ratio(cms.current,cms.due),2))+line('Cash on hand and in banks',cash(cms.cash))+line('Net income · all activities',cash(cms.income))+
-     `<small>${esc(cms.name)} · CCN ${esc(cms.ccn)} · ${esc(cms.start)} to ${esc(cms.end)}. Report covers ${count('ccn',cms.ccn)} current linked sites. <a href="${esc(data.sources.hcris.url)}">CMS CSV</a></small>`:
+     `<small>${esc(cms.name)} · CCN ${esc(cms.ccn)} · ${esc(cms.start)} to ${esc(cms.end)}. Report covers ${siteLabel(count('ccn',cms.ccn),'currently linked ')}. <a href="${esc(data.sources.hcris.url)}">CMS CSV</a></small>`:
      '<p>A unique report for this Medicare provider was unavailable.</p>'))+
    pair(card('Validation · 2019–24','Did it outperform the baseline?',
      `<p>Lower Brier scores mean smaller probability errors. The model scored <b>${num(r.brier,4)}</b> versus <b>${num(r.baselineBrier,4)}</b> over ${num(r.n)} filing-years.</p>`+
@@ -109,7 +110,7 @@ function signals(){
    const siteLevel=a.kind==='volume',names=siteLevel?[a.id]:Object.keys(data.sites).filter(k=>data.sites[k].certificate===a.id);
    const key=siteLevel?'PFI ':'Certificate ',format=siteLevel?num:pct,signedChange=v=>siteLevel?signed(v,pct):pp(v);
    const pick=names.length===1?`<button class="link" data-focus="${names[0]}" data-target="${siteLevel?'outlook':'finance'}">${esc(a.name)}</button>`:
-     esc(a.name)+(names.length?' · '+names.length+' linked sites':' · no current site');
+     esc(a.name)+(names.length?' · '+siteLabel(names.length,'linked '):' · no current site');
    return [pick+'<small>'+key+esc(a.id)+(a.partial?' · check opening date':'')+'</small>',
      siteLevel?'Stays':'Margin',format(a.prior),format(a.value),'<b>'+signedChange(a.change)+'</b>',signedChange(a.peerMedian),num(a.peerZ,1),num(a.historyZ,1)];
  });
@@ -195,8 +196,11 @@ function route(){
  }
  render();
 }
-function url(k=view,x=id){
+function url(k=view,x=id,share=false){
  const params=new URLSearchParams({site:x});
+ if(share&&k==='markets'){
+   for(const [key,value] of Object.entries(AtlasMarkets.filters(data,x)))params.set(key,value);
+ }
  if(k==='services'&&serviceID!=='')params.set('metric',serviceID);
  if(k==='outlook')params.set('level',level);
  if(k==='signals'){params.set('year',sigYear);params.set('kind',sigKind);params.set('only',+sigOnly)}
@@ -232,7 +236,7 @@ async function render(restore){
      await AtlasSource.geometry(data);
      if(token!==seq)return;
      root.innerHTML='';
-     if(view==='markets')AtlasMarkets.mount(root,data,id);
+     if(view==='markets')AtlasMarkets.mount(root,data,id,new URLSearchParams(location.hash.split('?')[1]));
      if(view==='scenarios')AtlasScenarios.mount(root,data,id);
    }
    if(restore)$(restore)?.focus({preventScroll:true});
@@ -252,8 +256,8 @@ async function init(){
    $('site').onchange=e=>nav(view,e.target.value);
    $('sources').onclick=()=>nav('methods');
    $('share').onclick=async()=>{
-     history.replaceState(null,'',url());
-     try{await navigator.clipboard.writeText(location.href);$('notice').textContent='Hospital and view copied. Market controls and scenario assumptions stay in this tab.'}
+     history.replaceState(null,'',url(view,id,true));
+     try{await navigator.clipboard.writeText(location.href);$('notice').textContent=view==='markets'?'Market link copied. Choose Load to check the selected years when opening the link.':'Hospital and view copied. Scenario assumptions stay in this tab.'}
      catch{$('notice').textContent='Copy the hospital and view link from the address bar.'}
    };
    document.addEventListener('click',e=>{
