@@ -32,7 +32,7 @@ def extract(rows):
         if not r:
             continue
         if len(r)!=len(header):
-            raise ValueError('Wrong field count')
+            raise ValueError(f'Wrong field count {len(r)} at {n+1} in {identity[4]}, example {r[:4]!r}')
         n+=1
         if r[8].lower()!='facility' or r[7]:
             continue
@@ -41,8 +41,8 @@ def extract(rows):
             continue
         if r[9].lower()!=('inpatient' if typ=='APR-DRG' else 'outpatient'):
             continue
-        plans.add((r[14],r[15]))
-        if not re.search(r'\bcommercial\b',r[15],re.I) or re.search(
+        plans.add((r[14],r[15],r[23],bool(r[16]),bool(r[17]),bool(r[18])))
+        if not re.search(r'commercial',r[15],re.I) or re.search(
                 r'medicare|medicaid|essential|child health|managed care government|advantage',r[14]+' '+r[15],re.I):
             continue
         if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',r[16]) or r[17] or r[18]:
@@ -75,13 +75,13 @@ def review(item):
         with path.open(encoding='utf-8-sig',errors='replace',newline='') as src:
             identity,n,result,plans,titles,conflicts=extract(csv.reader(src))
         print('CHECK',pfi,json.dumps([identity,n,h.hexdigest(),expected,at,len(result),conflicts]),flush=True)
-        if pfi in ('1165','1438'):
+        if pfi in ('1165','1186'):
             print('TITLES',pfi,json.dumps(titles))
-            print('PLANS',pfi,json.dumps(plans)[:2200])
+            print('PLANS',pfi,json.dumps(plans)[:6200])
         for key in sorted(set(v[1] for v in result)):
             print('PRICE',pfi,key,json.dumps([v[2:] for v in result if v[1]==key],separators=(',',':')),flush=True)
 
 
 if __name__ == '__main__':
     with ThreadPoolExecutor(3) as pool:
-        list(pool.map(review, ((k,url) for k,url in SOURCES.items() if 'nychh.pt.panaceainc.com/' in url)))
+        list(pool.map(review, ((k,url) for k,url in SOURCES.items() if k in ('1165','1186'))))
