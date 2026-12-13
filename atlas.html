@@ -167,7 +167,10 @@ nav .moremenu a:nth-child(-n+3){display:none}
 .flowMap{background:#e6f1f5;border:1px solid #cbdde0;border-radius:14px;max-height:65vh}
 .flowMap .counties{fill:#fbfcf7;stroke:#b9cfd2;stroke-width:1px}
 .flowMap [role=button]:hover circle:last-child,.flowMap [role=button]:focus circle:last-child{fill:#d65522;stroke:#162e42}
-.maplabels text{paint-order:stroke;stroke:#fff;stroke-width:.24em;fill:#103a4d;font:650 15px system-ui}
+.maplabels text{fill:#103a4d;font:680 16px system-ui;font-variant-numeric:tabular-nums}
+.controls label:has(#hospital){min-width:0;flex:1 1 315px;max-width:min(100%,540px)}
+.controls label:has(#mDirection){flex:1 1 240px;max-width:325px}
+.controls label:has(#mZip),.controls label:has(#mBase),.controls label:has(#mYear){flex:1 1 95px}
 .flowKey{font-size:13px;font-weight:600;margin-top:9px}
 .scroll td:first-child button{white-space:normal;text-align:left}
 main .controls select{max-width:min(100%,540px)}
@@ -178,7 +181,9 @@ nav.wrap{gap:5px}
 nav.wrap>a:nth-child(2){display:none}
 nav .moremenu{right:-4px}
 .controls label{flex:1 1 140px}
-.controls label:has(#hospital),.controls label:has(#drg),.controls label:has(#plan){flex:1 1 100%}
+.controls label:has(#hospital),.controls label:has(#mDirection),.controls label:has(#drg),.controls label:has(#plan){max-width:100%;flex:1 1 100%}
+.controls:has(#mZip){gap:8px}
+.controls label:has(#mZip),.controls label:has(#mBase),.controls label:has(#mYear){flex:1 1 78px}
 .launch{grid-template-columns:1fr;gap:6px}
 .launch a{padding:10px 13px}
 .launch b{margin-bottom:2px}
@@ -287,18 +292,34 @@ function splitChange(initial,final,n0,n1){
   return [initial,volume,final-initial-volume,final];
 }
 function acuteStats(records){
-  const seen=new Set(),rates=[];
+  const unique=new Map(),conflicts=new Set(),rates=[];
+  let repeated=0;
   for(const r of records){
     const day=r.as_of_date.slice(0,10);
-    if(seen.has(day))throw Error('Duplicate facility day.');
-    seen.add(day);
-    const a=+r.total_staffed_acute_care, b=+r.total_staffed_acute_care_1;
-    if(a>0&&b>=0&&Number.isFinite(b)&&r.total_staffed_acute_care_1!=null)rates.push([day,100*b/a]);
+    const pair=[r.total_staffed_acute_care,r.total_staffed_acute_care_1]
+      .map(v=>v==null||String(v).trim()===''||!Number.isFinite(+v)?null:+v);
+    if(unique.has(day)){
+      if(unique.get(day).some((n,i)=>pair[i]!==n))conflicts.add(day);
+      else repeated++;
+    }else unique.set(day,pair);
   }
+  for(const [day,[a,b]] of unique)if(!conflicts.has(day)&&a>0&&b!==null&&b>=0)rates.push([day,100*b/a]);
   rates.sort((a,b)=>a[0].localeCompare(b[0]));
   const v=rates.map(r=>r[1]).sort((a,b)=>a-b);
   const mid=v.length? (v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2:null;
-  return {rates,median:mid,high:v.filter(n=>n>=90).length};
+  return {rates,median:mid,high:v.filter(n=>n>=90).length,conflicts:conflicts.size,repeated};
+}
+function encounterCells(row){
+  const fields=['total_ed_encounters','treat_and_release_ed','ed_encounters_requiring','ed_encounters_admitted_as'];
+  const cells=fields.map(k=>row[k]==null||String(row[k]).trim()===''||!Number.isSafeInteger(+row[k])||+row[k]<0?null:+row[k]);
+  if(cells[0]==null||cells[0]<11)return fields.map(()=>null);
+  for(let i=1;i<4;i++)if(cells[i]>0&&cells[i]<11)cells[i]=null;
+  if(cells.filter(n=>n===null).length===1){
+    const other=cells.slice(1).filter(n=>n>0);
+    if(other.length)cells[cells.indexOf(Math.min(...other),1)]=null;
+    else cells[0]=null;
+  }
+  return cells;
 }
 function observedExpected(rows,id){
   const cells=new Map(), sites=new Map();
@@ -416,30 +437,32 @@ function makeAnalysis(ui){
    return info('From 2023 to 2024, net patient revenue changed by '+diff(rev,money)+' and operating expenses changed by '+diff(-expense,money)+'. The reported patient service result changed by '+diff(b.result-a.result,money)+'.'+(residual?' Other differences in reported lines account for '+sign(residual,money)+'.':''));
  }
  const measures=[['OP_18b','Excluding transfers and mental health'],['OP_18a','All visits'],['OP_18c','Psychiatric / mental health'],['OP_18d','Transfers']];
- const edRows=x=>(cache.get('ed')||[]).filter(r=>String(+r.facility_id)===x)
+ const edRows=x=>(cache.get('ed')||[]).filter(r=>String(+r.facility_id)===x&&/^Q[1-4]$/.test(r.quarter))
    .sort((a,b)=>String(b.year+b.quarter).localeCompare(a.year+a.quarter));
  function emergency(){
    const x=focus(),s=S[x],ccn=s.ccn,v=labs.ed[ccn]?.[edMeasure],providers=cmsIDs.filter(k=>labs.ed[k]?.[edMeasure]);
    const med=median(providers.map(k=>labs.ed[k][edMeasure][0]));
    const rows=edRows(x),beds=cache.get('beds');
    const cap=beds?acuteStats(beds.rows.filter(r=>String(+r.facility_pfi)===x&&r.as_of_date.slice(0,10)>=beds.start[days])):null;
-   const dis=v=>available(num(v))?fmt(num(v)):v==='S'?'Withheld':'—';
-   const admissions=rows.map(r=>[esc(r.year)+' · '+esc(r.quarter),dis(r.total_ed_encounters),dis(r.treat_and_release_ed),
-     dis(r.ed_encounters_requiring),dis(r.ed_encounters_admitted_as),percent(pct(num(r.ed_encounters_admitted_as),num(r.total_ed_encounters)))]);
+   const admissions=rows.map(r=>{
+     const cells=encounterCells(r);
+     return [esc(r.year)+' · '+esc(r.quarter),...cells.map(v=>fmt(v)),percent(pct(cells[3],cells[0]))];
+   });
    return head('Emergency care & capacity',esc(s.name),'Compare visit duration, quarterly dispositions and staffed adult acute care beds. Each source has a different reporting window.')+
     controls(pickSite(),select('edMeasure','2025 CMS population',measures,edMeasure),button('share','Copy link'))+
     stats(tile('Median ED visit',v?fmt(v[0])+' min':'—',v?fmt(v[1])+' sampled visits':'No published value'),
       tile('NY median',available(med)?fmt(med,1)+' min':'—',providers.length+' linked providers'),
-      tile('Latest ED quarter',dis(rows[0]?.total_ed_encounters),rows.length?esc(rows[0].year+' · '+rows[0].quarter):'Load quarterly data below'),
+      tile('Latest ED quarter',admissions[0]?.[1]??'—',rows.length?esc(rows[0].year+' · '+rows[0].quarter):'Load quarterly data below'),
       tile('Median occupancy',percent(cap?.median),days+' days · '+(cap?cap.rates.length+' reported':'Load capacity below')))+
     note('CMS '+edMeasure+' · CCN '+esc(ccn||'unlinked')+' covers '+scopeCount('ccn',ccn)+' linked sites. Duration is time spent in the ED. It is not time until first clinician contact or a live wait estimate. State comparison is the unweighted median of linked provider medians.')+
     panel('Quarterly ED activity',`<div class="actions">${load('ed','Load NY encounters') }${textLink('https://health.data.ny.gov/d/5gzv-zv2z','NYSDOH')}</div>`+
-      note('PFI '+x+' · Admissions divided by all ED encounters. S values remain withheld. '+(cache.has('ed')?'Retrieved '+date()+'.':'Loads statewide counts by facility and quarter.'))+
+      note('PFI '+x+' · Admissions divided by all ED encounters. Annual totals are excluded. Dashes include missing, suppressed, small and complementary cells. '+(cache.has('ed')?'Retrieved '+date()+'.':'Loads statewide counts by facility and quarter.'))+
       (cache.has('ed')?table(['Quarter','Encounters','Released','Surgery','Admitted','Admit rate'],admissions):''))+
     panel('Adult acute occupancy',controls(select('days','Window',[['30','30 days'],['90','90 days']],days),load('beds','Load NY capacity'),textLink(D.capacity.landing,'NYSDOH'))+
-     note('Each observation is a one-hour snapshot. Occupancy uses occupied divided by staffed adult acute beds on the same day. Excludes missing and zero-capacity days. This does not estimate real-time bed availability.')+
+     note('One-hour snapshots of occupied beds divided by staffed adult acute beds. Missing, zero-capacity and conflicting days are excluded. Identical counts are used once. These figures cannot show current availability.')+
+     (cap&&(cap.repeated||cap.conflicts)?note(cap.repeated+' repeated rows and '+cap.conflicts+' conflicting days excluded for this hospital.'):'')+
      (cap?.rates.length?stats(tile('Median',percent(cap.median),days+'-day window'),tile('At least 90% occupied',cap.high+' days','Descriptive threshold'),tile('Coverage',cap.rates.length+' / '+days,'Through '+esc(beds.end)))+
-       trend('Adult bed occupancy',Array.from({length:+days},(_,i)=>{const y=offset(beds.end,i+1-days);return [y.slice(5),cap.rates.find(r=>r[0]===y)?.[1]]}),percent):beds?info('No valid occupancy reports in this window.'):'') )+
+       trend('Adult bed occupancy',Array.from({length:+days},(_,i)=>{const y=offset(beds.end,i+1-days);return [y,cap.rates.find(r=>r[0]===y)?.[1]]}),percent,'Date'):beds?info('No valid occupancy reports in this window.'):'') )+
     panel('2025 reported visit duration',table(['Representative hospital','CCN','Minutes','Sample'],providers.sort((a,b)=>labs.ed[a][edMeasure][0]-labs.ed[b][edMeasure][0]).map(k=>[link(ids.find(i=>S[i].ccn===k),'ed'),k,...labs.ed[k][edMeasure].map(n=>fmt(n))]))+textLink(labs.links.timely,'CMS source'));
  }
  function offset(day,n){return new Date(Date.parse(day+'T00:00:00Z')+86400000*n).toISOString().slice(0,10)}
@@ -448,7 +471,7 @@ function makeAnalysis(ui){
    const end=meta.latest.slice(0,10),start={30:offset(end,-29),90:offset(end,-89)};
    const rows=await socrata('2dbc-sqe7',{'$select':'facility_pfi,as_of_date,total_staffed_acute_care,total_staffed_acute_care_1',
      '$where':`as_of_date between '${start[90]}T00:00:00.000' and '${end}T00:00:00.000'`,'$order':'facility_pfi,as_of_date','$limit':50000});
-   if(new Set(rows.map(r=>+r.facility_pfi+'|'+r.as_of_date.slice(0,10))).size!==rows.length)throw Error('Non-unique hospital days.');
+   if(rows.some(r=>!/^\d{4}-\d{2}-\d{2}/.test(r.as_of_date)))throw Error('Unrecognized snapshot date.');
    return {end,start,rows};
  }
 
@@ -651,10 +674,25 @@ function marketQuery(year,source){
   });
 }
 
+// Label boxes share a 670 × 549 drawing grid at every zoom level.
+function marketBox(px,py,width,height,obstacles){
+  let best=null;
+  for(let y=10+height/2;y<540-height/2;y+=9){
+    for(let x=10+width/2;x<660-width/2;x+=10){
+      const d=Math.hypot(Math.max(0,Math.abs(x-px)-width/2),Math.max(0,Math.abs(y-py)-height/2));
+      const score=d+.18*Math.hypot(x-px,y-py);
+      if(best&&best.score<=score)continue;
+      if(!obstacles.some(b=>Math.abs(b.x-x)<(b.width+width)/2+6&&Math.abs(b.y-y)<(b.height+height)/2+6))
+        best={x,y,width,height,score};
+    }
+  }
+  return best;
+}
 function makeMarkets(ui){
   const {D,S,ids,button,controls,select,table,link,tile,stats,info,note,panel,head,pickSite,render,focus,active,share,download,trend,both}=ui;
   const anchors=D.lab.anchors;
   const years=Object.keys(originTotals), loaded={}, loading=new Set(),problems={};
+  let batch=false;
   let year='2024',base='2023',zip='',direction='to',extent='local',look='share',previousSite='';
   let cachedShapes='';
   const zoomLevels=[['local','Metro'],['region','Region'],['state','New York State']];
@@ -674,7 +712,6 @@ function makeMarkets(ui){
       const rows=await response.json();
       if(!Array.isArray(rows)||rows.length>=50000)throw Error('Unexpected or truncated data.');
       loaded[y]=originMatrix(rows.map(r=>({...r,zip_code:r.zip_code??r.zip_code_3_digits})),originTotals[y],D.mix[y]);
-      if(y===year&&!loaded[y]?.[zip]?.sites[focus()])zip=largest(focus(),y)||zip;
     }catch(e){problems[y]=e.message}
     finally{loading.delete(y);if(active()==='markets'){share();render()}}
   }
@@ -694,7 +731,8 @@ function makeMarkets(ui){
     const activeRows=ranks.filter(r=>r.point);
     const inFrame=r=>{const [a,b]=project(r.point);return a>=lx&&a<lx+w&&b>=ty&&b<ty+h};
     const visible=activeRows.filter(inFrame);
-    let curves='',points='',labels='';
+    let curves='',points='',labels='',leader='',highlight='';
+    const obstacles=[{x:(cx-lx)/unit,y:(cy-ty)/unit,width:23,height:23}],callouts=[];
     for(const r of visible.slice().reverse()){
       const [px,py]=project(r.point),selected=r.key===(origin?zip:x);
       const gap=Math.hypot(px-cx,py-cy);
@@ -702,18 +740,32 @@ function makeMarkets(ui){
         (!available(delta)?'#829399':delta>0?'#007665':delta<0?'#bc4f32':'#667789'):
         selected?'#de632f':'#006c79';
       const size=unit*(4+Math.min(16,Math.sqrt(r.value||0)*1.8));
-      const tip=esc(r.name+' · '+fmt(r.n)+' discharges · '+percent(r.value)+(available(delta)?' · '+sign(delta,n=>fmt(n,2))+' pp':''));
+      const tip=esc(r.name+(origin?'':' · PFI '+r.key)+(available(r.n)?' · '+fmt(r.n)+' discharges · '+percent(r.value)+(available(delta)?' · '+sign(delta,n=>fmt(n,2))+' pp':''):''));
       if(center&&gap>unit*6&&available(r.value)){
         const midx=(cx+px)/2+(cy-py)*.14,midy=(cy+py)/2+(px-cx)*.14;
         curves+=`<path d="M${origin?px:cx} ${origin?py:cy} Q${midx} ${midy} ${origin?cx:px} ${origin?cy:py}" fill="none" stroke="${shade}" stroke-width="${unit*(1+Math.min(6,Math.sqrt(r.value)))}" opacity=".58"><title>${tip}</title></path>`;
       }
       const act=origin?'mzip:':'mdest:';
-      points+=`<g data-do="${act}${r.key}" tabindex="0" role="button" aria-label="${tip}"><title>${tip}</title><circle cx="${px}" cy="${py}" r="${size+unit*5}" fill="transparent"/><circle cx="${px}" cy="${py}" r="${size}" stroke="#fff" stroke-width="${unit*1.8}" fill="${shade}"/></g>`;
-      if(selected||visible.indexOf(r)<3){
-        const text=origin?r.key:r.name.split(' ').slice(0,2).join(' ');
-        labels+=`<text x="${px}" y="${py-size-4*unit}" text-anchor="middle" style="font-size:${unit*15}px">${esc(text)} ${percent(r.value)}</text>`;
-      }
+      const dot=`<g data-do="${act}${r.key}" tabindex="0" role="button" aria-label="${tip}"><title>${tip}</title><circle cx="${px}" cy="${py}" r="${size+unit*5}" fill="transparent"/><circle cx="${px}" cy="${py}" r="${size}" stroke="${selected?'#123247':'#fff'}" stroke-width="${unit*1.8}" fill="${shade}"/></g>`;
+      if(selected)highlight=dot;else points+=dot;
+      const mx=(px-lx)/unit,my=(py-ty)/unit;
+      obstacles.push({x:mx,y:my,width:size*2/unit,height:size*2/unit});
+      if(selected||(available(r.n)&&visible.indexOf(r)<3))callouts.push({r,mx,my,selected,shade});
     }
+    for(const {r,mx,my,selected,shade} of callouts.reverse().sort((a,b)=>Number(b.selected)-Number(a.selected))){
+      const label=origin?'ZIP '+r.key:r.name.split(' ')[0].slice(0,15);
+      const sub=(origin?'':'PFI '+r.key)+(available(r.value)?(origin?'':'  ·  ')+percent(r.value):'');
+      const box=marketBox(mx,my,Math.max(92,11*label.length+18,9*sub.length+20),sub?49:30,obstacles);
+      if(!box)continue;
+      obstacles.push(box);
+      const {x:a,y:b,width:ww,height:hh}=box;
+      leader+=`<path d="M${mx} ${my}L${a} ${b}" fill="none" stroke="#fff" stroke-width="4"/><path d="M${mx} ${my}L${a} ${b}" fill="none" stroke="#173950" stroke-width="1.4"/>`;
+      labels+=`<g transform="translate(${a} ${b})"><rect x="${-ww/2}" y="${-hh/2}" width="${ww}" height="${hh}" rx="8" stroke="${selected?'#123247':shade}" stroke-width="${selected?2.5:1.2}" fill="#ffffff" fill-opacity=".97"/><text y="${sub?-3:5}" text-anchor="middle">${esc(label)}</text>${sub?`<text y="16" text-anchor="middle" style="font-size:14px">${esc(sub)}</text>`:''}</g>`;
+    }
+    const grid=`translate(${lx} ${ty}) scale(${unit})`;
+    curves+=`<g transform="${grid}" pointer-events="none">${leader}</g>`;
+    points+=highlight;
+    labels=`<g transform="${grid}">${labels}</g>`;
     return `<svg class="flowMap" xmlns="http://www.w3.org/2000/svg" viewBox="${lx} ${ty} ${w} ${h}" aria-label="Patient flows for ${year}"><title>NY inpatient flows · ${year} · ${origin?esc(S[x].name):zip}</title><g class="counties">${cachedShapes}</g>${curves}${points}${center?`<path d="M${cx} ${cy-10*unit}l${9*unit} ${10*unit} -${9*unit} ${10*unit} -${9*unit} -${10*unit}Z" fill="#142e46" stroke="white" stroke-width="${2*unit}" pointer-events="none"/>`:''}<g class="maplabels" pointer-events="none">${labels}</g></svg>`+
       `<div class="flowKey">◆ ${origin?'Focus hospital':'ZIP prefix marker'} &nbsp; ● ${origin?'Origin':'Hospital'} · larger circles indicate greater share</div>`+
       note((look==='change'?'Teal indicates a gain, rust a decline and gray no comparable change. ':'')+visible.length+' of '+ranks.length+' displayed groups in frame. '+(ranks.length-activeRows.length)+' lack coordinates. Choose a wider extent to see more.')+
@@ -736,13 +788,15 @@ function makeMarkets(ui){
       select('mZip','ZIP prefix',choices,zip),select('mYear','Year',years.slice().reverse(),year),
       select('mBase','Compare with',years.filter(y=>y!==year).reverse(),base));
     const card=(y)=>loaded[y]?`<span class="tag">✓ ${y} reconciled</span>`:loading.has(y)?`<span role="status">Checking ${y}…</span>`:button('myear:'+y,'Load '+y+' origins',y===year?'primary':'');
-    const requestUI=`<div class="actions">${card(year)}${card(base)}${button('mall','Load 2019–24') }${button('share','Copy link')}</div>`+status+
+    const count=Object.keys(loaded).length;
+    const progress=batch?`<span role="status">Loading history · ${count} of 6 years verified</span>`:count===6?'<span class="tag">✓ All six years verified</span>':button('mall','Load 2019–24');
+    const requestUI=`<div class="actions">${count===6?'':card(year)+card(base)}${progress}${button('share','Copy link')}</div>`+status+
       note('Load requests statewide ZIP-prefix counts by hospital from NYSDOH. Your selections stay in this browser. The Atlas checks each year against statewide and facility totals. Counts below 11 and secondary cells are hidden.');
     const intro=head('Patient markets &nbsp; / &nbsp; 2019–2024','Where New Yorkers receive hospital care','Select an area to see its hospitals, or a hospital to see its patient origins. Shares use inpatient discharges, not individual patients.');
     const diffText=(key)=>available(data[key])&&available(old[key])?sign(data[key]-old[key],v=>fmt(v,2))+' pp since '+base:'Comparison unavailable';
     const mapControls=controls(select('mExtent','Map extent',zoomLevels,extent),...(comparison?[select('mLook','Color',[['share','Selected marker'],['change','Change in share']],look)]:[]),button('svg','Save map'));
     const controlsTable=table([origin?'ZIP prefix':'Destination',year,'Share','Δ pp'],ranks.map(r=>[
-      button((origin?'mzip:':'mdest:')+r.key,r.name,r.key===(origin?zip:x)?'primary':''),fmt(r.n),percent(r.value),available(r.delta)?diff(r.delta,v=>fmt(v,2)):'—']));
+      button((origin?'mzip:':'mdest:')+r.key,r.name+(origin?'':' · '+r.key),r.key===(origin?zip:x)?'primary':''),fmt(r.n),percent(r.value),available(r.delta)?diff(r.delta,v=>fmt(v,2)):'—']));
     const rows=years.map(y=>[y,match(x,y,zip)]);
     const detail=matrix?stats(tile('Discharges',fmt(data.n),zip+' → PFI '+x),tile('Area market share',percent(data.share),diffText('share')),
       tile('Share of site stays',percent(data.origin),diffText('origin')),tile('All area stays',fmt(data.total),'Including unlinked destinations'))+
@@ -756,7 +810,7 @@ function makeMarkets(ui){
       panel('Explore the flow map',note('Load '+year+' origins above to draw patient flows. Until then, the map shows hospital locations near the selected ZIP prefix, with no patient shares.')+
         controls(select('mExtent','Map extent',zoomLevels,extent))+
         mapView(x,origin?choices.map(k=>({key:k,name:'ZIP '+k,point:anchors[k]})):ids.map(k=>({key:k,name:S[k].name,point:S[k].point}))));
-    return intro+options+requestUI+detail;
+    return intro+options+requestUI+(matrix&&!available(data.n)?note('No reportable count for this hospital and prefix. Select a listed result to view its shares.'):'')+detail;
   }
   function set(k,v){
     switch(k){
@@ -772,7 +826,14 @@ function makeMarkets(ui){
   }
   function act(k,v){
     if(k==='myear'){request(v);return true}
-    if(k==='mall'){(async()=>{for(const y of [...new Set([year,base,...years.slice().reverse()])])await request(y)})();return true}
+    if(k==='mall'){
+      if(!batch)(async()=>{
+        batch=true;
+        try{for(const y of [...new Set([year,base,...years.slice().reverse()])])await request(y)}
+        finally{batch=false;if(active()==='markets')render()}
+      })();
+      return true;
+    }
     if(k==='mzip')zip=v;
     else if(k==='mdest'){previousSite=v;ui.setFocus(v)}
     else if(k==='mexport'){
@@ -960,7 +1021,7 @@ const scopeCount=(field,k)=>k?ids.filter(x=>S[x][field]===k).length:0;
 const cms=x=>{const a=D.reports[S[x].ccn];return a?.length===1?a[0]:{}};
 const filing=(x,y)=>D.icr[y]?.[S[x].certificate]||{};
 const mShare=(x,y)=>pct(usingPayer(D.mix[y]?.[x],D.groups.indexOf('Medicaid')),D.mix[y]?.[x]?.[0]);
-const trend=(label,series,fn=fmt)=>{
+const trend=(label,series,fn=fmt,period='Year')=>{
  const valid=series.map(r=>r[1]).filter(available);
  if(!valid.length)return note('No reported trend for this selection.');
  const lo=Math.min(...valid,0),hi=Math.max(...valid,0),span=(hi-lo)||1;
@@ -968,14 +1029,14 @@ const trend=(label,series,fn=fmt)=>{
  let points='',prev=null;
  series.forEach(([y,v],i)=>{
    const x=X(i);
-   if(i===0||i===series.length-1||i%Math.max(4,Math.ceil(series.length/5))===0&&series.length-i>Math.max(2,series.length/8))points+=`<text x="${x}" y="203" text-anchor="middle">${esc(y)}</text>`;
+   if(i===0||i===series.length-1||i%Math.max(4,Math.ceil(series.length/5))===0&&series.length-i>Math.max(2,series.length/8))points+=`<text x="${x}" y="203" text-anchor="middle">${esc(period==='Date'?y.slice(5):y)}</text>`;
    if(available(v)){
      if(prev)points+=`<path d="M${prev} L${x} ${Y(v)}" stroke="#08796c" stroke-width="3"/>`;
      points+=`<circle cx="${x}" cy="${Y(v)}" r="4" fill="#006a62"><title>${y} · ${fn(v)}</title></circle>`;prev=x+' '+Y(v);
    }else prev=null;
  });
  return `<svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 610 215" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${[...new Set([lo,hi,0,(hi+lo)/2])].map(v=>`<path d="M94 ${Y(v)}H584" stroke="#d6e1e1"/><text x="86" y="${Y(v)+4}" text-anchor="end">${fn(v)}</text>`).join('')}${points}</svg>`+
- `<details><summary>Annual figures</summary>${table(['Year',label],series.map(([y,v])=>[y,fn(v)]))}</details>`;
+ `<details><summary>${period==='Date'?'Daily':'Annual'} figures</summary>${table([period,label],series.map(([y,v])=>[y,fn(v)]))}</details>`;
 };
 function qualityChanges(list){
  const unique=new Map();
