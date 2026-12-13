@@ -80,3 +80,21 @@ test('all budgets and standalone thresholds across paired commercial definitions
    assert.match(csv,mode==='core'?/Narrow commercial/:/Broad commercial proxy/);
  }
 });
+
+test('three-year repeated pressure, funding retained, and combined action totals',()=>{
+ for(const [fraction,margin,amount,retained,missing] of [
+   [0,0,304597808,190495883,7],[.5,0,370344728,95247941.5,10],[1,0,450892460,0,13],
+   [0,.02,395214227,190495883,10],[.5,.02,469022811,95247941.5,14],[1,.02,552286316,0,14]
+ ]){
+   const o={fraction,margin};
+   const v=model.policy(model.totals(model.cohort(d,o)),o);
+   assert.equal(Math.round(v.gap),amount);
+   assert.equal(v.retained,retained);assert.equal(v.remaining,missing);
+   assert.equal(v.total,v.gap+v.retained);
+ }
+ for(const commercialMode of ['core','expanded']){
+   const v=model.policy(model.totals(model.cohort({...d,commercialMode})),{strategy:'both',margin:0});
+   assert.deepEqual([v.remaining,v.complete,v.recurring,v.floor,v.latest,v.missing],[9,14,9,361003464,380839823,1]);
+   assert.equal(Math.round(v.gap),commercialMode==='core'?357776682:353261188);
+ }
+});

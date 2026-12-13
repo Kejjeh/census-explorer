@@ -32,7 +32,7 @@ globalThis.AtlasSupport=(()=>{
    if(!adjacent(a,b)||!adjacent(b,c)||[a,b,c].some(r=>r.adjusted==null))return null;
    const slice=[a,b,c];
    return {reported:slice.filter(r=>r.operating<0).length,losses:slice.filter(r=>r.adjusted<0).length,
-     observed:slice.filter(r=>r.aid!=null).length,mean:slice.reduce((s,r)=>s+r.gap,0)/3};
+     floor:Math.min(...slice.map(r=>r.gap)),observed:slice.filter(r=>r.aid!=null).length,mean:slice.reduce((s,r)=>s+r.gap,0)/3};
  }
  function series(d,cert,opts={}){
    const {year=2024,scope='target',fraction=1,margin=0}=opts;
@@ -135,6 +135,43 @@ globalThis.AtlasSupport=(()=>{
    return cash>=t.gap?`The assumed ceiling covers this scenario with ${usd(cash-t.gap)} left.`:
     `${usd(t.gap-cash)} remains unfunded. This budget covers ${pct(cash/t.gap)} of modeled need.`;
  }
+ const strategies={none:'No changes',price:'5% commercial uplift',cost:'2% lower expenses',both:'Both changes'};
+ function intervention(r,o){
+   const rate=['price','both'].includes(o.strategy)&&r.share>0 ? .05 : 0;
+   const save=['cost','both'].includes(o.strategy) ? .02 : 0;
+   return plan(r,o.margin,{rate,save});
+ }
+ function policy(t,o){
+   const complete=t.tested.filter(r=>r.trend?.observed===3);
+   const gaps=t.tested.map(r=>intervention(r,o).gap);
+   const sum=values=>values.reduce((x,y)=>x+y,0);
+   const gap=sum(gaps),retained=sum(t.tested.map(r=>r.aid-r.removed));
+   return {gap,retained,total:retained+gap,remaining:gaps.filter(x=>x>0).length,n:t.n,
+     missing:t.tested.filter(r=>r.share==null).length,
+     complete:complete.length,recurring:complete.filter(r=>r.trend.floor>0).length,
+     floor:sum(complete.map(r=>r.trend.floor)),mean:sum(complete.map(r=>r.trend.mean)),latest:sum(complete.map(r=>r.gap))};
+ }
+ function policyView(t,o,d){
+   const p=policy(t,o);
+   if(!p.n)return '';
+   return `<section class="card">
+     <div class="cardtop"><div><div class="eyebrow">Funding envelope · ${t.n} tested certificates</div><h3>How much would still need funding?</h3></div>
+     ${choice('strategy','Illustrative changes',strategies,o.strategy)}</div>
+     <div class="stats">
+       ${stat('Remaining annual gap',money(p.gap),usd(p.gap)+' · '+p.remaining+' gaps remain')}
+       ${stat('Reduction in gap',money(t.gap-p.gap),'Across all tested certificates')}
+       ${stat('Identified support retained',money(p.retained),'After selected withdrawal')}
+       ${stat('Retained plus gap',money(p.total),'If retained amounts stay in place')}
+     </div>
+     <p class="muted">Changes apply once, at fixed volume, to ${basis(d).toLowerCase()} revenue or total expense. ${p.missing} filings lack a usable share and receive no modeled uplift. Gains above target stay at that hospital. This comparison leaves the filing table and individual exercise unchanged.</p>
+     <div class="su-controls hint"><label>New annual funding ceiling ($M)<input type="number" min="0" max="1000000" step="any" placeholder="Enter a ceiling" value="${o.budget}" id="su-budget"></label>
+     <div id="su-cap" aria-live="polite"></div></div>
+     <small>The ceiling covers the remaining annual gap only. Affordability also depends on appropriations, match requirements, access and other commitments. These are accounting dollars across funding sources, before allocating state or federal shares.</small>
+     <h3>What recurred over three years?</h3>
+     ${p.complete?`<p>Before illustrative changes, ${p.complete} of ${p.n} filings had eligible amounts in each year from ${o.year-2} to ${o.year}. Of these, <strong>${p.recurring} missed target in all three years</strong>. The smallest shortfall for each certificate sums to <strong>${money(p.floor)}</strong>. This same group averaged ${money(p.mean)} a year and needed ${money(p.latest)} in ${o.year} under this stress test.</p>
+     <small>Each minimum can come from a different year. This describes repeated pressure within a selected subset in nominal dollars. Future costs and sustainable appropriations may differ.</small>`:'<p>Three consecutive annual disclosures are unavailable for this group.</p>'}
+   </section>`;
+ }
  function ledger(rows,filter,cert){
    const t=totals(rows);
    const subset=filter==='tested'?t.tested:rows.filter(r=>filter==='all'||r.group===filter);
@@ -149,11 +186,13 @@ globalThis.AtlasSupport=(()=>{
     }).join('')):'<p>There are no filings in this group.</p>');
  }
  function csv(rows,o,d){
-   const head=['year','certificate','name','scope','withdrawal_fraction','target_margin','status','exception','reported_operating_usd','net_income_usd','identified_usd','removed_usd','after_operating_usd','baseline_gap_usd','target_gap_usd','trailing_years_disclosed','trailing_losses','commercial_definition','share','commercial_uplift_alone','expense_reduction_alone'];
+   const head=['year','certificate','name','scope','withdrawal_fraction','target_margin','status','exception','reported_operating_usd','net_income_usd','identified_usd','removed_usd','after_operating_usd','baseline_gap_usd','target_gap_usd','trailing_years_disclosed','trailing_losses','commercial_definition','share','commercial_uplift_alone','expense_reduction_alone','three_year_min_gap_usd','three_year_mean_gap_usd','portfolio_assumptions','portfolio_remaining_gap_usd','identified_retained_usd'];
    const list=rows.map(r=>{
      const ok=r.full&&r.aid!=null,p=ok?plan(r,o.margin):null;
      return [r.year,r.cert,r.name,program(o),o.fraction,o.margin,labels[r.group],r.full?r.reason:'Partial period',r.operating,r.income,r.aid,
-       ...[r.removed,r.adjusted,r.base,r.gap,r.trend?.observed,r.trend?.losses].map(v=>ok?v:null),basis(d),r.share,p?.threshold,p?.cut];
+       ...[r.removed,r.adjusted,r.base,r.gap,r.trend?.observed,r.trend?.losses].map(v=>ok?v:null),basis(d),r.share,p?.threshold,p?.cut,
+       ok&&r.trend?.observed===3?r.trend.floor:null,ok&&r.trend?.observed===3?r.trend.mean:null,
+       strategies[o.strategy]||strategies.none,ok?intervention(r,o).gap:null,ok?r.aid-r.removed:null];
    });
    const cell=x=>typeof x==='string'?'"'+(/^\s*[-@=+]/.test(x)?"'":'')+x.replaceAll('"','""')+'"':x??'';
    return [head,...list].map(row=>row.map(cell).join(',')).join('\r\n');
@@ -193,7 +232,7 @@ globalThis.AtlasSupport=(()=>{
  }
 
  const levers={extra:'Additional public revenue loss ($M)',rate:'Commercial uplift (%)',save:'Expense reduction (%)',cases:'Added cases',yieldPerCase:'Net revenue per case ($)',contribution:'Contribution per case ($)'};
- const defaults=()=>({year:2024,scope:'target',margin:0,fraction:1,filter:'tested',budget:'',inputs:{}});
+ const defaults=()=>({year:2024,scope:'target',margin:0,fraction:1,filter:'tested',strategy:'none',budget:'',inputs:{}});
  let state=defaults();
  function action(r,o,input){
    const p=plan(r,o.margin,input);
@@ -246,10 +285,8 @@ globalThis.AtlasSupport=(()=>{
      <div class="su-controls">${choice('filter','Show',labels,o.filter)}<button id="su-csv">Export all filings ↓</button></div></div>
      <div id="su-table">${ledger(rows,o.filter,cert)}</div>
      <p class="muted">Annual need sums positive gaps without netting one hospital’s surplus against another’s loss. Only continuous 365–366 day filings with a positive, reconciled amount enter the test. Three-year counts subtract eligible amounts where reported and otherwise keep the filed result. Select a row to review evidence coverage. The CSV uses the portfolio settings above.</p>
-     <div class="su-controls hint"><label>Assumed annual budget ($M)<input type="number" min="0" max="1000000" step="any" placeholder="Enter a ceiling" value="${o.budget}" id="su-budget"></label>
-     <div id="su-cap" aria-live="polite"></div></div>
-     <small>All tested filings share this ceiling. It applies to the full residual gap after the chosen withdrawal. Public affordability also depends on multi-year appropriations, matching funds and competing needs.</small>
      </section>
+     ${policyView(t,o,d)}
      ${r?selected(seq,r,o,d):'<section class="card">No linked filing for the selected hospital and year. Choose another hospital or period.</section>'}
      <p class="muted">NY ICR · annual filings linked to the current hospital directory · nominal US dollars. Selected grants are reported accounting amounts. Separate audit evidence may cover other years and entities. <a href="https://github.com/Kejjeh/census-explorer/blob/review/atlas-workbench/docs/platform/SUSTAINABILITY.md">Read the methods and limitations ↗</a></p>
    </div>`;
@@ -263,9 +300,20 @@ globalThis.AtlasSupport=(()=>{
    $('csv').onclick=()=>exportRows(rows,o,d);
    const budget=()=>{
      o.budget=$('budget').value;
-     $('cap').textContent=budgetText(t,$('budget').checkValidity()?$('budget').valueAsNumber:NaN);
+     $('cap').textContent=budgetText(policy(t,o),$('budget').checkValidity()?$('budget').valueAsNumber:NaN);
    };
-   $('budget').oninput=budget;budget();
+   if($('budget')){
+     $('budget').oninput=budget;budget();
+     $('strategy').onchange=e=>{o.strategy=e.target.value;mount(root,d,id);$('strategy').focus({preventScroll:true})};
+   }
+   $('table').addEventListener('click',e=>{
+     const button=e.target.closest('[data-focus]');
+     if(button)state.jump=button.dataset.focus;
+   });
+   if(state.jump===id&&$('file')){
+     delete state.jump;
+     $('file').setAttribute('tabindex','-1');$('file').focus();$('file').scrollIntoView({block:'start'});
+   }
    if($('result')){
      const calc=()=>{
        const args={};
@@ -281,6 +329,6 @@ globalThis.AtlasSupport=(()=>{
      calc();
    }
  }
- return {history,screen,series,trend,group,cohort,totals,bridge,plan,budgetText,csv,mount};
+ return {history,screen,series,trend,group,cohort,totals,bridge,plan,policy,budgetText,csv,mount};
 })();
 if(typeof module!=='undefined')module.exports=globalThis.AtlasSupport;
