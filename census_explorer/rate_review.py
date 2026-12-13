@@ -1,35 +1,87 @@
-"""Manual format review of public hospital standard charges and state ICR sources."""
+"""Read public NYC Health + Hospitals CMS v3 tall files. Retain a fixed basket only."""
 import csv
+import hashlib
 import json
-from pathlib import Path
+import re
 from concurrent.futures import ThreadPoolExecutor
-from urllib.request import Request, urlopen
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.request import urlopen
 
 SOURCES = json.loads((Path(__file__).resolve().parents[1]/'config/ny_rate_sources.json').read_text())
-ICR = 'https://health.data.ny.gov/download/whw3-ek2d/application%2Fx-zip-compressed'
+BASKET = {'APR-DRG': {'540-1','560-1','194-1','139-1','302-1','301-1','140-1','720-1','045-1','249-1'},
+          'CPT': {'70551','74177','71046','99284','99285','70450','73721','45378','80053','72148'}}
+FIELDS = ['description','code|1','code|1|type','code|2','code|2|type','code|3','code|3|type',
+          'modifiers','billing_class','setting','drug_unit_of_measurement','drug_type_of_measurement',
+          'standard_charge|gross','standard_charge|discounted_cash','payer_name','plan_name',
+          'standard_charge|negotiated_dollar','standard_charge|negotiated_algorithm',
+          'standard_charge|negotiated_percentage','median_amount','10th_percentile','90th_percentile',
+          'count','standard_charge|methodology']
+
+
+def extract(rows):
+    names, identity, header = next(rows), next(rows), next(rows)
+    if header[:24]!=FIELDS or names[:7]!=['hospital_name','last_updated_on','as_of_date','version',
+                                        'location_name','hospital_address','license_number|NY'] or identity[3]!='3.0.0':
+        raise ValueError('Unexpected rate schema')
+    plans, amounts, titles = set(), {}, {}
+    n = 0
+    for r in rows:
+        if not r:
+            continue
+        if len(r)!=len(header):
+            raise ValueError('Wrong field count')
+        n+=1
+        if r[8].lower()!='facility' or r[7]:
+            continue
+        code, typ = r[1], r[2]
+        if code not in BASKET.get(typ,()):
+            continue
+        if r[9].lower()!=('inpatient' if typ=='APR-DRG' else 'outpatient'):
+            continue
+        plans.add((r[14],r[15]))
+        if not re.search(r'\bcommercial\b',r[15],re.I) or re.search(
+                r'medicare|medicaid|essential|child health|managed care government|advantage',r[14]+' '+r[15],re.I):
+            continue
+        if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',r[16]) or r[17] or r[18]:
+            continue
+        price=Decimal(r[16])
+        if not 0<price<10000000 or price!=price.quantize(Decimal('0.01')):
+            continue
+        key = (typ,code,r[14],r[15],r[23])
+        amounts.setdefault(key,set()).add(int(price*100))
+        titles[code] = r[0][:90]
+    result = [list(k)+[min(v)] for k,v in sorted(amounts.items()) if len(v)==1]
+    return identity[1:7],n,result,sorted(plans),titles,len(amounts)-len(result)
 
 
 def review(item):
     pfi, url = item
-    try:
-        with urlopen(Request(url, headers={'Origin':'https://kejjeh.github.io'}), timeout=60) as r:
-            size = r.headers.get('Content-Length')
-            cors = r.headers.get('Access-Control-Allow-Origin')
-            head = r.read(200000)
-            print('SOURCE', pfi, size, cors, r.headers.get('Content-Type'), repr(head[:45]))
-            if pfi in ('1176', '1165', '1438') and not head.startswith(b'PK'):
-                lines = head.decode('utf-8-sig', errors='replace').splitlines()
-                for i, row in enumerate(csv.reader(lines)):
-                    if i == 4:
-                        break
-                    print('SCHEMA', pfi, i, len(row), repr(row[:24])[:800])
-    except (OSError, ValueError, csv.Error) as e:
-        print('Unavailable', pfi, type(e).__name__, getattr(e,'code',None))
-        return False
-    return True
+    with TemporaryDirectory() as folder:
+        path=Path(folder)/'prices.csv'
+        h=hashlib.sha256()
+        with urlopen(url,timeout=110) as r, path.open('wb') as out:
+            expected=int(r.headers['Content-Length'])
+            while block:=r.read(1024*1024):
+                h.update(block)
+                out.write(block)
+                if out.tell()>900000000:
+                    raise ValueError('Over review budget')
+            if out.tell()!=expected:
+                raise ValueError('Incomplete file')
+        at=datetime.now(timezone.utc).isoformat(timespec='seconds')
+        with path.open(encoding='utf-8-sig',errors='replace',newline='') as src:
+            identity,n,result,plans,titles,conflicts=extract(csv.reader(src))
+        print('CHECK',pfi,json.dumps([identity,n,h.hexdigest(),expected,at,len(result),conflicts]),flush=True)
+        if pfi in ('1165','1438'):
+            print('TITLES',pfi,json.dumps(titles))
+            print('PLANS',pfi,json.dumps(plans)[:2200])
+        for key in sorted(set(v[1] for v in result)):
+            print('PRICE',pfi,key,json.dumps([v[2:] for v in result if v[1]==key],separators=(',',':')),flush=True)
 
 
 if __name__ == '__main__':
     with ThreadPoolExecutor(3) as pool:
-        if not all(list(pool.map(review, dict(ICR=ICR, **SOURCES).items()))):
-            raise SystemExit('Some sources need review')
+        list(pool.map(review, ((k,url) for k,url in SOURCES.items() if 'nychh.pt.panaceainc.com/' in url)))
