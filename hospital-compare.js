@@ -152,21 +152,23 @@ function archiveWindows(rows){
   return result.map((w,i)=>({...w,overlap:!!(w.latest[1] && w.latest[2] && result.some((v,j)=>i!==j && v.latest[1] && v.latest[2] && w.latest[1]<=v.latest[2] && v.latest[1]<=w.latest[2]))}));
 }
 
+function payerLines(a,b,key,group,mapping){
+  function values(part){
+    return new Map(part.labels.map((label,i)=>[label,part.rows[key]?.[i]===undefined?-1:part.rows[key][i]]));
+  }
+  const left=values(a),right=values(b);
+  return [...new Set([...left.keys(),...right.keys()])].filter(label=>mapping[label.trim().toLowerCase()]===group)
+    .map(label=>{
+      const counts=[left.has(label)?left.get(label):-1,right.has(label)?right.get(label):-1];
+      return {label,counts,delta:counts.every(n=>Number.isFinite(n)&&n>=0)?counts[1]-counts[0]:null};
+    }).filter(row=>row.counts.some(n=>n!==-1)).sort((x,y)=>Math.abs(y.delta||0)-Math.abs(x.delta||0)||x.label.localeCompare(y.label));
+}
+
 function payerChange(a,b,index,group,mapping){
   const counts=[a,b].map(row=>row?.[0]>0 && row[3][index] && !row[2].some(label=>mapping[label.trim().toLowerCase()]===group)?row[1][index]:null);
   const shares=counts.map((n,i)=>n===null?null:100*n/[a,b][i][0]);
   const complete=counts.every(Number.isFinite);
   return {counts,shares,count:complete?counts[1]-counts[0]:null,points:complete?shares[1]-shares[0]:null};
-}
-
-async function verifiedJson(file,sha) {
-  const res = await fetch('data/hospitals/compare/'+file);
-  if (!res.ok) throw Error('Could not load comparison data.');
-  const bytes = await res.arrayBuffer();
-  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
-    n=>n.toString(16).padStart(2,'0')).join('');
-  if (digest !== sha) throw Error('The comparison data changed. Reload the page for the published version.');
-  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
 function comparePage() {
@@ -365,7 +367,34 @@ function comparePage() {
     host.append(t);
   }
 
-  function changes(host,group,data,from,to){
+  function sourceLineDetail(cell,group,payer,from,to,service){
+    const det=el('details',''),summary=el('summary',payer);det.append(summary);cell.replaceChildren(det);
+    const parts=catalog.mixes[state.tab].services.find(m=>m.label===service)?.lines;
+    if(!parts){det.append(el('p','Source lines unavailable for this pair.'));return;}
+    const source=catalog.mixes[state.tab].sources,holder=el('div','');det.append(holder);
+    let busy=false,ready=false;
+    det.ontoggle=async()=>{
+      if(!det.open||ready||busy)return;
+      busy=true;holder.textContent='Loading published payer lines…';
+      try{
+        const years=await fetchPart(parts);
+        if(!years[from]||!years[to])throw Error('The source lines are unavailable for this pair.');
+        const [a,b]=await Promise.all([fetchPart(years[from]),fetchPart(years[to])]);
+        const rows=payerLines(a,b,group.key,payer,catalog.payer_labels);
+        const table=el('table',''),head=table.createTHead().insertRow();
+        for(const title of ['Published line',from,to,'Count change'])head.append(el('th',title));
+        const tbody=table.createTBody();
+        for(const line of rows){
+          const tr=tbody.insertRow();
+          for(const v of [line.label||'Blank payer label',...line.counts.map(n=>n===null?'Omitted':n===-1?'No source row':n.toLocaleString('en-US')),line.delta===null?'—':line.delta.toLocaleString('en-US',{signDisplay:'exceptZero'})])tr.insertCell().textContent=v;
+        }
+        holder.replaceChildren(table,el('small','A missing or renamed source line has no comparable count change.'));
+        for(const y of [from,to]){const a=el('a',y+' source');a.href=source[y];holder.append(document.createTextNode(' · '),a);}
+        ready=true;
+      }catch(e){holder.textContent=e.message+' Close and reopen to retry.';}finally{busy=false;}
+    };
+  }
+  function changes(host,group,data,from,to,service){
     if(!from)return;
     const a=data[from]?.[group.key],b=data[to]?.[group.key];
     host.append(el('h4',from+' to '+to+' · change in payer mix'));
@@ -378,14 +407,19 @@ function comparePage() {
     const table=el('table',''),head=table.createTHead().insertRow();
     for(const title of ['Payer',from+' count',to+' count','Count change',from+' share',to+' share','Change (pp)'])head.append(el('th',title));
     const body=table.createTBody(),diverging=[];
-    for(const [i,name] of catalog.payer_groups.entries()){
-      const row=body.insertRow(),fields=payerChange(a,b,i,name,catalog.payer_labels);
+    const ranked=catalog.payer_groups.map((name,i)=>({name,fields:payerChange(a,b,i,name,catalog.payer_labels)}))
+      .sort((x,y)=>(Math.abs(y.fields.points??0)-Math.abs(x.fields.points??0))||x.name.localeCompare(y.name));
+    const shifts=ranked.filter(x=>Number.isFinite(x.fields.points)),largest=shifts[0];
+    if(largest&&Math.abs(largest.fields.points)>=0.05)host.append(el('p','Largest measured share change: '+largest.name+' '+signed(largest.fields.points,1)+' percentage points. Open a payer below to see the published lines.'));
+    for(const {name,fields} of ranked){
+      const row=body.insertRow();
       const [left,right]=fields.counts,[start,end]=fields.shares;
       if(fields.points>0 && fields.count<=0)diverging.push(name+' gained share while its reported count '+(fields.count===0?'held steady':'fell')+' and total volume fell.');
       if(fields.points<0 && fields.count>=0)diverging.push(name+' lost share while its reported count '+(fields.count===0?'held steady':'rose')+' and total volume rose.');
       const pct=x=>x===null?'Unavailable':x.toFixed(1)+'%';
       for(const v of [name,left?.toLocaleString('en-US')??'Unavailable',right?.toLocaleString('en-US')??'Unavailable',
         fields.count===null?'—':signed(fields.count),pct(start),pct(end),fields.points===null?'—':signed(fields.points,1)])row.insertCell().textContent=v;
+      sourceLineDetail(row.cells[0],group,name,from,to,service);
     }
     const wrap=el('div','');wrap.className='scroll';wrap.append(table);host.append(wrap,el('small','Percentage points (pp) compare the two shares. A share can rise while its count falls if total volume falls faster. Groups with unreported source lines have no change estimate.'));
     if(diverging.length)host.append(el('p',diverging.join(' ')));
@@ -402,7 +436,7 @@ function comparePage() {
     if(state.tab==='payer')host.append(el('p','Shares divide each group’s reported counts by the reconciled service total. Omitted source lines are identified below.'));
     for(const g of groups){
       const r=data[year]?.[g.key],name=g.names.join(' / ');
-      host.append(el('h4',name));changes(host,g,data,from,year);
+      host.append(el('h4',name));changes(host,g,data,from,year,service);
       if(!r?.[0]){host.append(el('p',r?.[1]||'No reconciled breakdown for this reporter and period.'));continue;}
       const [total,counts,omitted,reported]=r,bar=el('div','');bar.className='payer-stack';bar.style.cssText='display:flex;width:100%;height:20px;margin:4px 0;border:1px solid #c2cec9';
       const parts=labels.map((group,i)=>{
@@ -666,5 +700,5 @@ function comparePage() {
 }
 
 if(typeof module!=='undefined' && module.exports)
-  module.exports={readSelection,queryFor,eligiblePeers,cohortSites,milesBetween,annualBenchmarks,seriesFor,pointFor,canConnect,splitPayer,payerChange,archiveWindows};
+  module.exports={readSelection,queryFor,eligiblePeers,cohortSites,milesBetween,annualBenchmarks,seriesFor,pointFor,canConnect,splitPayer,payerChange,archiveWindows,payerLines};
 if(typeof document!=='undefined' && document.getElementById('workspace'))comparePage();

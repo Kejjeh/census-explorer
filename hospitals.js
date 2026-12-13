@@ -711,7 +711,7 @@ function createHospitalLayer() {
         <button type="button" class="chip" id="hosp-tab-sites" aria-pressed="${hs.view === 'sites'}">HFIS directory (${c.hospital_sites.toLocaleString('en-US')} hospitals; ${c.hospital_family_sites.toLocaleString('en-US')} sites with extensions)</button>
         <button type="button" class="chip" id="hosp-tab-cms" aria-pressed="${hs.view === 'cms'}">CMS reporting entities (${c.cms_ny_rows})</button>
       </div>
-      ${reg.peer_dashboard ? '<p><a class="btn" href="hospital-peers.html">Compare hospital quality, payer mix and public records</a></p>' : ''}
+      ${reg.peer_dashboard ? '<p><a class="btn" href="hospital-systems.html">Compare health systems</a> · <a href="hospital-peers.html">Explore hospital measures</a></p>' : ''}
       ${reg.hospital_evidence?.history ? '<details class="hosp-coverage" id="hosp-annual"><summary>Browse all audited hospital cost reports</summary><section></section></details>' : ''}
       <div id="hosp-body"></div>
       <div id="hosp-detail" class="hosp-detail" role="region" aria-label="Hospital details" tabindex="-1"></div>
@@ -744,7 +744,7 @@ function createHospitalLayer() {
     section.innerHTML = `<div class="hosp-detail">
       <p><a href="${ROUTE_PREFIX}">Hospital directory</a></p>
       <h2 tabindex="-1" id="hosp-org-title">${hEsc(name)}</h2><p>${note}</p>
-      ${kind === 'system' && hs.reg.peer_dashboard ? `<p><a class="btn" href="hospital-scorecard.html?system=${encodeURIComponent(name)}">View system scorecard</a></p>` : ''}
+      ${kind === 'system' && hs.reg.peer_dashboard ? `<p><a class="btn" href="hospital-scorecard.html?system=${encodeURIComponent(name)}">View system scorecard</a> · <a href="hospital-systems.html?system=${encodeURIComponent(name)}">Compare systems over time</a></p>` : ''}
       <h3>${hospitals.length} connected hospital site${hospitals.length === 1 ? '' : 's'}</h3>
       ${hospitals.length ? list(hospitals) : '<p>No hospital site has this recorded relationship.</p>'}
       ${extensions.length ? `<details><summary>${extensions.length} connected extension site${extensions.length === 1 ? '' : 's'}</summary>${list(extensions)}</details>` : ''}
@@ -1040,7 +1040,7 @@ function createHospitalLayer() {
         <dt>Ownership</dt><dd>${hEsc(s.ownership)}${(s.ownership_types || []).length > 1 ? ` (${hEsc(s.ownership_types.join('; '))})` : ''}</dd>
         <dt>HFIS operator</dt><dd>${orgLinks((s.operators || []).map(o => o.name))}</dd>
         <dt>HFIS cooperator</dt><dd>${orgLinks(s.cooperators || [])}</dd>
-        <dt>Confirmed parent system</dt><dd>${parentHtml(s)}</dd>
+        <dt>Confirmed parent system</dt><dd>${parentHtml(s)}${reg.peer_dashboard && s.type_group === 'hospital' ? `<br><a href="hospital-systems.html?pfi=${encodeURIComponent(s.fac_id)}">View year-by-year system evidence</a>` : ''}</dd>
         <dt>Operating certificate</dt><dd>${hEsc(s.operating_certificate || 'not listed')}</dd>
       </dl>
       ${reg.peer_dashboard && s.type_group === 'hospital' ? `<p><a href="hospital-peers.html?dataset=safety&amp;id=${encodeURIComponent(s.fac_id)}">Explore patient safety records</a>${s.operating_certificate && !reg.reports.duplicates.field_conflicts.some(r=>
@@ -1207,7 +1207,7 @@ function createHospitalLayer() {
   }
 
   return {
-    init, draw, zoom, openSite, openEntity, setOn, go,
+    init, draw, zoom, openSite, openEntity, setOn, go, matchesRoute: parseHospitalRoute,
     _state: hs,
   };
 }

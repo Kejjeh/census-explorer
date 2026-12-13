@@ -362,6 +362,13 @@ async function boot() {
     }
     applyStaticMode();
   }
+  // A hospital deep link opens the statewide county map. Start there to avoid
+  // downloading and rendering a second geography before the directory opens.
+  if (window.HospitalLayer?.matchesRoute(location.hash) && state.catalog.statewide &&
+      (!STATIC || (window.CENSUS_EXPLORER_STATIC.dataDigests || {})['data/hospitals/registry.json'])) {
+    state.level = 'county'; state.scope = 'nys';
+    if (!measures().some(m => m.measure_id === state.measureId)) state.measureId = measures()[0]?.measure_id || null;
+  }
   wireControls();
   renderLevelSwitch();
   renderSidebar();

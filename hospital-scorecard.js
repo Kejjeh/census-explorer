@@ -16,7 +16,7 @@ async function scorecard(){
   const $=id=>document.getElementById(id),el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node;};
   const params=new URLSearchParams(location.search);
   const set=(id,pairs,preferred)=>{const s=$(id);s.replaceChildren(...pairs.map(([v,n])=>new Option(n,v)));s.value=pairs.some(([v])=>v===preferred)?preferred:pairs[0]?.[0]||'';};
-  const index=await verifiedJson('index.json',document.querySelector('meta[name="comparison-digest"]').content);
+  const index=await verifiedJson('scorecard-index.json',document.querySelector('meta[name="comparison-digest"]').content);
   const {sites,mixes,categories}=index;
   const systems=[...new Set(Object.values(sites).map(s=>s.system).filter(Boolean))].sort();
   if(params.has('system')&&!systems.includes(params.get('system')))throw Error('The linked system is unavailable in this release. Open the hospital directory to choose a confirmed system.');
@@ -81,16 +81,17 @@ async function scorecard(){
   async function draw(){
     const turn=++generation,system=$('system').value,year=$('year').value,service=services.find(m=>m.label===$('service').value),metric=metrics.find(m=>m.id===$('measure').value);
     const wanted=$('period').value||params.get('period');
+    $('compareSystems').href='hospital-systems.html?'+new URLSearchParams({system,year});
     $('membership').href='./#hospitals/system/'+encodeURIComponent(system);$('membership').textContent='← '+system+' membership and sources';
     const host=$('results');host.replaceChildren();$('status').textContent='Loading reporting entities…';
     try{
-      const [sp,icr,cms,archives]=await Promise.all([load(mixes.sparcs.services[0]),load(service),metric.live?load(metric.live):{},load(metric.archive)]);
+      const [sp,icr,cms,archives]=await Promise.all([load(mixes.sparcs.services[0]),load(service),metric.live?load(metric.live):{},load(metric.archive.windows)]);
       if(turn!==generation)return;
-      const us=d=>d.slice(5,7)+'/'+d.slice(8)+'/'+d.slice(0,4);
-      const windowOf=r=>r[1]&&r[2]?us(r[1])+' through '+us(r[2]):'';
+      const iso=d=>d.slice(6)+'-'+d.slice(0,2)+'-'+d.slice(3,5);
       const periods=new Map();
-      for(const rows of Object.values(archives))for(const r of rows)if(windowOf(r))periods.set(windowOf(r),r[2]+'/'+r[1]);
-      for(const p of metric.live?.periods||[])if(!periods.has(p))periods.set(p,p);
+      for(const p of [...Object.keys(archives),...(metric.live?.periods||[])]){
+        const [start,end]=p.split(' through ');periods.set(p,iso(end)+'/'+iso(start));
+      }
       const ordered=[...periods].sort((a,b)=>b[1].localeCompare(a[1])).map(([p])=>[p,p]);
       set('period',ordered,wanted);
       const period=$('period').value;
@@ -124,9 +125,9 @@ async function scorecard(){
       const [ctable,cbody]=makeTable(['Medicare CCN and linked members','Rate','95% limits','Denominator','History']);
       const sourceFor=key=>{
         if(cms[period])return {r:cms[period][key],url:'https://data.cms.gov/provider-data/dataset/632h-zaca',label:'Current release'};
-        const obs=(archives[key]||[]).filter(r=>windowOf(r)===period).sort((a,b)=>b[0].localeCompare(a[0]))[0];
+        const obs=archives[period]?.[key];
         if(!obs)return {};
-        return {r:[Number.isFinite(obs[3])?obs[3]:null,Number.isFinite(obs[3])?'':obs[3],obs[4],null,obs[5],obs[6]],url:index.archive.releases[obs[0]].url,label:obs[0]+' archive'};
+        return {r:[Number.isFinite(obs[1])?obs[1]:null,Number.isFinite(obs[1])?'':obs[1],obs[2],null,obs[3],obs[4]],url:index.archive.releases[obs[0]].url,label:obs[0]+' archive'};
       };
       const rateMax=Math.max(5,Math.ceil(Math.max(0,...medicare.groups.map(g=>sourceFor(g.key).r?.[0]||0))/5)*5);
       outcomes.append(el('p','Rate bars use a common 0–'+rateMax+'% scale.'));

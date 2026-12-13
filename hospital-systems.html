@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="system-digest" content="f76474ce0405ae29628abb8d06f3936eb715cc88ece21561ebdcce8506e66d72"><meta name="description" content="Compare New York hospital systems by discharge volume and payer mix, with dated membership and source records.">
+<title>Compare New York health systems · Hospital Atlas</title><link rel="stylesheet" href="hospital-compare.css"><link rel="stylesheet" href="hospital-systems.css">
+<script defer src="hospital-data.js"></script><script defer src="hospital-systems.js"></script></head>
+<body><header><div><a href="./#hospitals">New York Hospital Atlas</a><a href="hospital-peers.html">All hospital measures</a></div></header>
+<main><div class="top"><div><h1>Compare health systems</h1><p>Explore discharge volume and payer mix across New York hospitals.</p></div><button type="button" id="share" disabled>Copy comparison link</button></div>
+<label id="fallback" hidden>Share this comparison<input id="url" readonly></label><p id="notice" role="status"></p>
+<section id="siteHistory" class="panel" hidden></section><section class="setup" aria-label="Comparison settings"><div class="fields"><label>Starting system<select id="primary"></select></label>
+<label>Compare with<select id="secondary"></select></label><label>Third system<select id="third"></select></label></div>
+<details class="more-filters"><summary>Data and membership settings</summary><div class="fields filters"><label>Membership basis<select id="basis"><option value="fixed">Fixed directory roster</option><option value="dated">AHRQ roster for each year</option></select></label>
+<label>Source<select id="source"><option value="sparcs">SPARCS inpatient discharges</option><option value="payer">Audited ICR service counts</option></select></label>
+<label id="serviceLabel" hidden>Audited service<select id="service"></select></label><label>Year in focus<select id="year"></select></label></div></details></section>
+<p id="status" role="status">Loading system directory…</p>
+<section class="panel" id="work" hidden><div class="top"><h2 id="trendTitle">Volume over time</h2><label>Trend to plot<select id="trendMetric"><option value="volume">Total volume</option></select></label></div><p id="measureNote"></p><div id="trend"></div>
+<details><summary>Annual values and reporting coverage</summary><div id="annual" class="scroll"></div></details>
+<h2 id="mixTitle"></h2><p id="mixNote"></p><div id="snapshot"></div><details><summary>Five payer shares over time</summary><div id="mixHistory"></div></details></section>
+<section id="evidence" class="panel" hidden><h2>Which hospitals are included?</h2><p id="scope"></p><div id="rosters"></div></section>
+<noscript>Enable JavaScript to compare hospitals and view sources.</noscript></main></body></html>
