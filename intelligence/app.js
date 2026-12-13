@@ -85,7 +85,9 @@ function finance(){
    '<small>Effects are relative to training means. Positive contributions increase estimated odds. Associations do not establish causes.</small>':'';
  return stats(stat('Net patient revenue',cash(a?.net),'2024 · certificate'),stat('Patient service expense',cash(a?.expense),'2024 · certificate'),
    stat('Service result',cash(a?.result),'Excludes other income'),stat('Patient service margin',pct(margin(a)),'Service result / net revenue'))+
-   scope()+pair(card('2025 projection · Research only','Probability of a service loss','<div style="height:14px"></div>'+risk,'feature'),
+   scope()+card('2024 · Reporting certificate','Commercial revenue share','<div id="payer-profile"></div>')+
+   card('2026 · Facility contracts','Negotiated commercial rates','<div id="payer-prices"></div>')+
+   pair(card('2025 projection · Research only','Probability of a service loss','<div style="height:14px"></div>'+risk,'feature'),
    card('CMS cost report · FY 2024 release','Liquidity and income',cms?
      line('Current ratio',num(ratio(cms.current,cms.due),2))+line('Cash on hand and in banks',cash(cms.cash))+line('Net income · all activities',cash(cms.income))+
      `<small>${esc(cms.name)} · CCN ${esc(cms.ccn)} · ${esc(cms.start)} to ${esc(cms.end)}. Report covers ${siteLabel(count('ccn',cms.ccn),'currently linked ')}. <a href="${esc(data.sources.hcris.url)}">CMS CSV</a></small>`:
@@ -224,9 +226,16 @@ async function render(restore){
    if(el.dataset.tab===view)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
  }
  try{
+   if(view==='finance'||view==='scenarios'){
+     await AtlasPayers.load(data);
+     if(token!==seq)return;
+   }
    if(pages[view]){
      root.innerHTML=pages[view]();
-     if(view==='finance')AtlasCMS.mount($('cms-history'),site().ccn);
+     if(view==='finance'){
+       AtlasCMS.mount($('cms-history'),site().ccn);
+       AtlasPayers.mount($('payer-profile'),$('payer-prices'),data,id);
+     }
    }
    else if(view==='brief'){root.innerHTML='';AtlasBrief.mount(root,data,id,m)}
    else if(view==='services'){

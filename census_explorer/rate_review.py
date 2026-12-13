@@ -75,6 +75,10 @@ def review(item):
         at=datetime.now(timezone.utc).isoformat(timespec='seconds')
         with path.open(encoding='utf-8-sig',errors='replace',newline='') as src:
             identity,n,result,plans,titles,conflicts=extract(csv.reader(src))
+        pin=json.loads((Path(__file__).resolve().parents[1]/'config/ny_rate_checks.json').read_bytes())[pfi]
+        if (identity[0],identity[1],identity[5],n,h.hexdigest(),expected)!=(
+                pin['updated'],pin['as_of'],pin['certificate']+'|NY',pin['rows'],pin['sha256'],pin['bytes']):
+            raise ValueError('Source changed for '+pfi)
         if not titles or not plans or conflicts:
             raise ValueError('Insufficient rate evidence')
         print('Verified',pfi,at,n,len(result),h.hexdigest())

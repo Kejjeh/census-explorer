@@ -16,3 +16,7 @@
 - Treat a negative patient service margin as a specific filing outcome. Closure, insolvency and aid eligibility are different questions. Compare all fitting methods against transparent baselines, preserve failed comparisons and publish the coverage actually observed.
 - A ZIP prefix is an approximate origin. Grouped shares cannot identify patients moving between specific hospitals. Keep third-party state retrieval behind the explicit Load buttons. Copy link preserves the view, hospital and market filters in the URL fragment. Individual scenario inputs stay in the tab.
 - An independent check found six missing CMS fields and insufficient manifest checks. Rebuilds now preserve all 26 columns and reject tampered coverage, dates and pinned FY2024 totals. Use the full panel build in the handoff. Earlier partial builds are superseded.
+
+## 2026-12-13 · payer summaries
+
+The owner explicitly approved public GitHub and Pages use of the reviewed rounded payer shares, 660 negotiated rates and source checks only. Keep raw files, full extracts, rejected snapshots, databases and patient records out of the repository. The small package is a new 2024 certificate mix and 2026 facility price comparison. Future scope changes require separate review. Do not attribute a system contract to another site or treat mixed coverage as a pure commercial category.

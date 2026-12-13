@@ -60,7 +60,8 @@ def verify(site, hcris, out, inputs=None, pins=None):
     cms, lake, overlay = out / 'cms', out / 'warehouse', out / 'overlay'
     dashboard, report = out / 'standalone.html', out / 'metrics.json'
     step('unit', *py, 'unittest', 'tests.test_cms_acquire', 'tests.test_cms_history',
-         'tests.test_warehouse', 'tests.test_atlas', 'tests.test_intelligence', 'tests.test_commercial_mix')
+         'tests.test_warehouse', 'tests.test_atlas', 'tests.test_intelligence', 'tests.test_commercial_mix',
+         'tests.test_payer_revenue')
     step('cms', *py, 'census_explorer.cms_history', *extra, '--out', cms)
     step('warehouse', *py, 'census_explorer.warehouse', '--site', site, '--cms-history', cms, '--out', lake)
     step('commercial', *py, 'census_explorer.commercial_mix', lake / 'atlas.duckdb')
@@ -69,6 +70,7 @@ def verify(site, hcris, out, inputs=None, pins=None):
     env.update(ATLAS_BASE_RELEASE=str(site), ATLAS_OVERLAY=str(overlay),
                ATLAS_SCENARIO_SITE=str(site), ATLAS_SCENARIO_OVERLAY=str(overlay))
     step('browser', node, '--test', *sorted((ROOT / 'tests/js').glob('hospital*.test.js')))
+    step('payer_ui', node, 'tests/verify_payer_ui.cjs', site, overlay)
     step('profiles', node, 'tests/atlas_intelligence.cjs', site, overlay, report)
     step('independent', *py, 'tests.verify_intelligence', lake, report)
     step('models', node, 'tests/atlas_models.cjs', site)
