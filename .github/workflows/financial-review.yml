@@ -1,0 +1,44 @@
+name: Financial browser review
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/financial-review.yml','intelligence/**','tests/financial_browser.cjs','tests/verify_financial.cjs']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Verify financial workspaces')
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: 53383b8a19393006a8d299097516240186a81b97
+          path: stage
+          sparse-checkout: |
+            data/hospitals
+            data/geography/county.json
+            atlas.html
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Check the public summary bytes and all linked county totals
+        run: |
+          cp -R intelligence stage/
+          node tests/verify_financial.cjs stage stage
+          node tests/verify_funding.cjs
+          node --test tests/verify_benchmarks.cjs
+      - name: Check the staged application in Chromium
+        run: |
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/web" playwright-core@1.55.1
+          export NODE_PATH="$RUNNER_TEMP/web/node_modules"
+          python -m http.server 8020 --bind 127.0.0.1 --directory stage > "$RUNNER_TEMP/http-log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node tests/financial_browser.cjs

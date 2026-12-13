@@ -7,19 +7,31 @@
 <title>Hospital intelligence · New York Hospital Atlas</title>
 <script src="cms.js?v=4081ba4f7d" defer></script>
 <link rel="stylesheet" href="style.css?v=760c1d8c42">
-<link rel="stylesheet" href="markets.css?v=b9a48e084f">
+<link rel="stylesheet" href="markets.css?v=ed16d92b76">
 <link rel="stylesheet" href="scenarios.css?v=936f45f422">
 <link rel="stylesheet" href="brief.css?v=a22bfc36d7">
 <script src="source.js?v=cf25b1d21d" defer></script>
 <script src="metrics.js?v=c79bd8628f" defer></script>
 <script src="market-core.js?v=9a225cca1f" defer></script>
-<script src="markets.js?v=0ae3f4e5a4" defer></script>
+<script src="markets.js?v=24097b860a" defer></script>
 <link rel="stylesheet" href="payers.css?v=0e55d31d4c">
-<script src="payers.js?v=6d5d616d6e" defer></script>
+<script src="payers.js?v=9931337a9e" defer></script>
 <script src="scenarios.js?v=e9b01c4e8a" defer></script>
 <script src="brief-files.js?v=8ebd51c561" defer></script>
 <script src="brief.js?v=a368cc99c9" defer></script>
-<script src="app.js?v=5e4116fe8a" defer></script>
+<link rel="stylesheet" href="studio.css?v=bf69400345">
+<link rel="stylesheet" href="accounts.css?v=5de031b648">
+<link rel="stylesheet" href="funding.css?v=59141b8337">
+<link rel="stylesheet" href="benchmarks.css?v=adbd50679e">
+<link rel="stylesheet" href="projection.css?v=cf9c922a57">
+<script src="release.js?v=ab26b7525b" defer></script>
+<script src="studio.js?v=b02bfcdf39" defer></script>
+<script src="accounts.js?v=24289bac56" defer></script>
+<script src="funding.js?v=586031f5ac" defer></script>
+<script src="benchmarks.js?v=5029552701" defer></script>
+<script src="evidence.js?v=34fda3672a" defer></script>
+<script src="projection.js?v=5140a7974e" defer></script>
+<script src="app.js?v=e6c6593226" defer></script>
 </head>
 <body>
 <a class="skip" href="#panel">Skip to analysis</a>
@@ -29,9 +41,13 @@
 </div></header>
 <main class="wrap">
 <div id="tools" hidden>
+ <div class="wshead">
+  <nav id="workspaces" aria-label="Workspaces"></nav>
+  <div class="jump" role="search"><input id="jump" type="search" maxlength="80" placeholder="Search hospitals or tools   /" aria-label="Search hospitals, IDs, counties and tools" aria-controls="matches" autocomplete="off"><div id="matches" hidden></div></div>
+ </div>
  <div class="headline">
   <div><div class="eyebrow">Hospital intelligence &nbsp; / &nbsp; New York</div><h1 id="title"></h1><div class="muted" id="details"></div></div>
-  <div class="picker"><label for="site">Hospital or facility ID</label><div class="inline"><select id="site"></select><button id="share">Copy link</button></div></div>
+  <div class="picker" id="picker"><label for="site">Hospital or facility ID</label><div class="inline"><select id="site"></select><button id="bookmark" aria-label="Watch site">☆</button><button id="share">Copy link</button></div></div>
  </div>
  <nav id="tabs" aria-label="Hospital analysis"></nav>
 </div>

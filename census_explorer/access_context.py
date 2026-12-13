@@ -32,6 +32,8 @@ def extract(lines, table):
     if header[0] not in ('GEO_ID', 'GEOID'):
         raise ValueError(header[:5])
     keys = [f'{table}_{kind}{i:03}' for kind in 'EM' for i in [1, 2]]
+    if any(header.count(k) != 1 for k in keys):
+        raise ValueError('Duplicate or missing indicator')
     indices = [header.index(k) for k in keys]
     found, fallback = {}, []
     for row in records:

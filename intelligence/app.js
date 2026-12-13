@@ -20,7 +20,14 @@ const pair=(a,b)=>'<div class="grid2">'+a+b+'</div>';
 const line=(name,value)=>`<div class="compactline"><span>${name}</span><b>${value}</b></div>`;
 const link=(to,label)=>`<button class="link" data-tab="${to}">${label} →</button>`;
 const opts=(items,value)=>items.map(([k,t])=>`<option value="${esc(k)}" ${String(value)===String(k)?'selected':''}>${esc(t)}</option>`).join('');
-const tabs={overview:'Overview',finance:'Finances',signals:'Signals',outlook:'Outlook',services:'Services',markets:'Markets',scenarios:'Scenarios',brief:'Briefing'};
+const tabs={executive:'Executive dashboard',overview:'Overview',accounts:'Accounts',finance:'Finances',funding:'Funding',services:'Services',outlook:'Outlook',scenarios:'Scenarios',projection:'Five-year plan',brief:'Briefing',markets:'Market maps',benchmarks:'Prices',studio:'Research studio',evidence:'Model evidence',signals:'Signals',methods:'Sources & methods'};
+const spaces=[
+ ['Executive',['executive']],
+ ['Hospital intelligence',['overview','accounts','finance','funding','services','outlook','scenarios','projection','brief']],
+ ['Market intelligence',['markets','benchmarks']],
+ ['Research studio',['studio','evidence','signals','methods']]
+];
+const extended={accounts:['accounts'],funding:['funding'],projection:['accounts'],benchmarks:['benchmarks'],evidence:['evidence'],executive:['accounts'],studio:['accounts']};
 let data,m,id,view,choices,serviceList,serviceID='',sigYear=2024,sigKind='all',sigOnly=true,level=.8,seq=0;
 const site=()=>data.sites[id],cert=()=>site().certificate,filing=y=>data.icr[y]?.[cert()],total=y=>data.mix[y]?.[id]?.[0];
 const count=(k,v)=>v?Object.values(data.sites).filter(r=>r[k]===v).length:0;
@@ -188,7 +195,7 @@ function methods(){
 const pages={overview,finance,signals,outlook,methods};
 function route(){
  const [k,args]=location.hash.slice(1).split('?'),q=new URLSearchParams(args);
- view=Object.hasOwn(tabs,k)||k==='methods'?k:'overview';
+ view=Object.hasOwn(tabs,k)?k:'executive';
  id=Object.hasOwn(data.sites,q.get('site'))?q.get('site'):data.sites['1176']?'1176':choices[0][0];
  if(view==='services')serviceID=q.get('metric')||'';
  if(view==='outlook')level=[.5,.8,.95].includes(+q.get('level'))?+q.get('level'):.8;
@@ -221,16 +228,39 @@ async function render(restore){
  $('details').textContent=[site().city,site().county+' County','PFI '+id,site().system].filter(Boolean).join(' · ');
  $('models').href='../models/#site='+id;
  $('notice').textContent='';
- document.title=(tabs[view]||'Methods')+' · '+site().name+' · NY Hospital Atlas';
+ const group=spaces.find(([,keys])=>keys.includes(view))[1];
+ const broad=view==='executive'||view==='studio';
+ $('picker').hidden=broad;
+ if(broad){
+   $('title').textContent=tabs[view];
+   $('details').textContent=view==='studio'?'Ask a question, inspect filings and export the evidence.':'New York hospitals  ·  Patient revenue, expenses and financial results';
+ }
+ $('tabs').hidden=group.length===1;
+ $('tabs').innerHTML=group.map(k=>`<button data-tab="${k}">${tabs[k]}</button>`).join('');
+ $('workspaces').innerHTML=spaces.map(([label,keys])=>`<button data-tab="${keys[0]}" ${keys===group?'aria-current="page"':''}>${label}</button>`).join('');
+ if(globalThis.AtlasStudio)AtlasStudio.current(id);
+ document.title=broad?tabs[view]+' · NY Hospital Atlas':(tabs[view]||'Methods')+' · '+site().name+' · NY Hospital Atlas';
  for(const el of $('tabs').querySelectorAll('button')){
    if(el.dataset.tab===view)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
  }
  try{
-   if(view==='finance'||view==='scenarios'){
-     await AtlasPayers.load(data);
+   if(Object.hasOwn(extended,view)||['finance','scenarios'].includes(view)){
+     root.innerHTML='<p class="card" role="status">Checking source records…</p>';
+     const tasks=(extended[view]||[]).map(k=>AtlasRelease.load(data,k));
+     if(['finance','scenarios','projection','benchmarks','executive','studio'].includes(view))tasks.push(AtlasPayers.load(data));
+     await Promise.all(tasks);
      if(token!==seq)return;
    }
-   if(pages[view]){
+   if(Object.hasOwn(extended,view)){
+     root.innerHTML='';
+     if(broad)AtlasStudio.mount(root,data,view);
+     else if(view==='projection')AtlasProjection.mount(root,data,id,data.accounts.byCert[cert()]);
+     else if(view==='accounts')AtlasAccounts.mount(root,data,id);
+     else if(view==='funding')AtlasFunding.mount(root,data,id);
+     else if(view==='evidence')AtlasEvidence.mount(root,data,id);
+     else AtlasBenchmarks.mount(root,data,id);
+   }
+   else if(pages[view]){
      root.innerHTML=pages[view]();
      if(view==='finance'){
        AtlasCMS.mount($('cms-history'),site().ccn);
@@ -249,6 +279,10 @@ async function render(restore){
    }else{
      root.innerHTML='<p role="status">Checking county boundaries…</p>';
      await AtlasSource.geometry(data);
+     if(view==='markets'&&globalThis.AtlasRelease){
+       try{await AtlasRelease.load(data,'access')}
+       catch{if(token===seq)$('notice').textContent='County access unavailable. Other map layers remain available.'}
+     }
      if(token!==seq)return;
      root.innerHTML='';
      if(view==='markets')AtlasMarkets.mount(root,data,id,marketQuery);
@@ -267,8 +301,9 @@ async function init(){
    data=await AtlasSource.open();m=AtlasMetrics.analyze(data);
    choices=Object.entries(data.sites).map(([k,v])=>[k,v.name+' · '+k]).sort((a,b)=>a[1].localeCompare(b[1]));
    $('site').innerHTML=opts(choices,id);
-   $('tabs').innerHTML=Object.entries(tabs).map(([k,t])=>`<button data-tab="${k}">${t}</button>`).join('');
+   if(globalThis.AtlasStudio)AtlasStudio.setup(data,tabs,nav);
    $('tools').hidden=false;
+   document.querySelector?.('.skip')?.addEventListener('click',e=>{e.preventDefault();root.focus()});
    $('site').onchange=e=>nav(view,e.target.value);
    $('sources').onclick=()=>nav('methods');
    $('share').onclick=async()=>{

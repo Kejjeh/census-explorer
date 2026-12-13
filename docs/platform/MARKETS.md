@@ -21,8 +21,38 @@ Let `n(i,z,t)` denote stays at site i from ZIP prefix z, `A(z,t)` all area stays
 4. The competitor analysis restricts to paired areas where the focus hospital lost local share and the other site also had paired counts. It sums only positive peer share effects within those areas. A peer gain may exceed the focus loss. Never sum these gains as patients leaving the focus hospital.
 5. The Herfindahl–Hirschman index uses squared percentage shares on a 0–10,000 scale. For recorded facility identifiers, let `B` be the sum of squared visible shares. Let `u` be the unlisted percentage. The displayed interval runs from `B` to `B + u²`, rounded outward if the bounds differ. This lets unresolved volume be arbitrarily fragmented or assigned to a single unlisted destination. The index treats campuses individually. Economic market boundaries and system-level concentration require independent definition.
 
+## Phase 15 · Compare sites over time
+
+Once a year loads, the peer selector starts with the largest measured overlap. Select another hospital to keep it fixed across years. **Lead over peer** shades the map by the focus site's percentage share minus the peer's percentage share, using the same origin, payer, year and full area denominator. A lead of +2 pp means two more stays per 100 area stays at the focus site. Either share can be shown independently in the annual table. A gap requires two reportable observations. Muted circles include unpaired origins, so consult the accompanying values before interpreting a tie.
+
+The annual table uses one scale for both hospitals across the six years. Only verified years participate in playback. A change in radius between frames illustrates two reportable endpoints and has no interpretation between those years. A reduced-motion preference disables interpolation. Playback and year selection preserve the chosen ZIP and show unavailable cells when coverage changes. A new direct link with an unavailable ZIP falls back to an identified substitute unless the link carries the fixed-ZIP setting. The copied link includes the selected peer PFI, county FIPS and overlay. Scenario assumptions remain local.
+
+## County context and diversion
+
+The second map works before a ZIP download. Use the county menu or select the map, then choose **Zoom to county**. The starting county is the focus hospital's directory county. A single hospital PFI links to its directory county by five-digit FIPS. No residential county is inferred from postal prefixes or point markers.
+
+The [diversion stress test](SCENARIOS.md) retains that site's assumptions in this tab. Markets reuses the last valid settings for the same release or starts with the default hypothetical full closure. Only 2024 all-payer discharges and the dated NY staffing snapshot enter the model. The selected ZIP filters are independent. Each receiving county gets the sum of its facilities' modeled annual capacity and assigned stays. The view rejects duplicate receiving sites, unresolved destination FIPS, assignments exceeding modeled capacity and unreconciled totals. Every displaced stay must be assigned or explicitly unallocated. Zero assigned stays leaves the mean distance unavailable. Zero modeled slots need not indicate zero hospital beds.
+
+The distance display weights straight-line facility separation by assigned stays. The share over ten miles divides assignments to sites strictly farther than ten miles by total assigned stays. The threshold is descriptive. Actual origins, route times, cross-border options, service compatibility and patient travel costs remain unknown.
+
+The Census measures use 2019–2023 ACS five-year estimates with 2023 county boundaries. Each layer shades the estimate using fixed display bins. County details show 90% margins of error and distinguish controlled totals from missing uncertainty. These characteristics describe county residents and households. They do not measure the vulnerability of a particular patient or imply that a demographic group uses a particular hospital.
+
+| County measure | Universe and cells |
+|---|---|
+| Population | Residents, B01003_001 |
+| [No vehicle](https://api.census.gov/data/2023/acs/acs5/groups/B08201.html) | Households without a vehicle available, B08201_002 divided by B08201_001 |
+| [Below poverty](https://api.census.gov/data/2023/acs/acs5/groups/B17001.html) | People below poverty in the past 12 months among people with status determined, B17001_002 divided by B17001_001 |
+| Foreign-born share | Foreign-born residents, B05002_013 divided by B05002_001 |
+| College attainment | Adults age 25 or older with at least a bachelor's degree, B06009_005 plus B06009_006 divided by B06009_001 |
+
+The Atlas seed supplies population, nativity and educational attainment. For the other two measures, run `python -m census_explorer.access_context PRIVATE_ACS_FOLDER` against the Census summary files. Append `--fetch` only for explicit acquisition. Compare the returned sources, digests, fallback flags and all 62 county pairs to `intelligence/access.json` and preserve the retrieval date. For the subset fraction p = numerator / denominator, the percent MOE is 100 times the square root of numerator MOE squared minus (p times denominator MOE) squared, divided by the denominator. A negative radicand uses addition and records the affected geography. No geography needed that fallback in this release.
+
 ## Verification
 
-Run `node --test tests/js/hospital-intel-markets.test.js` and `node --test tests/js/hospital-markets.test.js`. The first suite compares the standalone core against the upstream reconciliation functions and verifies masking, source restrictions, HHI bounds, paired flows, overlap, recovery, and explicit loading with synthetic data. The second covers the source dashboard's original reconciliation and complementary masking. Neither suite contacts NYSDOH.
+Run `node --test tests/js/hospital-intel-market-expansion.test.js tests/js/hospital-intel-markets.test.js tests/js/hospital-intel-scenarios.test.js tests/js/hospital-markets.test.js`. The expansion suite covers missing peer data, pinned ZIP playback, control restoration, FIPS matching, allocation accounting, uncertainty display and the 62-county access product. Browser-like fixtures exercise event handling without live requests.
+
+On 2026-12-13 the local release audit matched the seed, map and mix SHA-256 pins. All 218 site county identifiers matched the 62 mapped counties. The default exercise reconciled for all 198 sites with mapped and reportable 2024 inputs. The other 20 sites were ineligible. At PFI 1176 the default displaces 14,411 stays, assigns 14,411 across eligible destinations, assigns 7,349 of them to the Bronx and leaves zero unallocated. Of the assigned stays, 1,421 go over ten straight-line miles. These are reproducible scenario checks. The separate live ZIP benchmark below requires NYSDOH access.
+
+Reproduce the pinned release audit with `node tests/js/hospital-intel-market-expansion.test.js --verify-release "$SITE" "$OVERLAY"`. The first folder contains the existing public data tree. The overlay contains the matching atlas.html. If both are in a single release directory, omit the second folder. No network access is needed.
 
 For live integration, open SBH Health System (PFI 1176), Medicaid, 2024 versus 2023. Load both years and choose ZIP 104. The December release benchmark is 8,822 to 7,439 stays, an area effect of −247 and a share effect of −1,136. Confirm that a missing or rejected year stays unavailable before resuming comparisons.

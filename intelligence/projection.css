@@ -1,0 +1,51 @@
+.projection{overflow-wrap:anywhere}
+.prGrid{display:grid;grid-template-columns:minmax(300px,32%) minmax(0,1fr);gap:16px;align-items:start}
+.prGrid>div,.prGrid label{min-width:0}
+.prBase,.prLegend,.prButtons,.prResult{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px}
+.prBase{font-size:14px;padding:10px 0;border-block:1px solid var(--line)}
+.prBase b{color:var(--ink);margin-left:4px}
+.prButtons{gap:6px;margin:10px 0}
+.prButtons button{font-size:13px;padding:7px 9px}
+.projection button:disabled{cursor:not-allowed}
+.projection details{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.projection summary{cursor:pointer;color:var(--ink);font-weight:650}
+.prControls small{display:block;margin-top:10px}
+.prInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.prGrid label{display:flex;flex-direction:column;justify-content:end;gap:4px;font-size:13px;font-weight:640;color:var(--ink)}
+.prGrid input,.prGrid select{width:100%;font-size:15px;font-weight:500}
+.prGrid input:invalid{border-color:var(--rust)}
+.prResult strong{color:var(--teal);font-size:clamp(30px,3vw,43px);line-height:1.1;letter-spacing:-.045em}
+.prResult span{color:var(--ink);font-size:18px;font-weight:630}
+.prChart{overflow:auto}
+.prChart svg{display:block;width:100%;max-width:720px;margin:auto}
+.prChart text{font:15px system-ui;fill:var(--ink)}
+.prLegend{font-size:13px;color:var(--ink);margin:6px 0 12px}
+.prLegend span:before{content:"";display:inline-block;margin-right:6px;width:18px;vertical-align:middle;border-top:3px solid var(--teal)}
+.prLegend span:nth-child(2):before{border-top:2px dashed #a44024}
+.prLegend span:nth-child(3):before{border-top:10px solid #bfe6df}
+.prGoal{border-radius:10px;background:var(--wash);padding:16px;margin-top:18px}
+.prGoal .inline{align-items:end;margin-top:10px}
+.prGoal .prInputs{display:block;margin:0;width:150px;max-width:100%}
+.prGoal p{margin:12px 0 4px}
+.prGoal small{color:#405b67}
+.projection th[scope=row]{top:auto;left:0;background:#f4f8f8;min-width:110px}
+.projection th[scope=col]:first-child{left:0;z-index:2}
+@media(max-width:920px){
+  .prGrid{grid-template-columns:1fr;gap:0}
+  .prInputs{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .prInputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prGrid input,.prGrid select{font-size:16px}
+  .prChart text{font-size:20px}
+  .prGoal{padding:12px}
+  .prGoal .inline>*{flex:1 1 125px}
+  .prResult{gap:6px 16px}
+  .prLegend{gap:5px 12px}
+}
+@media print{
+  .prGrid{display:block}
+  .projection table :is(td,th){font-size:9px;padding:4px}
+  .projection .card{break-inside:auto}
+  .prChart{break-inside:avoid}
+}

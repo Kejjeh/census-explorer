@@ -1,0 +1,5 @@
+# Offline statistical review. Tested with CPython 3.13.
+-r requirements-analytics.txt
+scikit-learn==1.8.0
+joblib==1.5.3
+threadpoolctl==3.6.0
