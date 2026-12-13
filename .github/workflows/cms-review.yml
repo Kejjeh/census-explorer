@@ -28,9 +28,12 @@ jobs:
           seen=set()
           for year, desc in meta.items():
               url=desc['url']
-              raw=acq.retrieve(acq.build_opener(acq.NoRedirect()),url,year)
-              with urllib.request.urlopen(urllib.request.Request(url,method='HEAD',headers={'Origin':'https://kejjeh.github.io'}), timeout=25) as resp:
-                  print('CORS',year,resp.headers.get('Access-Control-Allow-Origin'))
+              class Source:
+                  def open(self, request, timeout):
+                      resp=acq.build_opener(acq.NoRedirect()).open(request,timeout=timeout)
+                      print('CORS',year,resp.headers.get('Access-Control-Allow-Origin'))
+                      return resp
+              raw=acq.retrieve(Source(),url,year)
               rows=csv.reader(io.StringIO(raw.decode('utf-8-sig')))
               header=next(rows)
               n=0
