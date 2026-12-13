@@ -101,6 +101,30 @@ test('synthetic UI does not fetch on mount and verifies both years after explici
   assert.equal(calls.length,2);assert.match(wrapper.innerHTML,/Origin · ZIP 104 · 2023/);
   assert.doesNotMatch(wrapper.innerHTML,/undefined|NaN|Infinity/);
 });
+test('market links restore a validated selection without requesting any remote records',async()=>{
+  const wrapper={addEventListener(k,f){this[k]=f},querySelector(){return null}};
+  const root={replaceChildren(v){this.child=v},contains(v){return this.child===v}};
+  const calls=[];
+  const context={AtlasMarketCore:core,document:{createElement(){return wrapper}},URLSearchParams,clearInterval,AbortSignal,
+    async fetch(url){calls.push(url);return Response.json(fixture(url.includes(references[2024])?2024:2023))}};
+  vm.runInNewContext(source('intelligence/markets.js'),context);
+  const d=dataset(),api=context.AtlasMarkets;
+  const visit=query=>api.mount(root,d,'1',new URLSearchParams(query));
+  visit('payer=evil&zip=%3Cimg%3E&year=2019&base=2024&metric=bogus&extent=0&rank=0');
+  assert.deepEqual({...api.filters(d,'1')},{payer:'All',year:'2019',metric:'change',extent:'area',rank:'overlap'});
+  const expected={payer:'Medicaid',year:'2024',base:'2023',metric:'share',extent:'state',rank:'gain',zip:'104'};
+  visit(expected);
+  assert.deepEqual({...api.filters(d,'1')},expected);
+  assert.deepEqual({...api.filters(d,'2')},{});
+  assert.match(wrapper.innerHTML,/check ZIP 104/);
+  assert.equal(calls.length,0);
+  wrapper.click({target:{closest:()=>({dataset:{mc:'pair'}})}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(wrapper.innerHTML,/Origin · ZIP 104 · 2024/);
+  visit({...expected,zip:'999'});
+  assert.match(wrapper.innerHTML,/ZIP 999 has no reportable result here\. Showing ZIP 104/);
+  assert.equal(calls.length,2);
+});
 test('navigation during a pending query leaves the replacement panel untouched',async()=>{
   const nodes=[],pending=[];
   const context={AtlasMarketCore:core,URLSearchParams,AbortSignal,clearInterval,

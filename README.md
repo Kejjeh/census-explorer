@@ -4,8 +4,10 @@
 
 For the hospital project, start with the [development handoff](docs/platform/HANDOFF.md),
 [validation register](docs/platform/VALIDATION.md) and [roadmap](docs/platform/ROADMAP.md).
-The [Atlas](https://kejjeh.github.io/census-explorer/atlas.html) and
-[Model Lab](https://kejjeh.github.io/census-explorer/models/) have separate release checks.
+Open [Hospital Intelligence](https://kejjeh.github.io/census-explorer/intelligence/)
+for hospital profiles, financial and volume changes, service histories, market share,
+scenarios and executive briefs. The [Atlas](https://kejjeh.github.io/census-explorer/atlas.html)
+and [Model Lab](https://kejjeh.github.io/census-explorer/models/) retain their own release checks.
 The [warehouse](docs/platform/WAREHOUSE.md) runs locally on reviewed inputs.
 Keep source archives and analytical databases outside the public site.
 

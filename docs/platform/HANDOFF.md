@@ -2,9 +2,19 @@
 
 Resume on [review/atlas-workbench](https://github.com/Kejjeh/census-explorer/tree/review/atlas-workbench) in [draft PR 8](https://github.com/Kejjeh/census-explorer/pull/8). Read the repository instructions, [context](PROJECT_CONTEXT.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), [data dictionary](DATA_DICTIONARY.md), [methods](METHODOLOGY.md), [decision log](DECISIONS.md) and [validation](VALIDATION.md).
 
-## First durable checkpoint
+## Current checkpoint · 2026-12-13
 
-The December release and existing source have been reviewed. Development begins after this documentation checkpoint. The current goal is the ten phases in the roadmap. Keep all source changes in Git and record the next step and evidence after each group of phases.
+[Hospital Intelligence](https://kejjeh.github.io/census-explorer/intelligence/) is available alongside the existing [Atlas](https://kejjeh.github.io/census-explorer/atlas.html) and [Model Lab](https://kejjeh.github.io/census-explorer/models/). Source work remains a draft. No merge into main was performed. Phase 2 has an open federal history gap. Forecast and service loss results carry performance warnings. See [what was actually tested](VALIDATION.md).
+
+| GitHub checkpoint | Contents |
+|---|---|
+| [e2340f2](https://github.com/Kejjeh/census-explorer/commit/e2340f260ac7fe753ea336298d4db4b6b2a71504) | Documentation before implementation, original project knowledge and release boundaries |
+| [8725c51](https://github.com/Kejjeh/census-explorer/commit/8725c516e0bcce8dd585dc295841bd2002fee7e2) | First reconciled warehouse |
+| [929cba5](https://github.com/Kejjeh/census-explorer/commit/929cba5879bb9e675548e1584bd1e9934daa46d6) | CMS intake and browser implementation used for release |
+| [2d659eb](https://github.com/Kejjeh/census-explorer/commit/2d659eb828b3bcd8f27dad39b911fbea8525e627) | All 26 fields, source acquisition, manifest validation and browser tests in CI |
+| [c11a710](https://github.com/Kejjeh/census-explorer/commit/c11a7107c29e2de17181dcfc93f1baac9d6383ea) | Pages addition of 13 code files under `intelligence/`. Initial tree was `cca431de7f5a1ac6bb67d8a9e29efc2bf076c902` |
+
+## Resume safely
 
 - Check branch heads, git status and the production release before continuing. The source tree can be identical even when the local and GitHub commit SHA differ. Compare Git trees before incremental pushes.
 - Locate a verified December site with data/digests.json and data/hospitals/{registry.json,compare,peers}. Keep it read-only. The separate CMS FY2024 source is documented in [ATLAS.md](../ATLAS.md). All build destinations must be fresh and outside the reviewed input.
@@ -13,4 +23,19 @@ The December release and existing source have been reviewed. Development begins 
 
 ## Warehouse checkpoint
 
-The [warehouse](WAREHOUSE.md) has been built and reconciled from the December release. In a separate environment with CPython 3.13, install the optional packages with `python -m pip install -r requirements-analytics.txt`. The existing standard library test path remains available. Never place release files or the warehouse under the public root. Independent review has verified the site and certificate joins, patient service results and full Parquet round trip. The annual CMS extension is separate.
+The [warehouse](WAREHOUSE.md) includes New York discharge history, financial filings, service mix, clinical groups, capacity and a separate provider panel. The original approved inputs are the December export `hospitals-20261212T234725+0000` and the FY2024 national CMS CSV. A repository checkout alone does not contain them. A source refresh or a clone of the current public site may differ from that export.
+
+With Node 24 and an isolated CPython 3.13 environment, use a fresh private output path. The audit generates its own warehouse, CMS panel, test products, logs and success record. Nothing in the audit output should be published.
+
+```sh
+python -m pip install -r requirements-analytics.txt
+python -B -m tests.verify_platform --site /path/to/december/pages --hcris /path/to/CostReport_2024_Final.csv --out ../work/verified-01
+```
+
+## Next work in order
+
+1. Obtain the 13 earlier CMS editions using the explicit [acquisition and review process](CMS_HISTORY.md). Archive original bytes and compare the catalog entries, national and New York counts, period lengths, report overlaps and totals. The inventory has 14 URLs and only one verified vintage. Add `--inputs` and `--pins` together to the offline audit for reviewed prior editions. Keep administrative and financial reporting units separate.
+2. Validate historical provider links before reporting hospital-level liquidity trends. Preserve shared and missing certificates. Review historical changes in filing scope and calendar coverage. A current directory entry does not imply historical continuity.
+3. For the next true holdout year, freeze the model, origin availability and comparison population in advance. Report error, calibration and interval coverage by horizon and hospital size. Keep estimates exploratory until the [model warnings](MODELS.md) are resolved on independent data.
+4. On a new Atlas release, inspect source schemas and scope before changing the seed and table pins in `intelligence/source.js`. Rebuild and reconcile the full release. After each JS or CSS edit, update the matching `?v=` in `intelligence/index.html` to the first ten hex characters of the LF-normalized SHA-256. Run both test paths in [Validation](VALIDATION.md). Record changes and limitations in this directory.
+5. Preserve the original Atlas routes and the Model Lab. The standalone deployment has no navigation change on older pages. To roll back this release, review intervening changes and revert only the Pages addition on its own branch. Inspect the resulting diff and check the old URLs. Never use a source branch as a Pages deployment tree.

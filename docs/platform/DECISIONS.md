@@ -8,3 +8,11 @@
 - A test with the current directory found 127 linked 2024 filings, 44 of them shared. Duplicating net revenue on every linked site would inflate about $101.2 billion to $291.0 billion. Prevent that join in downstream analysis.
 - Treat current provider links as a snapshot. Retain unmatched filings for historical analysis. Avoid silent survivor filtering, especially for distress outcomes.
 - Evidence and review precede publication. Keep generated databases, raw provider archives, restricted records and downloaded extracts out of source control. No previously declined data payloads are authorized by this plan.
+
+## 2026-12-13 · implementation and review
+
+- The browser uses the already released, verified tables. DuckDB and Parquet form an independent offline verification path. No database connection, credential or hosting subscription is needed on Pages.
+- Keep a single history row per verified certificate and year. Do not join on a similar name. The Wyoming filing with an inconsistent identifier remains excluded. Carthage's change of certificate requires explicit historical review.
+- Treat a negative patient service margin as a specific filing outcome. Closure, insolvency and aid eligibility are different questions. Compare all fitting methods against transparent baselines, preserve failed comparisons and publish the coverage actually observed.
+- A ZIP prefix is an approximate origin. Grouped shares cannot identify patients moving between specific hospitals. Keep third-party state retrieval behind the explicit Load buttons. Copy link preserves the view, hospital and market filters in the URL fragment. Individual scenario inputs stay in the tab.
+- An independent check found six missing CMS fields and insufficient manifest checks. Rebuilds now preserve all 26 columns and reject tampered coverage, dates and pinned FY2024 totals. Use the full panel build in the handoff. Earlier partial builds are superseded.
