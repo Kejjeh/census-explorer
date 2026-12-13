@@ -36,3 +36,7 @@ Resolve overall income within the same filing first. A CMS minus ICR difference 
 - [Model review](EVIDENCE.md) contains exact event definitions, training windows, fixed effects, shrunk estimates, Shapley calculations, survival rules and forecast evaluation.
 - [Markets](MARKETS.md) and [five-year planning](PROJECTION.md) describe the assumptions, eligibility constraints, sensitivity and uncertainty in the scenarios.
 - [Dashboard and research](STUDIO.md) describes the linked cohorts, export contract, query interpretation and additional unadjusted operating-margin sensitivity analysis. Check [evidence and limitations](VALIDATION.md) before any reuse.
+
+## Hospital support and commercial estimates
+
+Use [historical accounts](HISTORY.md), [payer sensitivity and clustered regressions](MIX.md), [contract units](CONTRACTS.md) and [audit evidence](DISCLOSURES.md) together. See [Sustainability](SUSTAINABILITY.md) for definitions, annual dollar bridge, budget equations and the limits of causal interpretation. [Observed results](SUPPORT_RESULTS.md) compare the same 23 disclosures at each withdrawal fraction. The 2024 service, operating and total-income outcomes have different denominators and interpretations.

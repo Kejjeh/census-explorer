@@ -2,7 +2,24 @@
 
 Resume on [review/atlas-workbench](https://github.com/Kejjeh/census-explorer/tree/review/atlas-workbench) in [draft PR 8](https://github.com/Kejjeh/census-explorer/pull/8). Read the repository instructions, [context](PROJECT_CONTEXT.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), [data dictionary](DATA_DICTIONARY.md), [methods](METHODOLOGY.md), [decision log](DECISIONS.md) and [validation](VALIDATION.md).
 
-## Current checkpoint · financial intelligence · 2026-12-13
+## Current checkpoint · hospital sustainability · 2026-12-13
+
+Start at the [live sustainability view](https://kejjeh.github.io/census-explorer/intelligence/#support?site=1286), [hospital-level results](SUPPORT_RESULTS.md) and [analysis and guardrails](SUSTAINABILITY.md). Keep development on the existing review branch. The production site uses the same December Atlas base. The legacy site and models did not change.
+
+| Checkpoint | Evidence |
+|---|---|
+| Pre-implementation scope and acceptance criteria | [4b1e904](https://github.com/Kejjeh/census-explorer/commit/4b1e90487745e2df4164dee6d666c137737a4f10) |
+| Financial statement review | [Pinned public filings](https://github.com/Kejjeh/census-explorer/commit/0cca25826b74116eb7b2c15d84d8d152011a8ba7) |
+| Historical accounts, payer quality and contracts | [864f08d](https://github.com/Kejjeh/census-explorer/commit/864f08d46c5d37def50a6a43d82518ed9f898d61) |
+| Integrated application | [af57f7d](https://github.com/Kejjeh/census-explorer/commit/af57f7dddd5ee1756f689d305d9f32eae15f8bfe) |
+| Approved application subtree | [3ef6bc9](https://github.com/Kejjeh/census-explorer/commit/3ef6bc9c17ef901a09e18611aeaf742edb0cbeb0) · `c2a015dfa1098b5e425932a0cf63754c08aaa9b8` |
+| Current Pages deployment | [19 reviewed paths](https://github.com/Kejjeh/census-explorer/compare/be1c3d6bdc3b4bc348cb42fbed40b63b3b55121b...f14778b0fc83c0294f7f52538ded038a501c2909) · root `9e909086012fda08a368b4acc08eb37582098a64` |
+
+Run [validation](VALIDATION.md) on private copies of the verified inputs. Rebuild the results index with `node tests/support_report.cjs "$SITE" "$BASE/overlay" --write` only after reviewing a source change. Omit the flag to verify the existing file. The [account](HISTORY.md), [payer](MIX.md), [contract](CONTRACTS.md) and [receipt](DISCLOSURES.md) notes cover the new assets. Treat the 23-certificate exercise as a limited policy scenario. Never infer full independence from the absence of a named grant. Priority follow-up is the Brookdale reporting boundary, Wyckoff line reconciliation, recognized versus settled supplemental payments, other hospital systems' contracts and a forward budget under explicit access constraints.
+
+**Rollback.** Inspect any intervening production work. Revert `f14778b` on a review branch from Pages, retaining the existing site outside `intelligence/`. A Git tree rehearsal replacing that subtree with `330befd1ef02d77005838c7a138f94e410d58708` recreated parent `be1c3d6`'s root `7051497db537cdee204275caf1eec710f77df6c6`. Test the restored branch before fast-forwarding, check the Pages run and open the old URLs. Never force-push. The previous recovery notes apply only after removing newer releases.
+
+## Earlier checkpoint · financial intelligence · 2026-12-13
 
 The [Executive dashboard](https://kejjeh.github.io/census-explorer/intelligence/) is live. The original Atlas, comparison pages and Model Lab are unchanged. Keep development on the review branch. Check [release coverage and gaps](ROADMAP.md), [source definitions](DATA_DICTIONARY.md), [rebuild commands](VALIDATION.md) and [research examples](STUDIO.md) first. Read the limits beside each phase before changing its scope or describing results. Data acquisition and public deployments require separate, explicit operations.
 
@@ -14,8 +31,8 @@ The [Executive dashboard](https://kejjeh.github.io/census-explorer/intelligence/
 | Operating measure | [Second scatter axis and checks](https://github.com/Kejjeh/census-explorer/commit/8725fb16d8b098193fb1a2e883a0cdf5ea3ffe0d) |
 | First deployment | [22 Intelligence paths](https://github.com/Kejjeh/census-explorer/commit/86995c637d4ff1fe8468dcf9aa3955aad888be3c) |
 | Historical rate verification | [Four pinned rate documents](https://github.com/Kejjeh/census-explorer/commit/a03fbc73f366b63dbf9c674e304ef5596255b240) |
-| Current application source | [Rate controls, eligibility tests and integrated private rebuild](https://github.com/Kejjeh/census-explorer/commit/f91e18783d320bb023ec8bc63af428215d5052c2) |
-| Current production | [Five-path increment](https://github.com/Kejjeh/census-explorer/commit/be1c3d6bdc3b4bc348cb42fbed40b63b3b55121b) · [Entire Pages diff](https://github.com/Kejjeh/census-explorer/compare/53383b8a19393006a8d299097516240186a81b97...be1c3d6bdc3b4bc348cb42fbed40b63b3b55121b) |
+| Earlier application source | [Rate controls, eligibility tests and integrated private rebuild](https://github.com/Kejjeh/census-explorer/commit/f91e18783d320bb023ec8bc63af428215d5052c2) |
+| Earlier production | [Five-path increment](https://github.com/Kejjeh/census-explorer/commit/be1c3d6bdc3b4bc348cb42fbed40b63b3b55121b) · [Entire Pages diff](https://github.com/Kejjeh/census-explorer/compare/53383b8a19393006a8d299097516240186a81b97...be1c3d6bdc3b4bc348cb42fbed40b63b3b55121b) |
 
 ### Recovery
 

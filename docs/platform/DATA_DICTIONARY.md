@@ -32,3 +32,13 @@ The [release manifest](../../intelligence/release.js) binds each optional pack t
 | access.json | 2023 county FIPS with 2019–23 five-year ACS pairs of percent and 90% MOE in points | [Markets](MARKETS.md) |
 
 The [payer package](PAYERS.md) uses basis points for its four payer shares. Research CSV exports use fractions and nominal dollars. Operating margin includes other operating revenue in the denominator. Trends across earlier years use service margin only.
+
+## Sustainability release
+
+| Package | Grain and meaning |
+|---|---|
+| [history.json](HISTORY.md) | One row per linked filing period with fiscal dates, nominal dollars, FTEs, volume and reconciliation flags. The package supplies ordered column names. |
+| [quality.json](MIX.md) | Historical narrow, broad, Medicaid, Medicare and available discharge comparisons in basis points with separate detail and regression estimates. |
+| [contracts.json](CONTRACTS.md) | Matched facility amounts with plan, service and setting identifiers. Never sum contract rows as revenue. |
+| [disclosures.js](DISCLOSURES.md) | Selected audited organization-year disclosures in thousands of dollars with source-specific classifications. |
+| [Support CSV](SUSTAINABILITY.md) | One row per linked certificate for the selected year. Shares and uplift fields are fractions. Amounts are nominal USD. Blank stress outputs are untested. Portfolio assumptions exclude the separate single-hospital experiment. |

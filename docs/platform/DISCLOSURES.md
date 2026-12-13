@@ -24,6 +24,8 @@ All PDF page numbers count from the first file page. The newer audit supplies co
 
 ### Wyckoff Heights Medical Center · PFI 1318
 
+The FY2024 filing for 7001035H shows $4,625,000 on ICR 37/193 (VAP), the entire 37/90 government grant subtotal. No separate 37/196 (VAPAP) amount appears. The consolidated statement describes a similarly sized VAPAP receipt below. Retain the labels as reported until scope and recognition reconcile. Do not stack them as distinct payments or assume the missing line means the hospital received nothing.
+
 [2024 FAC report](https://app.fac.gov/dissemination/report/pdf/2024-12-GSAFAC-0000382028), pp. 8, 12 and 32. EIN 11-1631837. Consolidated December 31 accounts.
 
 - FY2024 / FY2023 reported receipts were $4.6M / $18.2M for the [Vital Access Provider Assurance Program](https://healthweb-back.health.ny.gov/facilities/hospital/vapap/) (VAPAP) and $56.6M / $70.6M for DPT. The note places DPT revenue in patient revenue. The grants line combines sources. No separately reconciled VAPAP operating amount is assumed.

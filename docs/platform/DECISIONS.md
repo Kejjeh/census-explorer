@@ -26,3 +26,9 @@ The owner explicitly approved public GitHub and Pages use of the reviewed rounde
 The owner authorized validated, derived public hospital summaries and charts, public data acquisition, independent agents and open-source dependencies for this release. This expands the previous payer-only scope. It excludes raw archives, large databases, unrounded working panels, private material and patient records. Retain the initial approval history. Keep the two release branches separate. Do not push the complete Atlas build or merge the source workbench as part of this publication.
 
 Prefer explicit denominators over a single distress score. Hold out uncertain provider matches and unit conversions. Publish no new clinical or operational prediction. Keep the research assistant deterministic, document unsupported questions and never transmit a private watchlist. Add-ons are priced historical schedules, with no automatic revenue accrual. Use explicit state requests for market histories. Continue to charge no paid API or external hosted database to the owner.
+
+## 2026-12-13 · Commercial definition and funding sensitivity
+
+Use a broad mixed managed-care revenue proxy by default. Retain the narrow component and make product attribution a local sensitivity. Never apply these filing categories to SPARCS primary coverage or to plan eligibility. Use [both definitions](MIX.md) on common observations for inference.
+
+The [support test](SUSTAINABILITY.md) uses observed reconciled VAP plus VAPAP amounts. Government grants are an alternative stress case. Unknown support prevents a claim of independence. Spending ceilings are explicit assumptions. No patient records, raw statements, payment archives, unrounded private calculations or databases were added to Pages. The owner's authorization covers derived public hospital summaries and visualizations. Continue to preserve prior release integrity.

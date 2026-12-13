@@ -52,3 +52,18 @@ Read the [validation log](VALIDATION.md) for exact checks. A released feature ha
 | 19 | [Release audit](VALIDATION.md) combines 13 base checks, 12 additional offline steps, independent re-extractions, CI and staged browser checks. | The original NYC bulk price files were not downloaded again. Keep track of rate publications, claim coverage, year-specific sources and release changes. |
 
 Priority for further research is historical operating and nonoperating components, program-level remittance reconciliation and truly comparable institutional rate baskets. Add a dated ownership crosswalk before extending historical inference. Audited financial notes, IRS Form 990 and bond disclosures need entity-specific links, permissible retrieval and evidence of matching scope. Do not silently join hospital, system and obligated-group accounts.
+
+## Sustainability and payer evidence · phases 20–27 · 2026-12-13
+
+The [pre-implementation plan and acceptance criteria](SUSTAINABILITY.md) govern this extension. [Results by filing](SUPPORT_RESULTS.md) and [production handoff](HANDOFF.md) record the scope actually delivered.
+
+| Phase | Delivered | Outstanding |
+|---|---|---|
+| 20 | Consistent broad and narrow revenue estimates across research, pricing, scenarios and exports | The mixed managed-care share needs a product-level breakdown. |
+| 21 | [Quality, revenue and discharge comparisons and operating panel](MIX.md) | Service and payer volume, costs and realized prices are incomplete. |
+| 22 | [Fifteen vintages of reconciled accounts](HISTORY.md) | Partial years, reporting boundaries and balance flags limit comparisons. |
+| 23 | [Seven reports for five organizations](DISCLOSURES.md) with selected receipts, advances, recognized funding and scope | A statewide settlement ledger and complete crosswalk remain open. |
+| 24 | [Expanded inpatient and outpatient prices](CONTRACTS.md) plus a contribution calculator | Three campuses in this expansion share a system. Other markets need matched contracts. |
+| 25 | Annual operating bridges, historical stress tests, cash and capital sensitivity | The price and mix effects within yield cannot be uniquely separated. |
+| 26 | [Operating gaps and budget scenarios](SUPPORT_RESULTS.md), including combined levers | Long-term appropriations and provider independence require additional evidence. |
+| 27 | [Independent checks and release review](VALIDATION.md) | Continue revalidation with each new release. |
