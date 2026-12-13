@@ -96,13 +96,56 @@
         <span class="fund-track">${bar}</span><span>${String(y).slice(-2)}</span></button>`;
     }).join('');
   }
+  const units=['Article 28 clinic visits','Ambulatory surgery visits','Emergency visits','Acute DRG discharges','Exempt psychiatric days'];
+  function quote(pack,cert,id,period,index,n){
+    if(!pack||!/^\d{7}H$/.test(cert)||![2024,2025].includes(period)||!Number.isSafeInteger(index)||index<0||index>=units.length)return null;
+    const code=cert.slice(0,7);
+    const amounts=period===2024?pack.schedule[code]?.slice(1):
+      pack.safety25[code]||(pack.namedPFI[code]===String(id)?pack.acr25[code]:null);
+    const price=amounts?.[index];
+    if(!Number.isSafeInteger(price)||price<=0)return null;
+    return {price,product:Number.isSafeInteger(n)&&n>=0&&Number.isSafeInteger(price*n)?price*n:null};
+  }
+  function rateView(data,id){
+    const pack=data.directed,cert=data.sites[id]?.certificate;
+    if(!pack||!/^\d{7}H$/.test(cert))return '';
+    const code=cert.slice(0,7),safety=pack.schedule[code],acr=pack.namedPFI[code]===String(id);
+    if(!safety&&!acr)return '';
+    const cols=safety?units:units.slice(0,3);
+    const rate=(i,year)=>quote(pack,cert,id,year,i,1)?.price;
+    const rows=cols.map((label,i)=>`<tr><th scope="row">${label}</th>${[2024,2025].map(year=>`<td>${cash(rate(i,year))}</td>`).join('')}</tr>`).join('');
+    const opts=[2024,2025].flatMap(year=>cols.flatMap((label,i)=>rate(i,year)?[`<option value="${year}-${i}">${year}–${String(year+1).slice(-2)} · ${label}</option>`]:[]));
+    return `<section class="card" id="directed"><div class="eyebrow">Medicaid managed care · Historical schedules</div>
+      <h2>${safety?'Safety-net add-ons':'NYC Health + Hospitals · ACR year 2'}</h2>
+      <p><b>${esc(safety?safety[0]:data.sites[id].name)}</b> · Certificate ${code} · USD per eligible unit</p>
+      <p>Service periods run April 1 through March 31. Each cell shows an add-on to a qualifying payment. A dash means no positive amount verified for this comparison.</p>
+      <div class="scroll" role="region" aria-label="Rate add-ons by period" tabindex="0"><table><thead><tr><th>Eligible units</th><th>2024–25</th><th>2025–26</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="muted">${safety?'A certificate can cover several sites. Check the listed institution, billing provider and service rules. Clinic visits exclude FQHC, OASAS and Article 31 services. Inpatient values come from the October–December 2024 schedule. Some psychiatric cases follow acute rules. Only outpatient values were reviewed for 2025–26.':'ACR year 2 applies to named providers and is subject to reconciliation. Only selected outpatient services are shown.'}</p>
+      <div class="sigfilters"><label>Period and unit<select id="direct-rate">${opts.join('')}</select></label><label>Assumed eligible units<input type="number" id="direct-n" placeholder="Enter a count" min="0" step="1"></label></div>
+      <div class="fund-check" id="direct-total" role="status">Enter an eligible count to calculate one gross add-on.</div>
+      <p class="muted">This illustration stays separate from the filing. Actual eligibility, contracts and settlements can change payment. Never apply the schedule to all stays or add it to reported revenue.</p>
+      ${safety?[source(pack.sources.visits,'Outpatient rules'),source(pack.sources.outpatient,'Billing providers'),source(pack.sources.inpatient,'Inpatient schedule'),source(pack.sources.rules,'Inpatient rules'),source(pack.sources.safety25,'2025–26 letter')].join(' · '):source(pack.sources.acr25,'2025–26 ACR providers')}</section>`;
+  }
+  function bindRates(root,data,id){
+    const input=root.querySelector('#direct-n'),sel=root.querySelector('#direct-rate');
+    if(!input||!sel)return;
+    const calc=()=>{
+      const [year,i]=sel.value.split('-').map(Number);
+      const n=input.valueAsNumber, q=quote(data.directed,data.sites[id].certificate,id,year,i,n);
+      root.querySelector('#direct-total').textContent=q?.product!=null?
+        n.toLocaleString('en-US')+' × '+cash(q.price)+' = '+cash(q.product)+' gross add-on under this assumption.':
+        'Enter a whole number of eligible units, zero or greater.';
+    };
+    input.oninput=calc;sel.onchange=calc;
+  }
   function mount(root,data,id){
     const cert=data.sites[id].certificate, pack=data.funding;
     if(pack?.version!==1||pack.release!==data.release)throw Error('Incompatible funding release');
     const history=pack.history[cert]||[];
     const count=Object.values(data.sites).filter(s=>s.certificate===cert).length;
     if(!history.length){
-      root.innerHTML='<section class="card"><h2>No matching NY funding filing</h2><p>Missing disclosures do not imply zero funding. The provider and project checks below use separate identifiers.</p></section>'+separate(data,id);
+      root.innerHTML='<section class="card"><h2>No matching NY funding filing</h2><p>Missing disclosures do not imply zero funding. The provider and project checks below use separate identifiers.</p></section>'+rateView(data,id)+separate(data,id);
+      bindRates(root,data,id);
       return;
     }
     let year=history[history.length-1][0];
@@ -112,6 +155,7 @@
       <div class="fund-trend" role="group" aria-label="Select filing year, 2010 to 2024"></div>
       <small>Choose a year to inspect the filing. Bar height shows absolute dollars. Rust indicates a negative value. A dash means unavailable, N/A means outside the field’s reporting period. Current site links may span earlier reporting changes.</small>
       <div class="fund-match"></div></section>
+      ${rateView(data,id)}
       <section class="card"><div class="eyebrow">Fixed expenses · conditional illustration</div><h2>What if repeated pool payments fell?</h2>
       <label class="fund-cut">Reduction <input type="range" min="0" max="100" step="1" value="10"><output>10%</output></label>
       <div class="fund-result" aria-live="polite"></div>
@@ -119,6 +163,7 @@
       <div class="grid2 fund-ledger"></div>
       <p class="muted">The state-directed Medicaid line first appears in the 2023 dictionary. No separate amount is available for linked 2023 or 2024 filings. Total Medicaid revenue cannot identify these payments. ${source('https://www.health.ny.gov/facilities/hospital/vapap/','NY program context')}</p>
       ${separate(data,id)}`;
+    bindRates(root,data,id);
     const $=q=>root.querySelector(q), slider=$('.fund-cut input'), line=$('#fund-line'), chart=$('.fund-trend');
     function scenario(){
       const base=data.icr[year]?.[cert], cut=Number(slider.value);
@@ -152,5 +197,5 @@
     line.addEventListener('change',draw);
     draw();
   }
-  scope.AtlasFunding={mount,stress};
+  scope.AtlasFunding={mount,stress,quote,rateView};
 })(typeof window==='undefined'?globalThis:window);

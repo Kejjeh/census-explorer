@@ -11,6 +11,11 @@ const pay=require('../intelligence/payers');
 const s=require('../intelligence/studio');
 require('../intelligence/release');
 for(const key of Object.keys(AtlasRelease.pins))await AtlasRelease.load(d,key);
+require('../intelligence/funding');
+const named=Object.keys(d.sites).filter(id=>AtlasFunding.rateView(d,id));
+assert.equal(named.length,42);
+assert.ok(!named.includes('208')&&!named.includes('1186'));
+assert.equal(Object.keys(d.directed.namedPFI).filter(k=>d.sites[d.directed.namedPFI[k]]?.certificate===k+'H').length,10);
 const counties=Array.from(new Set(Object.values(d.sites).map(v=>v.county)));
 let n=0,comparisons=0;
 for(let year=2010;year<=2024;year++){
