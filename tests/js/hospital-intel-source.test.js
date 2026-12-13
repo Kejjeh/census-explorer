@@ -17,6 +17,34 @@ test('standalone assets are local, cache-versioned and parse as browser scripts'
     if(file.endsWith('.js'))new vm.Script(code,{filename:file});
   }
 });
+test('a slow map retains its deep link and cannot share a partial selection',async()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const el={},writes=[],tabs=[],events={};
+  const loc={hash:'#markets?site=1176&year=2024&payer=Medicaid&zip=104'};
+  const node=k=>el[k]??={addEventListener(){},querySelectorAll(){return []}};
+  const context={URLSearchParams,location:loc,
+    window:{addEventListener(k,f){events[k]=f},scrollTo(){}},
+    document:{getElementById:node,addEventListener(){}},
+    history:{replaceState(a,b,url){writes.push(url)}},
+    navigator:{clipboard:{async writeText(){}}},
+    AtlasMetrics:{analyze:()=>({})},
+    AtlasSource:{open:async()=>({sites:{1176:{name:'Example'}}}),
+      geometry:()=>new Promise(done=>tabs.push(done))},
+    AtlasMarkets:{mount:(root,data,id,q)=>{context.chosen=Object.fromEntries(q)},
+      filters:()=>context.chosen}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../intelligence/app.js'),'utf8'),context);
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  await tick();
+  assert.equal(el.share.disabled,true);
+  await el.share.onclick();assert.equal(writes.length,0);
+  loc.hash='#markets?site=1176&year=2024&payer=Medicare&zip=100';
+  events.hashchange();
+  tabs[0]();await tick();assert.equal(el.share.disabled,true);
+  const expected=loc.hash;
+  loc.hash='#panel';
+  tabs[1]();await tick();assert.equal(el.share.disabled,false);
+  await el.share.onclick();assert.deepEqual(writes,[expected]);
+});
 test('mask single and multiple small payer groups and respect source status',()=>{
   const make=a=>[a.reduce((s,x)=>s+x,0),a,[],a.map(()=>true)];
   const year={a:make([40,2,5,12,50]),b:make([1,2,0,0,0]),c:make([31,0,0,5,41]),d:make([45,25,0,0,0])};
