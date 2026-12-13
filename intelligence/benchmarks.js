@@ -91,27 +91,95 @@
         <span aria-hidden="true"><i style="width:${100*r.score/rows[0].score}%"></i><b style="left:${10000/rows[0].score}%"></b></span>
         <strong>${r.score.toFixed(1)}</strong></div>`).join('')}</div>`;
   }
-  function contractPanel(data,site,code){
-    const b=data.benchmarks,record=b.contracts[site]?.[code];
+  function rates(data,site,code){
+    const c=data.contracts;
+    if(!c||c.release!==data.release)return data.benchmarks.contracts[site]?.[code];
+    const row=c.inpatient[site]?.[code];
+    if(!row||row.length<3||row.length%2===0||!(row[0]===null||Number.isSafeInteger(row[0])&&row[0]>0))return;
+    const out={};
+    for(let k=1;k<row.length;k+=2){
+      const label=c.plans[row[k]],amount=row[k+1];
+      if(!label||Object.hasOwn(out,label)||!Number.isSafeInteger(amount)||amount<=0)return;
+      out[label]=amount;
+    }
+    return [row[0],out];
+  }
+  function assumption(raw){
+    return /^(0|[1-9][0-9]{0,8})(\.[0-9]{1,2})?$/.test(raw)?Math.round(Number(raw)*100):null;
+  }
+  function contractPanel(data,site,code,cost=''){
+    const record=rates(data,site,code);
     if(!record)return '<p>No verified contract for this selection.</p>';
-    const [ref,rates]=record;
+    const [ref,entries]=record,expense=assumption(cost);
+    const pairs=Object.entries(entries);
     return `<p>${esc(data.sites[site].name)} · June ${site==='889'?'17':'10'}, 2026 · MS-DRG ${esc(code)}.
       ${ref?'Medicare-linked reference <b>'+money(ref)+'</b>.':'A matching reference could not be confirmed. Ratios are withheld.'}</p>
-      ${table('Commercial case rates',['Commercial label','Facility case rate','Relative to reference'],
-        Object.entries(rates).map(([plan,value])=>`<tr><th scope="row">${esc(plan)}</th><td>${money(value)}</td>
-          <td>${ref?(value/ref).toFixed(2)+'×':'Unavailable'}</td></tr>`))}
+      ${table('Commercial case rates',['Commercial label','Facility case rate','Relative to reference','Assumed contribution per case'],
+        pairs.map(([plan,value])=>`<tr><th scope="row">${esc(plan)}</th><td>${money(value)}</td>
+          <td>${ref?(value/ref).toFixed(2)+'×':'Unavailable'}</td><td>${expense===null?'—':money(value-expense)}</td></tr>`))}
+      <p>${expense!==null?'To cover assumed variable costs, each case must return '+money(expense)+'. '+pairs.filter(([,v])=>v>=expense).length+' of '+pairs.length+' posted amounts reach that level.':
+        cost?'Enter a nonnegative dollar amount up to $999,999,999.99, with at most two decimal places.':'Enter a variable cost to calculate contribution.'}</p>
+      <p class="muted">Assumes the posted rate is fully realized. Contribution equals that amount less one assumed variable cost for the same case across plans. Fixed costs, overhead, outliers, uncompensated balances and settlement differences can change the financial result. Actual contribution is unknown.</p>
       ${anchor(data.lab.links[campuses[site]],'Hospital price disclosures')}`;
+  }
+  function selection(pack,pair){
+    const [plan,method]=pair.split('-').map(Number);
+    return pack.outpatient.filter(r=>r[2]===plan&&r[3]===method);
+  }
+  function opIndex(pack,pair){
+    const rows=selection(pack,pair);
+    if(!rows.length||new Set(rows.map(r=>r[0]+':'+r[1])).size!==rows.length||
+        rows.some(r=>r.length!==7||r.slice(4).some(x=>!Number.isSafeInteger(x)||x<=0)))return [];
+    return pack.sites.map((site,i)=>{
+      const logs=rows.map(r=>Math.log(r[4+i]/distribution(r.slice(4)).median));
+      return {site,n:rows.length,score:100*Math.exp(logs.reduce((x,y)=>x+y)/rows.length)};
+    });
+  }
+  function outpatient(data,id){
+    const c=data.contracts;
+    if(!c||c.release!==data.release)return '';
+    const pairs=[...new Set(c.outpatient.map(r=>r[2]+'-'+r[3]))].sort((a,b)=>selection(c,b).length-selection(c,a).length);
+    return `<section class="card"><div class="eyebrow">Stony Brook · June 2026 · Outpatient</div>
+      <h2>What does the same outpatient service cost at each campus?</h2>
+      <p>${c.sites.includes(id)?'The selected campus is highlighted.':'This comparison covers three Stony Brook campuses only.'}
+      Compare ${(c.outpatient.length*3).toLocaleString('en-US')} posted amounts across ${new Set(c.outpatient.map(r=>r[0])).size} CPT codes.
+      A match requires the same service description, revenue code, commercial product label and payment method.</p>
+      <div class="inline"><label>Plan and payment method<select data-op-plan>${pairs.map((pair,i)=>{
+        const [p,m]=pair.split('-').map(Number);
+        return option(pair,c.plans[p]+' · '+c.methods[m]+' · '+selection(c,pair).length+' services',i===0);
+      }).join('')}</select></label>
+      <label>Service and revenue code<select data-op-service></select></label></div>
+      <div data-op-values aria-live="polite"></div>
+      <p class="muted">The basket index weights every matching service for the selected product and method equally. Each price is divided by the three-campus median for that service. An index of 100 means parity on a geometric average basis. Changing products changes the basket. The files are seven days apart and share a system. Identical product labels can still mask differences in network or contract terms.</p>
+      <p class="muted">Use these amounts to study posted prices. Neither case rates nor fee schedules identify an individual’s out-of-pocket cost.</p></section>`;
+  }
+  function opPanel(data,id,pair,key){
+    const c=data.contracts;
+    const row=selection(c,pair).find(r=>r[0]+':'+r[1]===key);
+    const indices=opIndex(c,pair);
+    if(!row||!indices.length)return '<p>No complete matched basket.</p>';
+    const med=distribution(row.slice(4)).median;
+    return `<p>CPT ${esc(row[0])} · Revenue code ${esc(row[1])} · Median ${money(med)} · ${indices[0].n} services in this basket</p>
+      ${table('Three-campus posted prices',['Campus and source','Posted amount','vs. median','Basket index'],indices.map(({site,score},j)=>
+        `<tr class="${site===id?'bmActive':''}"><th scope="row">${anchor(data.lab.links[campuses[site]],data.sites[site].name)}<small>June ${site==='889'?'17':'10'}, 2026</small></th>
+        <td>${money(row[4+j])}</td><td>${(row[4+j]/med).toFixed(2)}×</td><td>${score.toFixed(1)}</td></tr>`))}`;
   }
   function profile(data,id){
     const b=data.benchmarks,cert=data.sites[id].certificate,v=b.realization[cert];
     if(!v)return '<p>This site has no reconciled filing for the comparison.</p>';
     const asCents=x=>x==null?'Unavailable':(x/100).toFixed(2)+'¢';
+    const values=Object.values(b.realization);
+    const rows=[['core','Narrow commercial',v[0],values.map(row=>row[0])],
+      ['medicare','Medicare excluding managed care',v[1],values.map(row=>row[1])]];
+    const broad=data.contracts?.release===data.release?data.contracts?.broad:null;
+    if(broad)rows.unshift(['expanded','Broad commercial proxy',broad[cert],Object.values(broad)]);
+    const mode=scope.AtlasPayers?.mode?.(data)||data.commercialMode||'expanded';
     return `<p>All services under certificate <b>${esc(cert)}</b>. Each figure shows how much remains from $1 of charges after that payer’s allowances.</p>
-    ${table('Charge realization',['Payer category','Per dollar','NY median','Filings'],['Core commercial','Medicare excluding managed care'].map((name,i)=>{
-      const dist=distribution(Object.values(b.realization).map(row=>row[i]),v[i]);
-      return `<tr><th scope="row">${name}</th><td>${asCents(v[i])}</td><td>${asCents(dist.median)}</td><td>${dist.n}</td></tr>`;
+    ${table('Charge realization',['Payer category','Per dollar','NY median','Filings'],rows.map(([key,name,value,peers])=>{
+      const dist=distribution(peers,value);
+      return `<tr class="${mode===key?'bmActive':''}"><th scope="row">${name}${key===mode?' · Selected':''}</th><td>${asCents(value)}</td><td>${asCents(dist.median)}</td><td>${dist.n}</td></tr>`;
     }))}
-    <p class="muted">Core includes indemnity and self-insured categories. Charge schedules, services and patient populations differ. These accounting estimates precede shared adjustments and bad debt. They cannot measure relative contract prices or cash collections.</p>
+    <p class="muted">Narrow includes indemnity and self-insured categories. Broad adds HMO/PHSP Other, which can include Child Health Plus. Compare these definitions separately. The denominator here is each payer group’s own billed charges. Shared adjustments and bad debt come later. Charge schedules, services and patient populations differ. These measures cannot establish contract prices, cost coverage or cash collections.</p>
     ${anchor(data.icrSources[2024],'Audited NY ICR · Exhibit 46')}`;
   }
   function mount(root,data,id){
@@ -120,6 +188,8 @@
       root.innerHTML='<section class="card"><h2>Price benchmarks unavailable</h2><p>Reload to verify this release.</p></section>';return;
     }
     const area=regions(data.sites).get(site.ccn),initial=b.contracts[id]?id:'245';
+    const c=data.contracts?.release===data.release?data.contracts:null;
+    const cellCount=c?Object.values(c.inpatient).flatMap(m=>Object.values(m)).reduce((s,r)=>s+(r.length-1)/2,0):null;
     const first=b.codes.find(k=>b.providers[site.ccn]?.[k])||b.codes[0];
     root.innerHTML=`<div class="bm">
     <section class="card"><div class="eyebrow">Original Medicare · 2024 · Inpatient</div><h2>What did providers receive for the same service?</h2>
@@ -141,12 +211,15 @@
     <section class="card"><div class="eyebrow">Stony Brook Medicine · June 2026</div><h2>Commercial cases against a Medicare-linked reference</h2>
     <p>${b.contracts[id]?'Showing the selected campus initially.':'The selected hospital is outside this system.'} Compare posted inpatient facility dollars for one campus, date and MS-DRG. The reference requires three Medicare Advantage disclosures agreeing on a dollar value and specifying 100% of Medicare reimbursement.</p>
     <label>Campus<select data-campus>${Object.keys(b.contracts).map(k=>option(k,data.sites[k].name,k===initial)).join('')}</select></label>
-    ${serviceSelect(b,'contract-code','470')}
+    ${c?`<p><b>${cellCount.toLocaleString('en-US')} posted case rates</b> · ${new Set(Object.values(c.inpatient).flatMap(m=>Object.keys(m))).size} MS-DRGs across three campuses. Choose a campus first, then an exact code. Published amounts can include services with no local volume.</p>`:''}
+    <div class="inline"><label>MS-DRG for this campus<select data-contract-code></select></label>
+    <label>Variable cost per case ($)<input type="number" placeholder="Optional assumption" min="0" step="0.01" max="999999999.99" data-case-cost></label></div>
     <div data-contract aria-live="polite"></div>
     <p class="muted">The reference is a contractual proxy. Actual Medicare payments, outliers and final settlement terms can differ. Only explicit commercial case rates qualify. Daily rates, conditional terms and formulas are excluded. The 2024 claims above never enter these ratios.</p></section>
+    ${outpatient(data,id)}
     <section class="card"><div class="eyebrow">NY reporting certificates · 2024</div><h2>How much of each billed dollar remains?</h2>
     ${profile(data,id)}</section>
-    <p>${anchor(documents,'Benchmark methods, coverage and exclusions')}</p></div>`;
+    <p>${anchor(documents,'Benchmark methods, coverage and exclusions')} · ${anchor(documents.replace('PRICE_BENCHMARKS.md','CONTRACTS.md'),'Commercial rate matching')}</p></div>`;
     const get=key=>root.querySelector('[data-'+key+']');
     const update=(keys,output,fn)=>{
       const show=()=>{get(output).innerHTML=fn(...keys.map(k=>get(k)?.value))};
@@ -155,9 +228,29 @@
     };
     update(['claims-code','basis','area'],'claims',(code,index,local)=>claims(data,id,code,+index,!!local));
     update(['basket'],'nyc',v=>nycPanel(data,id,+v));
-    update(['campus','contract-code'],'contract',(s,code)=>contractPanel(data,s,code));
+    const cost=get('case-cost'),campus=get('campus'),code=get('contract-code');
+    function show(){get('contract').innerHTML=contractPanel(data,campus.value,code.value,cost.value)}
+    function reset(){cost.value='';show()}
+    function changeCampus(){
+      const codes=Object.keys((c?.inpatient||b.contracts)[campus.value]||{}).sort();
+      const chosen=codes.includes(code.value)?code.value:codes.includes('470')?'470':codes[0];
+      code.innerHTML=codes.map(k=>option(k,'MS-DRG '+k,k===chosen)).join('');
+      reset();
+    }
+    campus.onchange=changeCampus;code.onchange=reset;cost.oninput=show;changeCampus();
+    if(c){
+      const pair=get('op-plan'),svc=get('op-service');
+      const display=()=>{get('op-values').innerHTML=opPanel(data,id,pair.value,svc.value)};
+      pair.onchange=()=>{
+        const rows=selection(c,pair.value);
+        const keep=svc.value;
+        svc.innerHTML=rows.map(([k,r])=>option(k+':'+r,'CPT '+k+' · RC '+r,k+':'+r===keep)).join('');
+        display();
+      };
+      svc.onchange=display;pair.onchange();
+    }
   }
-  const api={mount,distribution,regions,basket,claims,contractPanel,profile,nycPanel};
+  const api={mount,distribution,regions,basket,claims,contractPanel,profile,nycPanel,assumption,rates,opIndex,opPanel};
   scope.AtlasBenchmarks=api;
   if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

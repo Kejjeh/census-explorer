@@ -8,12 +8,12 @@ const M=1e6;
 const f={net:100*M,expense:92*M,result:8*M,name:'Fixture'};
 const a={...f,other:3*M,operating:11*M,nonOperating:-M,income:10*M,
   cash:20*M,depreciation:8*M,capitalInterest:4*M,capitalPrincipal:6*M,capex:10*M};
-const data={sites:{t:{certificate:'A'}},icr:{2024:{A:f}},payerMix:{A:[2500,3000,4000,2000]}};
+const data={commercialMode:'core',sites:{t:{certificate:'A'}},icr:{2024:{A:f}},payerMix:{A:[2500,3000,4000,2000]}};
 const b=baseline(data,'t',a),p=defaults(b);
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8,x+' differs from '+y);
 test('verified base and every neutral year close exactly, optional outputs stay blank',()=>{
   assert.deepEqual(b.core,{medicaidWeight:40,medicareWeight:20,commercialWeight:25});
-  assert.match(mixLabel(b,p),/core/);
+  assert.match(mixLabel(b,p),/Narrow commercial/);
   const rows=project(b,p);
   assert.deepEqual(rows.map(r=>r.year),[2025,2026,2027,2028,2029]);
   for(const r of rows){
@@ -28,6 +28,51 @@ test('verified base and every neutral year close exactly, optional outputs stay 
   assert.equal(mixed.core,null);
   assert.match(mixLabel(mixed,defaults(mixed)),/Illustrative/);
   assert.equal(mixed.expanded.commercialWeight,30);
+});
+test('broad is the default for both split and mixed filers and CSV records overrides',()=>{
+  for(const core of [null,2500]){
+    const base=baseline({...data,commercialMode:undefined,payerMix:{A:[core,3000,4000,2000]}},'t');
+    const params={...defaults(base),commercial:5};
+    assert.equal(params.commercialWeight,30);
+    const rows=project(base,params);
+    assert.equal(rows[0].net,101500000);
+    assert.match(mixLabel(base,params),/Broad commercial proxy/);
+    assert.match(csv(base,params,'commercial',rows,[]),/including mixed HMO/);
+    assert.match(csv(base,params,'commercial',rows,[],true),/Manual mix/);
+  }
+});
+test('projection updates only calibrated weights and keeps manual edits through switches',()=>{
+  function view(choice){
+    const elements={'[data-lever]':{value:'commercial'}};
+    const fields={};
+    const panel={
+      querySelector:key=>elements[key]??={},
+      querySelectorAll:()=>Object.values(fields)
+    };
+    const root={querySelector:()=>panel,set innerHTML(html){
+      for(const [,v,k] of html.matchAll(/value="([^"]*)" data-param="(\w+)"/g)){
+        fields[k]={value:v,get valueAsNumber(){return +this.value},validity:{},dataset:{param:k}};
+      }
+    }};
+    mount(root,{...data,release:'manual-switch-test',commercialMode:choice},'t');
+    return {fields,summary:elements['[data-summary]'],
+      edit(key,value){fields[key].value=value;panel.oninput({target:fields[key]})},
+      restore(){panel.onclick({target:{closest:()=>({dataset:{run:'selected'}})}})}
+    };
+  }
+  const broad=view('expanded');
+  broad.edit('commercial','5');
+  const narrow=view('core');
+  assert.equal(narrow.fields.commercial.value,'5');
+  assert.equal(narrow.fields.commercialWeight.value,'25');
+  narrow.edit('commercialWeight','28');
+  const manual=view('expanded');
+  assert.equal(manual.fields.commercialWeight.value,'28');
+  assert.match(manual.summary.innerHTML,/Manual mix/);
+  manual.restore();
+  assert.match(manual.summary.innerHTML,/Broad commercial proxy/);
+  assert.equal(manual.fields.commercialWeight.value,30);
+  assert.equal(manual.fields.commercial.value,'5');
 });
 test('compounding, annual mix shifts, signed service deltas and separate grants',()=>{
   const rows=project(b,{...p,commercial:10,shift:1,lineRevenue:2,lineCost:1,aid:-1,grant:4});
@@ -150,7 +195,11 @@ if(process.env.ATLAS_SCENARIO_SITE)test('verified local December release, every 
       assert.equal(r.balance,r.revenue-r.expense);
       assert.ok(r.balance<=(acct?.operating??filing.result));
     }
-    if(id==='1176')assert.equal(project(base,{...params,commercial:5})[0].net-filing.net,647752);
+    if(id==='1176'){
+      assert.equal(project(base,{...params,commercial:5})[0].net-filing.net,905860);
+      const narrow=baseline({...d,commercialMode:'core'},id,acct);
+      assert.equal(project(narrow,{...defaults(narrow),commercial:5})[0].net-filing.net,647752);
+    }
     sites++;certs.add(base.cert);if(base.core)core.add(base.cert);
   }
   assert.deepEqual([sites,certs.size,core.size],[195,127,105]);

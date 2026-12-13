@@ -20,14 +20,14 @@ const pair=(a,b)=>'<div class="grid2">'+a+b+'</div>';
 const line=(name,value)=>`<div class="compactline"><span>${name}</span><b>${value}</b></div>`;
 const link=(to,label)=>`<button class="link" data-tab="${to}">${label} →</button>`;
 const opts=(items,value)=>items.map(([k,t])=>`<option value="${esc(k)}" ${String(value)===String(k)?'selected':''}>${esc(t)}</option>`).join('');
-const tabs={executive:'Executive dashboard',overview:'Overview',accounts:'Accounts',finance:'Finances',funding:'Funding',services:'Services',outlook:'Outlook',scenarios:'Scenarios',projection:'Five-year plan',brief:'Briefing',markets:'Market maps',benchmarks:'Prices',studio:'Research studio',evidence:'Model evidence',signals:'Signals',methods:'Sources & methods'};
+const tabs={executive:'Executive dashboard',support:'Sustainability',mix:'Payer mix',disclosures:'Audit disclosures',overview:'Overview',accounts:'Accounts',finance:'Finances',funding:'Funding',services:'Services',outlook:'Outlook',scenarios:'Scenarios',projection:'Five-year plan',brief:'Briefing',markets:'Market maps',benchmarks:'Prices',studio:'Research studio',evidence:'Model evidence',signals:'Signals',methods:'Sources & methods'};
 const spaces=[
- ['Executive',['executive']],
- ['Hospital intelligence',['overview','accounts','finance','funding','services','outlook','scenarios','projection','brief']],
+ ['Executive',['executive','support']],
+ ['Hospital intelligence',['overview','accounts','finance','mix','funding','disclosures','services','outlook','scenarios','projection','brief']],
  ['Market intelligence',['markets','benchmarks']],
  ['Research studio',['studio','evidence','signals','methods']]
 ];
-const extended={accounts:['accounts'],funding:['funding'],projection:['accounts'],benchmarks:['benchmarks'],evidence:['evidence'],executive:['accounts'],studio:['accounts']};
+const extended={support:['history','quality','funding','accounts'],mix:['quality'],disclosures:[],accounts:['accounts'],funding:['funding'],projection:['accounts'],benchmarks:['benchmarks','contracts'],evidence:['evidence'],executive:['accounts','history','quality'],studio:['accounts','history','quality']};
 let data,m,id,view,choices,serviceList,serviceID='',sigYear=2024,sigKind='all',sigOnly=true,level=.8,seq=0;
 const site=()=>data.sites[id],cert=()=>site().certificate,filing=y=>data.icr[y]?.[cert()],total=y=>data.mix[y]?.[id]?.[0];
 const count=(k,v)=>v?Object.values(data.sites).filter(r=>r[k]===v).length:0;
@@ -184,6 +184,9 @@ function methods(){
  `<div class="howto"><h3>December 2026 release</h3>
  <p>Release ${esc(data.release)}. These pages read the published Atlas directory and verify each linked table against a pinned checksum. The latest financial filings and SPARCS inpatient records here are 2024. The staffed-bed snapshot is dated ${esc(data.capacity.date)}.</p>
  <h3>Reporting scope</h3><p>A PFI identifies a hospital site. NY ICR financial statements cover an operating certificate. A Medicare cost report covers a provider number. These can each cover several campuses. The directory reflects current links, which can differ from historical ownership.</p>
+ <h3>Support and commercial definitions</h3>
+ <p>The broad proxy includes both indemnity categories, self-insured plans and HMO/PHSP Other. That last category can include public coverage. Narrow excludes it entirely. Separate Essential Plan reporting was optional in 2021 and required from 2022. SPARCS uses primary private insurance or Blue Cross/Blue Shield. Contracts use specific reviewed products.</p>
+ <p>Operating break-even after withdrawing named assistance screens for a possible shortfall under fixed costs. It cannot establish independence from all public support, cash solvency or eligibility. Review the <a href="https://github.com/Kejjeh/census-explorer/blob/review/atlas-workbench/docs/platform/SUSTAINABILITY.md">study design</a> and compare disclosures at the same entity level.</p>
  <h3>Financial workspaces</h3>
  <p>Accounts uses 2024 ICR exhibits to bridge the service balance to operating income and net income. The operating margin denominator includes other operating revenue. Funding shows selected 2010–24 disclosures already included in accounts and separates project announcements. Check reported differences before using any value in a five-year plan.</p>
  <p>Prices separates 2024 Original Medicare provider payments from 2026 contract disclosures. Each comparison requires a consistent unit and setting. County layers use 2019–23 ACS five-year estimates with 90% margins of error. County estimates cannot identify the characteristics of individual patients.</p>
@@ -201,6 +204,7 @@ const pages={overview,finance,signals,outlook,methods};
 function route(){
  const [k,args]=location.hash.slice(1).split('?'),q=new URLSearchParams(args);
  view=Object.hasOwn(tabs,k)?k:'executive';
+ data.commercialMode=q.get('basis')==='narrow'?'core':'expanded';
  id=Object.hasOwn(data.sites,q.get('site'))?q.get('site'):data.sites['1176']?'1176':choices[0][0];
  if(view==='services')serviceID=q.get('metric')||'';
  if(view==='outlook')level=[.5,.8,.95].includes(+q.get('level'))?+q.get('level'):.8;
@@ -213,6 +217,7 @@ function route(){
 }
 function url(k=view,x=id,share=false){
  const params=new URLSearchParams({site:x});
+ if(data.commercialMode==='core')params.set('basis','narrow');
  if(share&&k==='markets'){
    for(const [key,value] of Object.entries(AtlasMarkets.filters(data,x)))params.set(key,value);
  }
@@ -236,6 +241,9 @@ async function render(restore){
  const group=spaces.find(([,keys])=>keys.includes(view))[1];
  const broad=view==='executive'||view==='studio';
  $('picker').hidden=broad;
+ $('basis-control').hidden=!['executive','studio','support','mix','finance','projection','scenarios','brief','benchmarks'].includes(view);
+ $('commercial-basis').value=data.commercialMode;
+ $('basis-note').textContent=data.commercialMode==='core'?'Indemnity and self-insured only. Commercial managed care can be missed.':'Includes mixed HMO coverage such as Child Health Plus. The private portion is uncertain.';
  if(broad){
    $('title').textContent=tabs[view];
    $('details').textContent=view==='studio'?'Ask a question, inspect filings and export the evidence.':'New York hospitals  ·  Patient revenue, expenses and financial results';
@@ -249,10 +257,10 @@ async function render(restore){
    if(el.dataset.tab===view)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
  }
  try{
-   if(Object.hasOwn(extended,view)||['finance','scenarios'].includes(view)){
+   if(Object.hasOwn(extended,view)||['finance','scenarios','brief'].includes(view)){
      root.innerHTML='<p class="card" role="status">Checking source records…</p>';
      const tasks=(extended[view]||[]).map(k=>AtlasRelease.load(data,k));
-     if(['finance','scenarios','projection','benchmarks','executive','studio'].includes(view))tasks.push(AtlasPayers.load(data));
+     if(['finance','scenarios','projection','benchmarks','executive','studio','support','mix','brief'].includes(view))tasks.push(AtlasPayers.load(data));
      if(view==='funding')tasks.push(AtlasRelease.load(data,'directed').catch(()=>{
        if(token===seq)$('notice').textContent='The separate Medicaid rate schedule could not be verified. Filing history remains available.';
      }));
@@ -262,14 +270,24 @@ async function render(restore){
    if(Object.hasOwn(extended,view)){
      root.innerHTML='';
      if(broad)AtlasStudio.mount(root,data,view);
+     else if(view==='support')AtlasSupport.mount(root,data,id);
+     else if(view==='disclosures')root.innerHTML=AtlasDisclosures.render(data,id);
+     else if(view==='mix')AtlasMix.mount(root,data,id);
      else if(view==='projection')AtlasProjection.mount(root,data,id,data.accounts.byCert[cert()]);
-     else if(view==='accounts')AtlasAccounts.mount(root,data,id);
-     else if(view==='funding')AtlasFunding.mount(root,data,id);
+     else if(view==='accounts'){
+       AtlasAccounts.mount(root,data,id);
+       root.insertAdjacentHTML('afterbegin',`<div class="support-path">${link('support','Test recurring support needs')}${link('disclosures','Read audited disclosures')}</div>`);
+     }
+     else if(view==='funding'){
+       AtlasFunding.mount(root,data,id);
+       root.insertAdjacentHTML('afterbegin',`<div class="support-path">${link('support','Test recurring support needs')}${link('disclosures','Read audited disclosures')}</div>`);
+     }
      else if(view==='evidence')AtlasEvidence.mount(root,data,id);
      else AtlasBenchmarks.mount(root,data,id);
    }
    else if(pages[view]){
      root.innerHTML=pages[view]();
+     if(view==='overview')root.insertAdjacentHTML('afterbegin',`<div class="support-path">${link('support','Test recurring support needs')}${link('disclosures','Read audited disclosures')}</div>`);
      if(view==='finance'){
        AtlasCMS.mount($('cms-history'),site().ccn);
        AtlasPayers.mount($('payer-profile'),$('payer-prices'),data,id);
@@ -313,6 +331,13 @@ async function init(){
    $('tools').hidden=false;
    document.querySelector?.('.skip')?.addEventListener('click',e=>{e.preventDefault();root.focus()});
    $('site').onchange=e=>nav(view,e.target.value);
+   $('commercial-basis').onchange=e=>{
+     data.commercialMode=e.target.value==='core'?'core':'expanded';
+     const params=new URLSearchParams(location.hash.split('?')[1]);
+     params.set('site',id);params.set('basis',data.commercialMode==='core'?'narrow':'broad');
+     history.replaceState(null,'','#'+view+'?'+params);
+     render('commercial-basis');
+   };
    $('sources').onclick=()=>nav('methods');
    $('share').onclick=async()=>{
      if($('share').disabled)return;

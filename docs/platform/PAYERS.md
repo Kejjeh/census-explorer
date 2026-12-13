@@ -1,6 +1,8 @@
 # Commercial revenue estimates and hospital prices
 
-[Finances](https://kejjeh.github.io/census-explorer/intelligence/#finance?site=1176) reports a filing-level payer mix and a separate facility-level benchmark. [Scenarios](https://kejjeh.github.io/census-explorer/intelligence/#scenarios?site=1176) starts from the narrower estimate wherever identifiable. Increasing a payer rate changes the share of scaled patient revenue subject to that rate, once. Revenue shares are editable. The briefing marks the source or a manual override. Reset restores the initial weights. The published rates are comparison points. They do not determine an institution-wide average price.
+[Finances](https://kejjeh.github.io/census-explorer/intelligence/#finance?site=1176) reports a filing-level payer mix and a separate facility-level benchmark. [Scenarios](https://kejjeh.github.io/census-explorer/intelligence/#scenarios?site=1176), [Five-year plan](PROJECTION.md) and the [briefing](BRIEF.md) use the same commercial selection. Broad commercial proxy is the default. Selecting Narrow commercial switches each calibrated exercise to the narrower exposure. Manually changing any payer share freezes all three weights for that exercise and site until restored. The published prices describe specific facility, plan and service combinations. Neither the share selector nor a modeled change rewrites them.
+
+The default tests a price change on the entire non-Medicare, non-Medicaid HMO/PHSP Other category together with the narrow share. It retains more filings and captures managed care that narrow can miss. It can overstate private exposure. Narrow may understate it. Neither identifies the actual private split. No adjusted point estimate is used. A 10 percentage point or larger gap between definitions triggers a sensitivity prompt. The cutoff is descriptive and has no statistical significance interpretation. Inpatient discharge share uses the primary payer categories Private Health Insurance and Blue Cross/Blue Shield. It never replaces the revenue weights.
 
 ## Reconstructing patient revenue
 
@@ -15,18 +17,20 @@ The [audited 2024 NY ICR](https://health.data.ny.gov/d/whw3-ek2d), annual data d
 | Medicaid | (302 − 204) + (306 − 209) |
 | Medicare | (301 − 202) + (305 − 351) |
 
-Use the first three categories for core commercial exposure. The expanded estimate adds HMO/PHSP Other. That mixed category can include Child Health Plus. Neither approach identifies every employer plan or the exact amount collected. Leave Essential Plan, workers compensation, no-fault, self-pay and other sources outside these three rate shocks. Managed-care payments may incorporate public supplemental funding. Group 36 field 305 has a contradictory summary label in the NY dictionary. The explicit HMO Medicare field in service groups 47–51, paired deduction 351, and distinct HMO Medicaid fields 306 and 209 support this mapping. The commercial estimate does not use 305 in its numerator.
+Use the first three categories for Narrow commercial (internal key `core`). Broad commercial proxy (`expanded`) adds HMO/PHSP Other. That mixed category can include Child Health Plus. Neither approach identifies every employer plan or the exact amount collected. Leave Essential Plan, workers compensation, no-fault, self-pay and other sources outside these three rate shocks. Managed-care payments may incorporate public supplemental funding. Group 36 field 305 has a contradictory summary label in the NY dictionary. The explicit HMO Medicare field in service groups 47–51, paired deduction 351, and distinct HMO Medicaid fields 306 and 209 support this mapping. The commercial estimate does not use 305 in its numerator.
 
 Divide by all-payer charges less all payer-specific allowances (200 − 366). Reconcile 301–317 to 330 and 200, allowances to 366, and field 249 plus bad debt 289 plus applicable financial assistance 395 to total deductions 290. Require gross less total deductions to equal 300 and the filing's independently sourced net revenue. Sparse components contribute only within reconciled subtotals. The calculator applies the resulting shares to final net revenue. This assumes that the remaining signed adjustments are allocated proportionally. Payer-specific bad debts, assessments and pool distributions can violate this assumption. An exact commercial share of collected cash is unavailable.
 
 ## Findings and limitations
 
-The denominator is 127 currently linked, verified 2024 reporting certificates. Five filings failed the scope checks and one failed the allocation checks. Among 121 usable breakdowns, 105 identify core payer charges. In 16 other filings, the mixed definition is the only commercial approximation shown. Those 16 start with illustrative shares until users explicitly choose the mixed definition. Do not treat an absent core category as an observed zero. Multiple sites can share one filing. Never sum financial results at site grain.
+The denominator is 127 currently linked, verified 2024 reporting certificates. Five filings failed the scope checks and one failed the allocation checks. Among 121 usable breakdowns, 105 identify core payer charges. In 16 other filings, the mixed definition is the only commercial approximation shown. For those 16, choosing narrow displays an unavailable estimate and switches unedited simulations to explicitly illustrative shares. The six unreconciled certificates use illustrative defaults under either choice. Do not treat an absent core category as an observed zero. Multiple sites can share one filing. Never sum financial results at site grain.
+
+The following comparison uses the same 105 certificates for both 2024 estimates. The default broad display includes all 121 usable breakdowns. Its reference median uses those 121 filings. Recomputing the correlation on that larger group answers a different question.
 
 | Measure | 2024 correlation with patient service margin | Margin difference per 10 points of share, 95% interval | Annual changes, 95% interval |
 |---|---:|---:|---:|
-| Core | 0.2754 | +3.76 pp (+0.83 to +6.70) | −0.70 pp (−1.86 to +0.45) |
-| Expanded | 0.2078 | +2.60 pp (−0.06 to +5.25) | −0.74 pp (−2.36 to +0.88) |
+| Narrow | 0.2754 | +3.76 pp (+0.83 to +6.70) | −0.70 pp (−1.86 to +0.45) |
+| Broad | 0.2078 | +2.60 pp (−0.06 to +5.25) | −0.74 pp (−2.36 to +0.88) |
 
 Cross-sectional ordinary least squares uses equal certificate weights and HC3 standard errors. Annual changes difference 1,547 consecutive filing pairs across 125 certificates in 2010–24, control for common year effects and cluster CR1 errors by certificate. Intervals use Student t quantiles. Estimates use unrounded measures. In a matched 2024 subset of 80 certificates, Pearson correlations were 0.062 for inpatient commercial discharge share, 0.243 for core revenue and 0.104 for expanded revenue. See the [discharge analysis](COMMERCIAL.md). As a sensitivity check, removing one certificate at a time left the core slope between +3.11 and +4.18 points. Spearman correlations were 0.227 for core and 0.152 for expanded. Case mix, location, costs, reporting practices, common ownership, payer coding changes and selection into complete data may explain differences. The results are descriptive. Do not interpret the slope as the effect of gaining a commercial patient.
 
@@ -45,9 +49,9 @@ python -B -m census_explorer.payer_revenue "$WAREHOUSE" "$ICR" ../work/payers.js
 python -B -m tests.verify_payers "$ICR" "$WAREHOUSE" ../work/payers.json
 python -B -m census_explorer.rate_review --fetch --metrics ../work/mix.json --out ../work/NY-hospital-payers.json
 python -B -m unittest tests.test_payer_revenue
-node --test tests/js/hospital-intel-payers.test.js tests/js/hospital-intel-scenarios.test.js
+node --test tests/js/hospital-intel-payers.test.js tests/js/hospital-intel-scenarios.test.js tests/js/hospital-intel-projection.test.js tests/js/hospital-intel-brief.test.js
 node tests/verify_payer_ui.cjs "$SITE" "$OVERLAY"
 python -B -m tests.verify_platform --site "$SITE" --hcris "$HCRIS" --out ../work/payer-audit
 ```
 
-The published summary stores the release identifier, four rounded shares in basis points per certificate (core, expanded, Medicaid, Medicare), and negotiated prices indexed by site, code and plan. The browser checks its SHA-256 before applying it. Retrieve it only on Finances or Scenarios. Source evidence includes [state archive pins](../../config/ny_icr_payers.json), [price checks](../../config/ny_rate_checks.json) and the [initial complete price review](https://github.com/Kejjeh/census-explorer/actions/runs/49155317656). Keep row-level filings and source archives private. A release change requires a fresh audit.
+The published summary stores the release identifier, four rounded shares in basis points per certificate (core, expanded, Medicaid, Medicare), and negotiated prices indexed by site, code and plan. The browser checks its SHA-256 before applying it. Views that use payer mix retrieve the summary on demand. Source evidence includes [state archive pins](../../config/ny_icr_payers.json), [price checks](../../config/ny_rate_checks.json) and the [initial complete price review](https://github.com/Kejjeh/census-explorer/actions/runs/49155317656). Keep row-level filings and source archives private. A release change requires a fresh audit.

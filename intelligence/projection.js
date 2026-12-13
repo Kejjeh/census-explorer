@@ -42,17 +42,23 @@
       if(Number.isSafeInteger(value)&&value>=0&&value/M<=fields[k][3])ref[k]=value/M;
     }
     const mix=scope.AtlasPayers?.lookup(data,id);
-    return {cert,id,release:data.release,f,account,ref,
+    return {cert,id,release:data.release,f,account,ref,mode:scope.AtlasPayers?.mode(data)||'expanded',
       core:scope.AtlasPayers?.weights(mix,'core'),expanded:scope.AtlasPayers?.weights(mix,'expanded')};
   }
-  function defaults(base){
-    return {...initial,...base.core};
+  function payerDefaults(base){
+    return base[base.mode]||Object.fromEntries(Object.keys(payers).map(k=>[k+'Weight',initial[k+'Weight']]));
   }
-  function mixLabel(base,p){
-    for(const [weights,label] of [[base.core,'2024 core commercial'],[base.expanded,'2024 including mixed HMO']]){
-      if(weights&&Object.keys(weights).every(k=>weights[k]===p[k]))return label;
+  function defaults(base){
+    return {...initial,...payerDefaults(base)};
+  }
+  function mixLabel(base,p,manual=false){
+    if(manual)return 'Manual mix · independent of the global definition';
+    const w=base[base.mode];
+    if(w&&Object.keys(w).every(k=>w[k]===p[k])){
+      return 'NY ICR 2024 · '+scope.AtlasPayers.label(base.mode)+(base.mode==='expanded'?' including mixed HMO/PHSP Other':'');
     }
-    return Object.keys(payers).every(k=>p[k+'Weight']===initial[k+'Weight'])?'Illustrative mix':'Manual mix';
+    if(!w&&Object.keys(payers).every(k=>p[k+'Weight']===initial[k+'Weight']))return 'Illustrative mix · selected shares unavailable';
+    return 'Manual mix';
   }
   function validate(b,p){
     for(const [k,[label,def,min,max]] of Object.entries(fields)){
@@ -199,13 +205,13 @@
       ${rows.map((r,i)=>`<td>${esc(fmt(r[k]??bands[i]?.[k]))}</td>`).join('')}</tr>`).join('')}</tbody>
       </table></div>`;
   }
-  function csv(b,p,lever,rows,bands){
+  function csv(b,p,lever,rows,bands,manual=false){
     const cells=[
       ['Atlas projection','Scenario only','Nominal USD','Mix and cost weights in percent','Signed service and support changes in millions'],
       ['release',b.release],['site',b.id],['certificate',b.cert],['source','NY ICR 2024, Exhibits 26/26A and 46'],
       ['sourceURL','https://health.data.ny.gov/d/whw3-ek2d'],['version',1],
       ['baseStart',b.account?.start],['baseEnd',b.account?.end],['year convention','ICR cycles'],
-      ['scope',marginTitle(b)],['mix',mixLabel(b,p)],['net',b.f.net],['expense',b.f.expense],
+      ['scope',marginTitle(b)],['selected definition',scope.AtlasPayers?.label(b.mode)],['mix',mixLabel(b,p,manual)],['net',b.f.net],['expense',b.f.expense],
       ['result',b.f.result],['other',b.account?.other],['nonOperating',b.account?.nonOperating],
       ['cash convention','Millions input. Interest and depreciation embedded. Proxies only.'],
       ['lever',lever],['seed',seed],['draws',bands.length?draws:0],
@@ -245,10 +251,9 @@
         <small>Staffing and pay multiply. Supplies scale with served demand. Other costs follow their own rate.</small></details>
       <details><summary>Payer mix · %</summary>
         <p class="muted">Move percentage points from Medicaid to commercial each year. Use negative values for the reverse. Other payers retain base prices.</p>
-        <div class="prButtons">${b.core?'<button data-run="core">Core</button>':''}
-        ${b.expanded?'<button data-run="expanded">Include mixed HMO</button>':''}</div>
+        <div class="prButtons"><button data-run="selected">${b[b.mode]?'Use selected shares':'Use illustrative shares'}</button></div>
         ${inputs(p,'medicaidWeight medicareWeight commercialWeight shift')}
-        <small>Mix uses revenue after payer allowances where available. Mixed HMO can include public coverage. Shared adjustments are allocated proportionally.</small></details>
+        <small>Mix uses revenue after payer allowances where available. The broad proxy applies the rate change to all HMO/PHSP Other, which can include Child Health Plus. Shared adjustments are allocated proportionally.</small></details>
       <details><summary>Costs & capacity · %</summary>
         <p class="muted">Shares of expense after entered interest and depreciation are illustrative. Length of stay and beds change annually.</p>
         ${inputs(p,'laborWeight supplyWeight occupancy stay beds')}
@@ -272,9 +277,11 @@
     let b;
     try{b=baseline(data,id,account)}
     catch(e){root.innerHTML=`<section class="card"><h2>Five-year projection</h2><p>${esc(e.message)}</p></section>`;return}
-    const key=JSON.stringify([data.release,id,b.cert,!!account,b.core,b.expanded]);
+    const key=JSON.stringify([data.release,id,b.cert,!!account]);
     const saved=memory.get(key);
+    let manual=!!saved?.manual;
     let p=saved?.p||defaults(b),lever=saved?.lever||'medicaid',exportData=null,suggestion=null;
+    if(saved&&!manual)p={...p,...payerDefaults(b)};
     root.innerHTML=`<div class="projection">
       <section class="card">
         <div class="cardtop"><div><div class="eyebrow">What if · 2025–29</div><h2>Five-year projection</h2></div>
@@ -285,7 +292,7 @@
         <div class="prBase"><span>Net patient revenue <b>${money(b.f.net)}</b></span><span>Expense <b>${money(b.f.expense)}</b></span>
           <span>${marginTitle(b)} <b>${esc(pct(startingMargin(b)))}</b></span></div>
         <p class="muted">Years label reporting cycles. All five years are hypothetical, even for periods already past. Inputs stay in this tab for the selected site until reload.</p>
-        ${!b.core?'<p class="hint">No verified core mix is available. Starting shares are illustrative. Edit them under Payer mix.</p>':''}
+        ${!b[b.mode]?'<p class="hint">Selected shares unavailable. Defaults are illustrative. Edit them under Payer mix.</p>':''}
         ${account?'':'<p class="hint">Only patient service figures are available. The model adds incremental support to service revenue. Operating income, cash and debt metrics are unavailable.</p>'}
       </section>
       <div class="prGrid"><section class="card prControls">${controls(b,p)}</section>
@@ -328,7 +335,7 @@
         }
         const rows=project(b,next),last=rows.at(-1);
         p=next;lever=find('[data-lever]').value;
-        memory.set(key,{p,lever});
+        memory.set(key,{p,lever,manual});
         const g=goal(b,p,lever);
         let bands=[];
         try{bands=distribution(b,p)}
@@ -336,7 +343,7 @@
         result.innerHTML=`<div class="eyebrow">${marginTitle(b)} · Year five</div>
           <div class="prResult"><strong>${esc(pct(last.margin))}</strong>
           <span>${short(last.balance)} ${b.account?'operating result':'after support'}</span></div>
-          <p>Starting weights · ${mixLabel(b,p)} · Medicaid ${esc(pct(p.medicaidWeight))} · Medicare ${esc(pct(p.medicareWeight))} · Commercial ${esc(pct(p.commercialWeight))}</p>
+          <p>Starting weights · ${mixLabel(b,p,manual)} · Medicaid ${esc(pct(p.medicaidWeight))} · Medicare ${esc(pct(p.medicareWeight))} · Commercial ${esc(pct(p.commercialWeight))}</p>
           ${p.shift?`<p>Year five after shift · Medicaid ${esc(pct(last.medicaidWeight))} · Commercial ${esc(pct(last.commercialWeight))}</p>`:''}`;
         const clipping=rows.find(r=>r.demandIndex>r.volumeIndex+1e-8);
         const deficit=rows.find(r=>r.cash!==null&&r.cash<0);
@@ -351,7 +358,7 @@
           <small>Rate search runs from −25% to +25% in steps of 0.01 percentage point. Applying replaces the chosen annual rate. Support is a separate option for year five only.</small>`;
         table.innerHTML=ledger(b,rows,bands);
         apply.disabled=suggestion===undefined;
-        exportData=csv(b,p,lever,rows,bands);save.disabled=false;
+        exportData=csv(b,p,lever,rows,bands,manual);save.disabled=false;
       }catch(e){
         if(!(e instanceof RangeError))throw e;
         result.innerHTML=`<p class="hint">${esc(e.message)}</p>`;
@@ -359,7 +366,10 @@
         exportData=null;apply.disabled=save.disabled=true;
       }
     }
-    panel.oninput=update;
+    panel.oninput=e=>{
+      if(['commercialWeight','medicaidWeight','medicareWeight'].includes(e.target.dataset.param))manual=true;
+      update();
+    };
     panel.onclick=e=>{
       const action=e.target.closest('[data-run]')?.dataset.run;
       if(!action)return;
@@ -367,9 +377,10 @@
       const changes={
         flat:defaults(b),cost:{...defaults(b),volume:-1,wages:4,supplies:5,inflation:2},
         lift:{...defaults(b),medicaid:4,medicare:2,commercial:4,wages:2,supplies:2,inflation:2},
-        core:b.core,expanded:b.expanded,reference:b.ref,apply:{[lever]:suggestion}
+        selected:payerDefaults(b),reference:b.ref,apply:{[lever]:suggestion}
       }[action];
       if(!changes)return;
+      if(['flat','cost','lift','selected'].includes(action))manual=false;
       for(const el of inputsList)if(Object.hasOwn(changes,el.dataset.param))el.value=changes[el.dataset.param]??'';
       update();
     };

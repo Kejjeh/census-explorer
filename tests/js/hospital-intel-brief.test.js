@@ -95,3 +95,21 @@ test('export package relationships resolve, Excel values stay typed and scenario
   assert.match(p.get('ppt/slides/slide3.xml'),/62.0%/);
   assert.match(p.get('ppt/slides/slide4.xml'),/Trial &lt;5&gt;/);
 });
+
+test('brief, workbook and deck show selected filing estimate independently of scenario weights',async()=>{
+  require('../../intelligence/payers');
+  const {data,m}=example();
+  for(const [mode,narrow,pattern] of [[undefined,500,/Broad commercial proxy .* 2024 revenue share 19\.25%/],
+    ['core',500,/Narrow commercial .* 2024 revenue share 5\.00%/],
+    ['core',null,/Narrow commercial .* 2024 revenue share unavailable/]]){
+    const d=brief.snapshot({...data,commercialMode:mode,payerMix:{'002A':[narrow,1925,3000,4000]}},'012',m);
+    assert.match(brief.markup(d),pattern);
+    const sheets=await readZip(brief.workbook(d));
+    assert.match(sheets.get('xl/worksheets/sheet1.xml'),pattern);
+    const filings=sheets.get('xl/worksheets/sheet3.xml');
+    if(narrow===null)assert.doesNotMatch(filings,/r="L16" s="4"/);
+    else assert.ok(filings.includes('r="L16" s="4"><v>'+d.commercialShare+'</v>'));
+    assert.doesNotMatch(filings,/r="L15" s="4"/);
+    assert.match((await readZip(brief.deck(d))).get('ppt/slides/slide2.xml'),pattern);
+  }
+});

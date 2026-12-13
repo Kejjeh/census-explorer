@@ -28,3 +28,7 @@
   .bmRank span{height:9px}
   .bm tbody th{min-width:108px}
 }
+.bm [data-case-cost]{display:block;margin-top:4px;max-width:100%;font-size:14px;font-weight:450}
+.bm [data-op-values] th[scope=row]{white-space:normal;min-width:155px}
+.bm [data-contract] th[scope=row]{white-space:normal;min-width:140px}
+.bm [data-op-plan]{width:min(100%,400px)}

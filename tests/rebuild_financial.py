@@ -26,6 +26,10 @@ def audit(site, base, icr, peers, review, output):
     verified = json.loads((base / 'verified.json').read_bytes())
     if verified['release'] != 'hospitals-20261212T234725+0000':
         raise ValueError('Review the updated Atlas release before rebuilding')
+    current = {p.name for p in (ROOT / 'intelligence').iterdir()
+               if p.suffix in {'.html', '.css', '.js', '.json'}}
+    if current != verified['ui'].keys():
+        raise ValueError('Re-run base verification for the complete Intelligence directory')
     for name, digest in verified['ui'].items():
         path = ROOT / 'intelligence' / name
         if path.parent != ROOT / 'intelligence' or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
@@ -33,8 +37,10 @@ def audit(site, base, icr, peers, review, output):
     out.mkdir(parents=True)
     lake = base / 'warehouse/atlas.duckdb'
     overlay = base / 'overlay'
-    env = dict(os.environ, ATLAS_BASE_RELEASE=str(site), ATLAS_OVERLAY=str(overlay),
-               ATLAS_ACCOUNTS_REPORTS=str(icr / '2024-reports.zip'))
+    env = {k: v for k, v in os.environ.items() if not k.startswith('ATLAS_')}
+    env.update(ATLAS_BASE_RELEASE=str(site), ATLAS_OVERLAY=str(overlay),
+               ATLAS_ACCOUNTS_REPORTS=str(icr / '2024-reports.zip'), ATLAS_ANNUAL_ICR=str(icr),
+               ATLAS_UNROUNDED_PANEL=str(out / 'unrounded.json'))
     ran, artifacts = [], {}
     py = [sys.executable, '-B', '-m']
 
@@ -55,14 +61,20 @@ def audit(site, base, icr, peers, review, output):
 
     payers = out / 'unrounded.json'
     build('accounts', 'accounts', icr)
+    build('history', 'annual_accounts', icr)
     build('funding', 'funding', icr)
+    step('support', *py, 'tests.check_support', icr)
     build('benchmarks', 'price_benchmark', peers, icr)
     step('payment_check', *py, 'tests.verify_prices', out/'benchmarks.json', peers, icr, review)
+    build('contracts', 'contracts', peers, icr)
+    step('contract_check', *py, 'tests.verify_contracts', peers, icr)
     step('payer_inputs', *py, 'census_explorer.payer_revenue', lake, icr, payers)
     build('evidence', 'evidence', payers)
+    build('quality', 'payer_quality', icr, out / 'history.json')
     step('operating', *py, 'tests.verify_operating', payers)
     step('unit', *py, 'unittest', 'tests.test_access_context', 'tests.test_accounts',
-         'tests.test_funding', 'tests.test_price_benchmark', 'tests.test_evidence')
+         'tests.test_funding', 'tests.test_price_benchmark', 'tests.test_evidence',
+         'tests.test_annual_accounts', 'tests.test_contracts', 'tests.test_payer_quality')
     step('views', node, 'tests/verify_financial.cjs', site, overlay)
     step('prices', node, '--test', 'tests/verify_benchmarks.cjs')
     step('ledgers', node, 'tests/verify_funding.cjs')

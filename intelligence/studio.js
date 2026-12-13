@@ -4,7 +4,8 @@ globalThis.AtlasStudio=(()=>{
  const text=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const num=Number.isFinite, dollars=n=>!num(n)?'—':(n<0?'−':'')+'$'+(Math.abs(n)>=1e9?(Math.abs(n)/1e9).toFixed(2)+'B':Math.abs(n)>=1e6?(Math.abs(n)/1e6).toFixed(1)+'M':Math.abs(n).toLocaleString('en-US'));
  const pct=n=>num(n)?(100*n).toFixed(2)+'%':'—';
- const names={margin:'Patient service margin',op:'Operating margin',result:'Patient service balance',net:'Net patient revenue',expense:'Expenses',income:'Net income',commercial:'Core commercial share'};
+ const basisLabel=d=>d?.commercialMode==='core'?'Narrow commercial share':'Broad commercial proxy';
+ const names={margin:'Patient service margin',op:'Operating margin',result:'Patient service balance',net:'Net patient revenue',expense:'Expenses',income:'Net income',commercial:'Broad commercial proxy'};
  const format=(k,n)=>['margin','op','commercial'].includes(k)?pct(n):dollars(n);
  const controls={year:2024,county:'',group:'',sort:'margin',desc:false,x:'net',metric:'margin',query:'',limit:'all'};
  const initial={...controls};
@@ -35,10 +36,12 @@ globalThis.AtlasStudio=(()=>{
      if(!r){rejected.unavailable++;continue}
      if(!(r.net>0&&num(r.expense)&&num(r.result)&&Math.abs(r.net-r.expense-r.result)<=1)){rejected.invalid++;continue}
      if(c.query&&!normalize([r.name,cert,...links.flatMap(k=>[k,d.sites[k].name,d.sites[k].system,d.sites[k].ccn])].join(' ')).includes(normalize(c.query)))continue;
-     const facts=c.year===2024?d.accounts?.byCert[cert]:null;
+     const facts=c.year===2024?d.accounts?.byCert[cert]:d.history?AtlasSupport.history(d.history,cert).find(v=>v.year===c.year):null;
      if(facts&&['net','expense','result'].some(k=>facts[k]!==r[k]))throw Error('Inconsistent filing for '+cert);
-     const share=c.year===2024?d.payerMix?.[cert]?.[0]:null;
-     const row={...r,cert,links,county:counties.join(' / '),margin:r.result/r.net,op:num(facts?.operating)&&r.net+facts.other>0?facts.operating/(r.net+facts.other):null,operating:facts?.operating??null,other:facts?.other??null,income:facts?.income??null,commercial:num(share)?share/10000:null};
+     const cat=d.commercialMode==='core'?0:1;
+     const shares=c.year===2024?d.payerMix?.[cert]:d.quality?.history?.[cert]?.find(v=>v[0]===c.year)?.slice(1,3);
+     const share=shares?.[cat];
+     const row={...r,cert,links,basis:basisLabel(d),narrow:num(shares?.[0])?shares[0]/10000:null,broad:num(shares?.[1])?shares[1]/10000:null,county:counties.join(' / '),margin:r.result/r.net,op:num(facts?.operating)&&r.net+facts.other>0?facts.operating/(r.net+facts.other):null,operating:facts?.operating??null,other:facts?.other??null,income:facts?.income??null,commercial:num(share)?share/10000:null};
      if(c.limit==='loss'&&row.result>=0||c.limit==='surplus'&&row.result<=0||c.limit==='reversal'&&!(row.result<0&&row.income>0))continue;
      rows.push(row);
    }
@@ -65,7 +68,6 @@ globalThis.AtlasStudio=(()=>{
    const matched=metrics.find(([,pattern])=>pattern.test(q));
    if(!matched)throw Error('Choose a supported measure using one of the examples.');
    const [sort,pattern]=matched;
-   if(y!==2024&&['commercial','income','op'].includes(sort))throw Error('Commercial share, operating margin and net income require 2024.');
    const rest=q.replace(pattern,' ').replace(/\b(20\d\d|show|me|for|where|which|what|are|had|have|has|is|in|new york state|statewide|the|lowest|highest|most|least|largest|smallest|negative|positive|with|compare|rank|by|county|hospitals?|filings?|certificates?|of|patient|service)\b/g,' ').trim();
    if(rest||/\b(negative|positive)\b/.test(q)&&!['result','margin'].includes(sort)||/\b(lowest|least|smallest)\b/.test(q)&&/\b(highest|most|largest)\b/.test(q)||/\bnegative\b/.test(q)&&/\bpositive\b/.test(q))throw Error('That request is outside the supported rankings. Try one measure, one county and one year.');
    const magnitude=/\b(loss|losses|deficits?)\b/.test(q);
@@ -77,8 +79,8 @@ globalThis.AtlasStudio=(()=>{
  }
  function csv(rows,year){
    const cell=v=>typeof v==='number'?v:'"'+(/^[\s]*[=+@-]/.test(v)?"'":'')+String(v??'').replaceAll('"','""')+'"';
-   const fields=['cert','name','county','net','expense','result','margin','other','operating','op','income','commercial','file'];
-   return [['ICR year','Certificate','Filing','Current linked counties','Net patient revenue USD','Expenses USD','Patient service balance USD','Service margin fraction','Other operating revenue USD','Operating income USD','Operating margin fraction','Net income USD','Core commercial fraction','Source file'],...rows.map(r=>[year,...fields.map(k=>r[k])])].map(row=>row.map(cell).join(',')).join('\r\n');
+   const fields=['cert','name','county','net','expense','result','margin','other','operating','op','income','commercial','basis','narrow','broad','file'];
+   return [['ICR year','Certificate','Filing','Current linked counties','Net patient revenue USD','Expenses USD','Patient service balance USD','Service margin fraction','Other operating revenue USD','Operating income USD','Operating margin fraction','Net income USD','Selected commercial fraction','Selected commercial basis','Narrow proxy fraction','Broad proxy fraction','Source file'],...rows.map(r=>[year,...fields.map(k=>r[k])])].map(row=>row.map(cell).join(',')).join('\r\n');
  }
  function save(){
    try{localStorage.setItem(key,JSON.stringify({watch,groups}));canSave=true}
@@ -106,7 +108,7 @@ globalThis.AtlasStudio=(()=>{
    }catch{canSave=false}
    $('bookmark').onclick=()=>{toggle(active);if(canSave)$('notice').textContent=watch.length+' watched sites. Open Executive to compare them.'};
    const j=$('jump'),box=$('matches');
-   const routes=Object.entries(tabs).map(([k,v])=>[v,k,null,({accounts:'waterfall cost workforce labor expenses net income',funding:'grants pools medicaid',finance:'commercial rates medicare revenue',projection:'goal seek model',markets:'county closure zip demand',benchmarks:'rates medicare DRG price',studio:'compare rank question'})[k]]);
+   const routes=Object.entries(tabs).map(([k,v])=>[v,k,null,({accounts:'waterfall cost workforce labor expenses net income',funding:'grants pools medicaid',finance:'commercial rates medicare revenue',projection:'goal seek model',markets:'county closure zip demand',benchmarks:'rates medicare DRG price',support:'structural shortfall dependence support assistance viability',mix:'payer insurance quality penetration',disclosures:'audits statements receipts',studio:'compare rank question'})[k]]);
    const entries=routes.concat(Object.entries(d.sites).map(([id,s])=>[s.name+' · '+id,'overview',id,[s.city,s.county,s.system,s.certificate,s.ccn,d.icr[2024][s.certificate]?.name].join(' ')]));
    let hits=[];
    j.oninput=()=>{
@@ -140,7 +142,7 @@ globalThis.AtlasStudio=(()=>{
    const w=640,h=320,l=72,t=28,b=h-46,r=w-38;
    const high=Math.max(.02,...subset.map(x=>x[m])),low=Math.min(0,...subset.map(x=>x[m]));
    const end=Math.max(.01,...subset.map(x=>x[key])),x=v=>l+(r-l)*v/end,y=v=>b-(b-t)*(v-low)/(high-low);
-   const label=key==='commercial'?'Core commercial share':'Net patient revenue';
+   const label=key==='commercial'?names.commercial:'Net patient revenue';
    return `<svg class="cloud" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="${label} and ${names[m].toLowerCase()}, ${c.year}, ${subset.length} certificates">
     <title>${label} and ${names[m].toLowerCase()} · ${c.year} · NY ICR · ${subset.length} certificates</title>
     <rect x="${l}" y="${t}" width="${r-l}" height="${b-t}" fill="#f1f8f7"/>
@@ -153,7 +155,7 @@ globalThis.AtlasStudio=(()=>{
     <text text-anchor="middle" x="${(r+l)/2}" y="${h-4}">${label} · ${c.year}</text></g>
     ${subset.map(row=>{
       const note=text(row.name+' · '+format(key,row[key])+' · '+pct(row[m])+' '+names[m].toLowerCase());
-      return `<a href="#${c.year===2024?'accounts':'finance'}?site=${row.links[0]}" data-note="${note}" aria-label="${note}"><circle r="5.7" stroke="white" stroke-width="1" fill="${row[m]<0?'#ab431f':'#006f68'}" fill-opacity=".8" cx="${x(row[key])}" cy="${y(row[m])}"><title>${note}</title></circle></a>`;
+      return `<a href="#${c.year===2024?'accounts':'finance'}?site=${row.links[0]}${row.basis?.startsWith('Narrow')?'&amp;basis=narrow':''}" data-note="${note}" aria-label="${note}"><circle r="5.7" stroke="white" stroke-width="1" fill="${row[m]<0?'#ab431f':'#006f68'}" fill-opacity=".8" cx="${x(row[key])}" cy="${y(row[m])}"><title>${note}</title></circle></a>`;
     }).join('')}</svg><p class="muted" id="dotnote">${subset.length} of ${rows.length} filings plotted. Select a point to open ${c.year===2024?'its 2024 accounts':'the full financial history'}.</p>`;
  }
  function trends(d,c,ids){
@@ -176,10 +178,10 @@ globalThis.AtlasStudio=(()=>{
    const op=rows.filter(r=>num(r.op));
    if(op.length)lines.push(`After other operating revenue, ${op.filter(r=>r.operating<0).length} of ${op.length} reported operating losses.`);
    if(s.known)lines.push(`Among ${s.known} of ${s.loss} loss-making service accounts with known total results, ${s.reversal} had positive net income.`);
-   if(first)lines.push(`${names[c.sort]} was available for ${valid.length} of ${s.n} filings. The unweighted average was ${format(c.sort,avg)}. ${textForName(first)} ranked first in ${c.desc?'descending':'ascending'} order at ${format(c.sort,first[c.sort])}.`);
+   if(first)lines.push(`${c.sort==='commercial'?basisLabel(d):names[c.sort]} was available for ${valid.length} of ${s.n} filings. The unweighted average was ${format(c.sort,avg)}. ${textForName(first)} ranked first in ${c.desc?'descending':'ascending'} order at ${format(c.sort,first[c.sort])}.`);
    else if(s.n)lines.push('No filing reports the selected measure.');
    else lines.push('No eligible filings. Clear filters or choose a different year.');
-   const limits='One filing per certificate linked to the current directory. County filters exclude certificates spanning counties. Service balance is net patient revenue less reported expenses. Operating margin divides operating income by net patient revenue plus other operating revenue. Core commercial share uses reconciled ICR estimates and excludes mixed products. Associations do not establish cause.';
+   const limits='One filing per certificate linked to the current directory. County filters exclude certificates spanning counties. Service balance is net patient revenue less reported expenses. Operating margin divides operating income by net patient revenue plus other operating revenue. '+basisLabel(d)+(d.commercialMode==='core'?' excludes mixed HMO.':' includes mixed HMO and may include public programs.')+' Essential Plan reporting changed in 2021–22. Associations do not establish cause.';
    return {lines,source,limits};
  }
  function textForName(row){return row.name+' ('+row.cert+')'}
@@ -190,12 +192,13 @@ globalThis.AtlasStudio=(()=>{
  }
  function mount(root,d,view){
    const isLab=view==='studio',c=controls;
+   names.commercial=basisLabel(d);
    const counties=once(Object.values(d.sites).map(s=>s.county).filter(Boolean)).sort();
    const section=document.createElement('div');
    section.className='studio';root.replaceChildren(section);
    let msg='',draft='';
    function paint(focus){
-     const modern=c.year===2024;
+     const modern=c.year===2024||!!(d.history&&d.quality);
      if(!modern){
        if(['income','commercial','op'].includes(c.sort))c.sort='margin';
        if(c.limit==='reversal')c.limit='all';
@@ -234,13 +237,13 @@ globalThis.AtlasStudio=(()=>{
      const story=`<section class="card narrative"><div class="eyebrow">Filing review · ${c.year}</div><h2>${text(scope)}</h2><p>${text(info.lines.slice(1).join(' '))}</p>
        <button class="link" data-tab="${isLab?'evidence':'studio'}">${isLab?'Examine model evidence':'Ask a research question'} →</button></section>`;
      const graphics=`<div class="widegrid"><section class="card"><div class="eyebrow">Each point is one certificate</div><div class="cardtop"><h2>Margin by ${c.x==='net'?'revenue':'payer mix'}</h2>
-       ${modern?fac('x','Horizontal axis',[['net','Net patient revenue'],['commercial','Core commercial share']])+fac('metric','Vertical axis',[['margin','Service margin'],['op','Operating margin']]):''}</div>
-       ${plot(rows,c)}<small>Orange indicates a negative ${c.metric==='op'?'operating':'service'} margin. Commercial share is a filing estimate. The points describe an association and cannot establish an effect.</small></section>
+       ${modern?fac('x','Horizontal axis',[['net','Net patient revenue'],['commercial',names.commercial]])+fac('metric','Vertical axis',[['margin','Service margin'],['op','Operating margin']]):''}</div>
+       ${plot(rows,c)}<small>Orange indicates a negative ${c.metric==='op'?'operating':'service'} margin. Commercial share is a filing estimate. Essential Plan reporting changed in 2021–22. The points describe an association and cannot establish an effect.</small></section>
        <div><section class="card"><div class="eyebrow">Annual view · 2010–24</div><h2>Combined service margin</h2>${trends(d,c,who)}</section>${isLab?'':story}</div></div>`;
      const record=r=>{
        const chosen=r.links.find(k=>watch.includes(k))||r.links[0];
        return `<tr><td><button data-star="${chosen}" aria-pressed="${watch.includes(chosen)}" aria-label="Watch ${text(d.sites[chosen].name)}">${watch.includes(chosen)?'★':'☆'}</button></td>
-       <th scope="row"><a href="#${modern?'accounts':'finance'}?site=${chosen}">${text(r.name)}</a><small>${text(r.cert)} · ${text(r.county)} · ${r.links.length} linked site${r.links.length===1?'':'s'}</small></th>
+       <th scope="row"><a href="#${c.year===2024?'accounts':'finance'}?site=${chosen}${d.commercialMode==='core'?'&amp;basis=narrow':''}">${text(r.name)}</a><small>${text(r.cert)} · ${text(r.county)} · ${r.links.length} linked site${r.links.length===1?'':'s'}</small></th>
        ${fields.map(([k])=>`<td class="${r[k]<0?'neg':''}" title="${num(r[k])?r[k]:'Unavailable'}">${format(k,r[k])}</td>`).join('')}</tr>`;
      };
      section.innerHTML=(isLab?aid():'')+filter+head+(isLab?story:'')+graphics+`
@@ -248,7 +251,7 @@ globalThis.AtlasStudio=(()=>{
        <div class="inline"><button id="csv">CSV</button><button id="memo">Brief</button><button id="print">Print</button>${rows.some(r=>num(r[c.x])&&num(r[c.metric]))?'<button id="svg">Chart SVG</button>':''}</div></div>
        <div class="slicers"><form class="inline" id="find"><input type="search" placeholder="Hospital, system or ID" aria-label="Filter financial table and chart" maxlength="80" value="${text(c.query)}"><button>Filter</button></form>
        ${fac('sort','Order by',fields)}<button id="direction">${c.desc?'Highest first ↓':'Lowest first ↑'}</button></div>
-       <p class="muted">One row per certificate. The star tracks the first linked site or the first watched site. Links open ${modern?'2024 accounts':'the full history in Finances'}. Dashes indicate unavailable values.</p>
+       <p class="muted">One row per certificate. The star tracks the first linked site or the first watched site. Links open ${c.year===2024?'2024 accounts':'the full history in Finances'}. Dashes indicate unavailable values.</p>
        ${s.n?`<div class="scroll filings" role="region" tabindex="0" aria-label="Financial filings"><table><thead><tr><th>Watch</th><th>Filing</th>${fields.map(([k,v])=>`<th ${k===c.sort?'aria-sort="'+(c.desc?'descending':'ascending')+'"':''}><button data-sort="${k}">${v}${k===c.sort?c.desc?' ↓':' ↑':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(record).join('')}</tbody></table></div>`:'<p>No eligible filings. Try removing a filter.</p>'}</section>
        <section class="card"><div class="eyebrow">Source &amp; coverage</div><h2>How to read these results</h2><p>${text(info.limits)}</p>
        <p class="muted">Current links may differ from historic scope. Before text and outcome filters, ${a.ambiguous} cross-county certificates were excluded, ${a.unavailable} lacked a verified filing and ${a.invalid} failed balance or denominator checks. Statewide, ${a.unlinked} verified records lack current links. ${modern&&!d.payerMix?'Payer summary unavailable.':''}</p>

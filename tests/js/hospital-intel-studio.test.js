@@ -6,7 +6,7 @@ const ask=q=>s.question(q,['Bronx','Queens','New York'],2024);
 const site=(certificate,county)=>({name:'A',certificate,county});
 const row=(net,expense)=>({net,expense,result:net-expense,name:'=X,"Y"'});
 const d={sites:{1:site('a','Bronx'),2:site('a','Bronx'),3:site('b','Queens'),4:site('b','Bronx'),5:site('c','Bronx')},
-  icr:{2024:{a:row(100,120),b:row(900,450),c:row(0,0),d:row(100,0)}},payerMix:{a:[0],b:[null]}};
+  icr:{2024:{a:row(100,120),b:row(900,450),c:row(0,0),d:row(100,0)}},payerMix:{a:[0,0],b:[null,null]}};
 test('reviewed public packs have matching pins, LF byte convention and source membership',()=>{
   for(const [key,hash] of Object.entries(AtlasRelease.pins)){
     const b=fs.readFileSync(path.join(__dirname,'../../intelligence',key+'.json'),'utf8').replaceAll('\r\n','\n');
@@ -44,11 +44,12 @@ test('one current certificate once, exclude geographic ambiguity, keep denominat
 });
 test('question compiler validates geographies, aggregate wording, signs and measure windows',()=>{
   assert.equal(ask('Which hospitals had the lowest margins in Bronx in 2024?').county,'Bronx');
+  assert.equal(ask('2021 commercial share').year,2021);
   assert.equal(ask('Lowest losses 2024').desc,true);
   assert.equal(ask('Largest losses 2024').desc,false);
   assert.equal(ask('highest negative margins').desc,true);
   assert.equal(ask('most negative margins').desc,false);
   assert.equal(ask('highest net income New York State').county,'');
   assert.equal(ask('commercial revenue share 2024').sort,'commercial');
-  for(const bad of ['commercial revenue','highest margins Bronx and Queens','why are margins falling','who will close','2021 commercial share','net income 2025','lowest and highest revenue','2020 2021 expenses'])assert.throws(()=>ask(bad));
+  for(const bad of ['commercial revenue','highest margins Bronx and Queens','why are margins falling','who will close','net income 2025','lowest and highest revenue','2020 2021 expenses'])assert.throws(()=>ask(bad));
 });

@@ -2,6 +2,8 @@
 
 Choose a hospital, then open the briefing tab. The page builds a hospital-specific summary from the already verified release. Downloads run entirely in the browser. No workbook, slide deck or patient data is sent to a document service.
 
+The page, workbook Guide and second slide name the [2024 commercial definition](PAYERS.md) and show estimated revenue share for the whole certificate. The Filings worksheet includes the selected 2024 estimate as a numeric fraction. Earlier rows are deliberately blank in this column. A missing selected breakdown stays unavailable even when a different definition can be computed. The optional scenario can use manual or illustrative shares. Its output and assumptions identify the actual basis separately. A direct visit to the briefing after changing the global selection refreshes any calibrated one-period scenario while preserving overrides.
+
 ## Outputs
 
 - **Print / PDF** opens the browser’s print dialog. The compact print stylesheet hides application controls and preserves the filing scope, caveats and source links.
