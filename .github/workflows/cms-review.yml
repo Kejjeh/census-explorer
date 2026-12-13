@@ -18,26 +18,36 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Inspect each public source separately, retaining only checksums and counts in the log
+      - name: Independent source reconciliation and period exceptions
         run: |
           python -B - <<'PY'
           from census_explorer import cms_acquire as acq, cms_history as cms
-          from pathlib import Path
-          import json, tempfile, time
-          failed = []
-          for year in reversed(acq.YEARS):
-              for attempt in range(3):
-                  try:
-                      with tempfile.TemporaryDirectory() as root:
-                          item = acq.acquire(Path(root)/'source', [year], fetch=True)
-                          print('CMS_CHECK', year, json.dumps(item['pins'][year]), json.dumps(item['coverage'][year]), flush=True)
-                      break
-                  except Exception as exc:
-                      print('CMS_FAILURE', year, type(exc).__name__, str(exc)[:200], flush=True)
-                      if attempt == 2:
-                          failed.append(year)
-                      else:
-                          time.sleep(2**attempt)
-          if failed:
-              raise SystemExit('Unverified editions ' + ', '.join(failed))
+          import csv, io, json, datetime as dt, re, urllib.request
+          from decimal import Decimal
+          meta=json.loads(cms.SOURCES.read_bytes())['sources']
+          seen=set()
+          for year, desc in meta.items():
+              url=desc['url']
+              raw=acq.retrieve(acq.build_opener(acq.NoRedirect()),url,year)
+              with urllib.request.urlopen(urllib.request.Request(url,method='HEAD',headers={'Origin':'https://kejjeh.github.io'}), timeout=25) as resp:
+                  print('CORS',year,resp.headers.get('Access-Control-Allow-Origin'))
+              rows=csv.reader(io.StringIO(raw.decode('utf-8-sig')))
+              header=next(rows)
+              n=0
+              ids=set()
+              ccns=set()
+              for row in rows:
+                  n+=1
+                  def col(key): return row[header.index(key)].strip()
+                  if col('State Code')!='NY': continue
+                  rid=col('rpt_rec_num')
+                  ccn=col('Provider CCN')
+                  start,end=[dt.datetime.strptime(col('Fiscal Year '+k+' Date'),'%m/%d/%Y').date() for k in ['Begin','End']]
+                  if not re.fullmatch('[0-9A-Z]{6}',ccn) or not start.year<=int(year)<=end.year or end<start or rid in seen:
+                      print('EXCEPTION',year,rid,ccn,start,end,rid in seen)
+                  assert rid not in ids
+                  ids.add(rid)
+                  ccns.add(ccn)
+              print('RECONCILE',year,cms.sha(raw),len(raw),n,len(ids),len(ccns),flush=True)
+              seen.update(ids)
           PY
