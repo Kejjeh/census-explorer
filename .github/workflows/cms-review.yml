@@ -18,39 +18,37 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Independent source reconciliation and period exceptions
+      - name: Build and reconcile the pinned public CMS panel without publishing files
         run: |
+          python -m pip install --only-binary=:all: duckdb==1.5.2 pyarrow==23.0.1
+          python -B -m unittest tests.test_cms_history tests.test_cms_acquire tests.test_warehouse
+          python -B -m census_explorer.cms_backfill --fetch --out "$RUNNER_TEMP/review"
           python -B - <<'PY'
-          from census_explorer import cms_acquire as acq, cms_history as cms
-          import csv, io, json, datetime as dt, re, urllib.request
-          from decimal import Decimal
-          meta=json.loads(cms.SOURCES.read_bytes())['sources']
-          seen=set()
-          for year, desc in meta.items():
-              url=desc['url']
-              class Source:
-                  def open(self, request, timeout):
-                      resp=acq.build_opener(acq.NoRedirect()).open(request,timeout=timeout)
-                      print('CORS',year,resp.headers.get('Access-Control-Allow-Origin'))
-                      return resp
-              raw=acq.retrieve(Source(),url,year)
-              rows=csv.reader(io.StringIO(raw.decode('utf-8-sig')))
-              header=next(rows)
-              n=0
-              ids=set()
-              ccns=set()
-              for row in rows:
-                  n+=1
-                  def col(key): return row[header.index(key)].strip()
-                  if col('State Code')!='NY': continue
-                  rid=col('rpt_rec_num')
-                  ccn=col('Provider CCN')
-                  start,end=[dt.datetime.strptime(col('Fiscal Year '+k+' Date'),'%m/%d/%Y').date() for k in ['Begin','End']]
-                  if not re.fullmatch('[0-9A-Z]{6}',ccn) or not start.year<=int(year)<=end.year or end<start or rid in seen:
-                      print('EXCEPTION',year,rid,ccn,start,end,rid in seen)
-                  assert rid not in ids
-                  ids.add(rid)
-                  ccns.add(ccn)
-              print('RECONCILE',year,cms.sha(raw),len(raw),n,len(ids),len(ccns),flush=True)
-              seen.update(ids)
+          import duckdb, os
+          from pathlib import Path
+          from census_explorer.warehouse import import_history
+          p = Path(os.environ['RUNNER_TEMP']) / 'review'
+          db = duckdb.connect()
+          db.execute("""CREATE TABLE cms_fy24 AS SELECT rpt_rec_num report_id, "Provider CCN" ccn,
+              strptime("Fiscal Year Begin Date",'%m/%d/%Y')::DATE fiscal_start,
+              strptime("Fiscal Year End Date",'%m/%d/%Y')::DATE fiscal_end,
+              try_cast("Net Patient Revenue" AS DECIMAL(24,4)) npr,try_cast("Net Income" AS DECIMAL(24,4)) income
+              FROM read_csv(?,all_varchar=true) WHERE "State Code"='NY'""",[str(p/'originals/CostReport_2024_Final.csv')])
+          checked = import_history(db, p/'panel')
+          assert checked['rows']==2853 and not checked['omitted_editions']
+          print('CMS_FINAL',db.execute('''SELECT count(*),count(distinct ccn),count(distinct vintage_year),
+              count(distinct report_id),sum(irregular_period),sum(year(fiscal_end)<vintage_year)
+              FROM cms_history''').fetchone())
+          for year in range(2011,2025):
+              source=p/f'originals/CostReport_{year}_Final.csv'
+              problems=db.execute("""SELECT count(*) FROM (SELECT * FROM read_csv(?,all_varchar=true)
+                  WHERE "State Code"='NY') r FULL JOIN (SELECT * FROM cms_history WHERE vintage_year=?) h
+                  ON r.rpt_rec_num=h.report_id WHERE h.ccn IS DISTINCT FROM r."Provider CCN"
+                  OR h.npr IS DISTINCT FROM try_cast(r."Net Patient Revenue" as DECIMAL(24,4))
+                  OR h.income IS DISTINCT FROM try_cast(r."Net Income" as DECIMAL(24,4))
+                  OR h.cash IS DISTINCT FROM try_cast(r."Cash on Hand and in Banks" as DECIMAL(24,4))
+                  OR h.fiscal_end IS DISTINCT FROM strptime(r."Fiscal Year End Date",'%m/%d/%Y')::DATE
+                  OR h.fiscal_start IS DISTINCT FROM strptime(r."Fiscal Year Begin Date",'%m/%d/%Y')::DATE""",[str(source),year]).fetchone()[0]
+              assert not problems,(year,problems)
+          print('All 14 independent CSV comparisons passed')
           PY
