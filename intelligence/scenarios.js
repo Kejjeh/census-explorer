@@ -22,9 +22,9 @@
     wages:['Labor unit cost',-20,25,.5,0,'%'],
     funding:['Funding change',-250,250,.5,0,'M'],
     spread:['Shock half-width',0,10,.5,3,' pp'],
-    medicaidWeight:['Medicaid revenue share',0,100,1,30,'%'],
-    medicareWeight:['Medicare revenue share',0,100,1,35,'%'],
-    commercialWeight:['Commercial revenue share',0,100,1,25,'%'],
+    medicaidWeight:['Medicaid revenue share',0,100,.01,30,'%'],
+    medicareWeight:['Medicare revenue share',0,100,.01,35,'%'],
+    commercialWeight:['Commercial revenue share',0,100,.01,25,'%'],
     variable:['Variable expense share',0,100,1,30,'%'],
     labor:['Labor expense share',0,100,1,55,'%']
   };
@@ -42,7 +42,7 @@
     for(const [key,v] of Object.entries(inputs)){
       if(!Object.hasOwn(spec,key)||!numeric(v)||v<spec[key][1]||v>spec[key][2])throw RangeError('Invalid scenario input.');
     }
-    if(spec===fSpec&&inputs.medicaidWeight+inputs.medicareWeight+inputs.commercialWeight>100)
+    if(spec===fSpec&&inputs.medicaidWeight+inputs.medicareWeight+inputs.commercialWeight>100+1e-9)
       throw RangeError('Medicaid, Medicare and commercial revenue shares must total 100% or less. Adjust the assumed shares.');
     return inputs;
   }
@@ -79,7 +79,7 @@
     results.sort((v,w)=>v-w);
     const sensitivity=drivers.map(key=>[fSpec[key][0],ledger(f,{...a,[key]:a[key]+1}).balance-base.balance]);
     const commercialImpact=base.balance-ledger(f,{...a,commercial:0}).balance;
-    const otherShare=100-a.medicaidWeight-a.medicareWeight-a.commercialWeight;
+    const otherShare=Math.round((100-a.medicaidWeight-a.medicareWeight-a.commercialWeight)*100)/100;
     return {...base,commercialImpact,otherShare,source:f.result,inputs:a,sensitivity,quantiles:[results[99],results[999],results[1899]],
       negativeFraction:results.filter(v=>v<0).length/results.length};
   }
@@ -285,7 +285,7 @@
   function assumptions(id){
     const s=history.get(String(id));
     if(!s)return '';
-    return [[s.finance?.inputs,fSpec],[s.closure?.inputs,cSpec]].filter(([v])=>v).map(([v,spec])=>
+    return (s.finance&&s.basis?s.basis+'. ':'')+[[s.finance?.inputs,fSpec],[s.closure?.inputs,cSpec]].filter(([v])=>v).map(([v,spec])=>
       Object.keys(spec).map(k=>spec[k][0]+' '+display(spec,k,v[k])).join(' · ')).join('. ');
   }
 
@@ -295,9 +295,17 @@
     if(!site)throw Error('Unknown facility.');
     const f=site.certificate?data.icr?.[YEAR]?.[site.certificate]:null;
     const count=Object.values(data.sites).filter(r=>r.certificate===site.certificate).length;
+    const mix2024=scope.AtlasPayers?.lookup(data,id);
+    const calibrated=mode=>scope.AtlasPayers?.weights(mix2024,mode);
+    function applyMix(mode){
+      const w=calibrated(mode);
+      Object.assign(s.financeInputs,w||{});
+      s.basis=w?'NY ICR 2024 proxy · '+(mode==='core'?'indemnity and self-insured':'includes mixed HMO/PHSP Other'):'Illustrative payer shares';
+    }
     const prev=history.get(id);
     const s=prev&&prev.release===data.release?prev:{id,release:data.release,certificate:site.certificate,
       financeInputs:defaults(fSpec),closureInputs:defaults(cSpec)};
+    if(s!==prev)applyMix('core');
     history.set(id,s);
     root.innerHTML=`<div class="scenarioLab">
       <div class="scHeader"><div><div class="eyebrow">Scenario lab · separate exercises</div><h2>Stress-test finances and capacity</h2></div>
@@ -324,7 +332,12 @@
           <div class="cardtop"><h3>Financial inputs</h3><button type="button" data-sc-reset="finance">Reset finances</button></div>
           ${controls(fSpec,['volume','medicaid','medicare','commercial','wages','funding','spread'],inputs)}
           <details open><summary>Assumed shares</summary>
-            ${note('2024 commercial share of inpatient stays at this site · '+observed+'. The filing covers all patient services. Set the assumed revenue shares separately. Defaults are illustrative.')}
+            ${note('2024 commercial share of inpatient stays at this site · '+observed+'. The filing covers all patient services. Revenue shares below are estimates.')}
+            <p data-sc-basis class="muted">${esc(s.basis)}</p>
+            ${mix2024?`<div class="inline">
+              ${mix2024[0]!==null?'<button type="button" data-sc-mix="core">Use core mix</button>':''}
+              <button type="button" data-sc-mix="expanded">Include mixed HMO</button></div>
+              ${note('2024 charges less payer allowances, scaled to net revenue. The mixed group can include Child Health Plus. These are scenario weights, not contract-level receipts.')}`:''}
             ${controls(fSpec,['medicaidWeight','medicareWeight','commercialWeight','variable','labor'],inputs)}
           </details>
           <button type="button" data-sc-stress>Try a cost squeeze</button>
@@ -378,6 +391,10 @@
       const value=display(isFin?fSpec:cSpec,k,+el.value);
       el.setAttribute('aria-valuetext',value);
       el.closest('label').querySelector('output').textContent=value;
+      if(k.endsWith('Weight')){
+        s.basis='User-adjusted payer shares';
+        fin.querySelector('[data-sc-basis]').textContent=s.basis;
+      }
       (isFin?s.financeInputs:s.closureInputs)[k]=+el.value;
       recalc(isFin);
     });
@@ -385,8 +402,11 @@
       const el=event.target.closest('button');
       if(!el)return;
       const d=el.dataset;
-      if(d.scReset==='finance'||d.scStress!==undefined){
-        s.financeInputs=defaults(fSpec);
+      if(d.scMix){
+        applyMix(d.scMix);renderFinance();
+        fin.querySelector('[data-sc-mix="'+d.scMix+'"]')?.focus({preventScroll:true});
+      }else if(d.scReset==='finance'||d.scStress!==undefined){
+        s.financeInputs=defaults(fSpec);applyMix('core');
         if(d.scStress!==undefined)Object.assign(s.financeInputs,{volume:-4,medicaid:5,medicare:-2,wages:6,funding:-10});
         renderFinance();
         fin.querySelector(d.scStress!==undefined?'[data-sc-stress]':'[data-sc-reset]')?.focus({preventScroll:true});

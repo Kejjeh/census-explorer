@@ -77,5 +77,9 @@ globalThis.AtlasSource=(()=>{
    if(!memo.has(ref.file))memo.set(ref.file,mask(await part({file:'data/hospitals/compare/'+ref.file,sha256:ref.sha256})));
    return memo.get(ref.file);
  }
- return {open,geometry,services,service,filings,mask,seedHash,indexHash};
+ async function rateFile(ref){
+   if(!/^prices(?:_eastern|_southampton)?-\d+-[0-9a-f]+\.json$/.test(ref.file))throw Error('Unknown rate file');
+   return part({...ref,file:'data/hospitals/peers/'+ref.file});
+ }
+ return {open,geometry,services,service,filings,mask,seedHash,indexHash,rateFile};
 })();
