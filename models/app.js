@@ -67,7 +67,7 @@ function train(task){
 }
 async function start(){
   const task=$('task').value;
-  $('run').disabled=$('task').disabled=true;
+  for(const id of ['run','task','year','site','share'])$(id).disabled=true;
   $('status').textContent='Verifying the Atlas release…';
   $('progress').hidden=false;$('progress').querySelector('progress').value=0;
   $('analysis').hidden=true;
@@ -84,7 +84,10 @@ async function start(){
     $('run').hidden=false;
     $('share').hidden=$('siteField').hidden=$('yearField').hidden=true;
     $('intro').hidden=false;
-  }finally{$('run').disabled=$('task').disabled=false;$('progress').hidden=true}
+  }finally{
+    for(const id of ['run','task','year','site','share'])$(id).disabled=false;
+    $('progress').hidden=true;
+  }
 }
 function updateURL(){
   const q=new URLSearchParams({task:result.task,view,year,site});
@@ -114,7 +117,7 @@ function performanceView(fold){
   const title=risk?'Declines of at least 5%':'Inpatient discharge volume';
   const outcome=risk?'Brier score':'Mean absolute error';
   const headline=model==='baseline'?'The benchmark for '+year:label(model)+' '+(test===benchmark?'ties':better?'beats':'trails')+' the baseline'+(test!==benchmark?' by '+pct(delta):'');
-  const text=risk?'Lower Brier scores mean smaller squared probability errors. '+events+' of '+fold.rows.length+' hospitals had a decline of at least 5%.':
+  const text=risk?'Average predicted probability was <b>'+pct(mean(fold.rows.map(r=>r.risk[model])))+'</b>. A decline occurred at <b>'+pct(events/fold.rows.length)+'</b> of hospitals ('+events+' of '+fold.rows.length+'). Lower Brier scores mean smaller squared probability errors.':
     'Each error is the absolute difference between predicted and reported stays. Each hospital carries equal weight.';
   const head=`<section class="summary"><div class="kicker">${title} &nbsp; / &nbsp; ${year===2024?'Final test':'Validation'} · ${year}</div>
     <h2>${headline}</h2><p>${text}</p><div class="stats">
@@ -123,7 +126,7 @@ function performanceView(fold){
     ${stat('Sites scored',fold.rows.length,fold.eligible+' eligible · '+(fold.eligible-fold.rows.length)+' unscored')}
     ${stat('Training rows',fmt(fold.train),'2012–'+(year-1)+' · hospital-years')}</div></section>`;
   const league=`<section><div class="kicker">Model comparison</div><h3>Which approach held up?</h3>
-    <p>Ranked on ${fmt(result.validationN)} hospital-years from 2019–23. The selection was <b>${label(pick)}</b>. Choose any row to inspect its results.</p>
+    <p>Ranked on ${fmt(result.validationN)} hospital-years from 2019–23. <b>${label(pick)}</b> ranked first. Choose a row to compare it with the baseline.</p>
     ${table(['Method','2019–23 ↓',year+' ↓',...(risk?['AUC ↑','Log loss ↓']:['Bias','RMSE ↓'])],ranked.map(k=>{
       const s=fold.scores[k];
       return row([`<button data-model="${k}" class="link" aria-pressed="${k===model}">${label(k)}</button>${k===pick?'<small class="picked">Selected on 2019–23</small>':''}`,
@@ -149,21 +152,47 @@ function annualBars(m,model){
   return result.folds.map(f=>`<div class="pair ${f.year===year?'current':''}">${sparkYear(f.year)}<div>
     ${bar(f.scores[model][m])}${bar(f.scores.baseline[m])}</div></div>`).join('');
 }
+// Sample paired site losses within the displayed year. Hold model fits fixed.
+function pairedRange(gaps){
+  let seed=273196;
+  const draws=[];
+  for(let b=0;b<2000;b++){
+    let total=0;
+    for(let i=0;i<gaps.length;i++){
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      total+=gaps[Math.floor(seed/4294967296*gaps.length)];
+    }
+    draws.push(total/gaps.length);
+  }
+  draws.sort((a,b)=>a-b);
+  return [draws[49],draws[1949]];
+}
+function sensitivity(gaps,risk){
+  const [lo,hi]=pairedRange(gaps),precision=risk?4:1;
+  const gap=v=>signed(v,precision);
+  return `<div class="sensitivity">
+    <b>Model minus baseline · ${risk?'Brier score':'mean absolute error in stays'}</b>
+    <p>${gap(mean(gaps))} overall &nbsp; · &nbsp; 95% paired bootstrap range <b>${gap(lo)} to ${gap(hi)}</b></p>
+    <small>${lo<=0&&hi>=0?'The range includes zero, so the ordering may change with the hospitals sampled.':'Negative differences favor the model. Positive differences favor the baseline.'}
+    We resampled hospitals in this year 2,000 times, keeping predictions fixed. Shared system effects, refitting and future shocks are outside this range.</small>
+  </div>`;
+}
 function diagnostics(fold,key,risk){
   const rows=fold.rows,loss=(r,k)=>risk?(r.risk[k]-r.event)**2:Math.abs(r.volume[k]-r.actual);
   const gaps=rows.map(r=>loss(r,key)-loss(r,'baseline'));
   const win=gaps.filter(v=>v<0).length,lose=gaps.filter(v=>v>0).length;
   const comparison=key==='baseline'?'Select another model to compare individual errors with the baseline.':
     `${label(key)} had a smaller error at <b>${win}</b> sites, a larger error at <b>${lose}</b> and tied at <b>${rows.length-win-lose}</b>.`;
+  const band=key==='baseline'?'':sensitivity(gaps,risk);
   if(risk){
     const bins=Array.from({length:5},(_,i)=>rows.filter(r=>Math.min(4,Math.floor(r.risk[key]*5))===i));
     return `<section><div class="kicker">Calibration · ${year}</div><h3>How often did the predicted decline occur?</h3>
-      <p>${comparison}</p>${table(['Probability band','Hospitals','Mean prediction','Observed rate','Events'],bins.map((b,i)=>
+      <p>${comparison}</p>${band}${table(['Probability band','Hospitals','Mean prediction','Observed rate','Events'],bins.map((b,i)=>
         row([i*20+'–'+(i+1)*20+'%',b.length,pct(mean(b.map(r=>r.risk[key]))),pct(mean(b.map(r=>r.event))),b.length?b.filter(r=>r.event).length:'—'])))}
       <small>Each band includes its lower bound. Small groups and rare events make the observed rate unstable. A strong ranking alone does not guarantee accurate probabilities.</small></section>`;
   }
   const misses=rows.slice().sort((a,b)=>loss(b,key)-loss(a,key)).slice(0,8);
-  return `<section><div class="kicker">Error review · ${year}</div><h3>Where were the largest misses?</h3><p>${comparison} Combined absolute error was ${pct(fold.scores[key].wape)} of reported stays.</p>
+  return `<section><div class="kicker">Error review · ${year}</div><h3>Where were the largest misses?</h3><p>${comparison} Combined absolute error was ${pct(fold.scores[key].wape)} of reported stays.</p>${band}
     ${table(['Hospital','Prior stays','Estimate','Reported','Error'],misses.map(r=>row([siteButton(r.id),fmt(r.base),fmt(r.volume[key]),fmt(r.actual),signed(r.volume[key]-r.actual)],r.id===site)))}
     <small>Review changes in facility identifiers and reporting scope before interpreting large errors.</small></section>`;
 }
