@@ -270,6 +270,17 @@ nav .moremenu a:nth-last-child(-n+2){display:none}
 .marketPlot [role=button]{cursor:pointer}
 .marketPlot [role=button]:hover circle:last-child{stroke:#162e42;stroke-width:3}
 .marketMethods{padding:13px 18px;font-size:14px}
+.marketMemory{display:flex;align-items:center;gap:12px;margin-top:12px;color:#425964}
+.marketMemory button{font-size:13px;min-height:34px;padding:6px 11px;flex-shrink:0}
+.marketMemory small{line-height:1.35}
+.servicePanel{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.servicePanel .eyebrow{line-height:1.5;margin-bottom:6px}
+.servicePanel .scroll{max-height:360px;margin-bottom:15px}
+.servicePanel :is(th,td):first-child{min-width:48px}
+.servicePanel :is(th,td){vertical-align:middle;padding:7px 5px}
+.servicePanel tr:has(.primary){background:#e4f4f2}
+.areaUp{color:#006559}
+.areaDown{color:#a34226}
 @media(max-width:980px){
 .marketStart,.marketFlows,.effect{grid-template-columns:1fr}
 .marketWelcome{padding:22px}
@@ -281,6 +292,11 @@ nav .moremenu a:nth-last-child(-n+2){display:none}
 @media(max-width:580px){
 .marketBar,.marketTitle{gap:10px}
 .marketTabs,.yearTabs{width:100%;gap:2px}
+.marketTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.marketMemory{align-items:flex-start;gap:8px;flex-wrap:wrap}
+.servicePanel table{font-size:12px}
+.servicePanel :is(th,td){padding:6px 3px}
+.servicePanel td button{padding:5px}
 .marketTabs button,.yearTabs button{flex:1;font-size:12px;padding:7px 2px;letter-spacing:-.2px;gap:3px}
 .yearTabs button{font-size:12px}
 .yearTabs button:before{width:5px;height:5px}
@@ -303,7 +319,8 @@ nav .moremenu a:nth-last-child(-n+2){display:none}
 .marketBar .actions button{font-size:13px;padding:7px}
 }
 @media print{
-.marketTabs,.marketBar,.marketOptions,.mapTools,.marketMethods{display:none!important}
+.marketTabs,.marketBar,.marketOptions,.mapTools,.marketMethods,.marketMemory{display:none!important}
+.servicePanel .scroll{max-height:none}
 .marketKpi,.marketFlows,.effect{break-inside:avoid}
 .effect,.effect h2,.effect .eyebrow,.equation span,.effect b,.equation small{color:#123}
 .marketRows td button,.moveList button{display:block!important}

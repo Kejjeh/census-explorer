@@ -1,7 +1,7 @@
 'use strict';
 // Only read content already published in this site's checked release.
-async function hydrateAtlas(data, readPart) {
-  const entries = Object.entries(data.parts);
+async function hydrateAtlas(data, readPart, keys=Object.keys(data.parts)) {
+  const entries = keys.map(k=>[k,data.parts[k]]);
   const blocks = Object.fromEntries(await Promise.all(entries.map(async ([key, part]) => {
     const block = await readPart(part);
     if (block.dicts) {
@@ -12,9 +12,9 @@ async function hydrateAtlas(data, readPart) {
     return [key, block.rows || block];
   })));
   const sites = data.sites;
-  for (const f of blocks.map.features) data.counties[f.id].shape = f.geometry;
-  data.mix = blocks.mix;
-  for (const year of Object.values(data.mix)) {
+  if(blocks.map)for (const f of blocks.map.features) data.counties[f.id].shape = f.geometry;
+  if(blocks.mix)data.mix = blocks.mix;
+  for (const year of Object.values(blocks.mix||{})) {
     for (const [id, [n, counts, , flags]] of Object.entries(year)) {
       if (n < 11) { delete year[id]; continue; }
       const hidden = counts.map((v,i)=>v>0 && v<11 ? i : -1).filter(i=>i>=0);
@@ -26,7 +26,7 @@ async function hydrateAtlas(data, readPart) {
       for (const i of hidden) { flags[i] = false; counts[i] = null; }
     }
   }
-  data.icr = {};
+  data.icr ??= {};
   for (const [year,rows] of Object.entries(blocks)) {
     if (!/^\d{4}$/.test(year)) continue;
     const tally = new Map();
@@ -41,9 +41,11 @@ async function hydrateAtlas(data, readPart) {
     }
     if (Object.keys(group).length !== rows.length-data.excluded[year]) throw Error('Filing scope mismatch');
   }
+  if(blocks.history)for(const [id,s] of Object.entries(sites))s.history=blocks.history[id]||{};
+  if(!blocks.stays)return data;
   const los = {};
   for (const [id,s] of Object.entries(sites)) {
-    s.infections=[]; s.diagnoses=[]; s.history=blocks.history[id]||{}; los[id]=[];
+    s.infections=[]; s.diagnoses=[]; los[id]=[];
   }
   for (const [id,,length,n] of blocks.stays) {
     if (sites[id]) los[id].push([parseInt(length,10),n]);
@@ -75,4 +77,42 @@ async function readPublishedPart({file,sha256}) {
   return JSON.parse(new TextDecoder().decode(buf));
 }
 
-if(typeof module!=='undefined')module.exports={hydrateAtlas};
+// Page navigation and explicit exports request only their own verified tables.
+// Concurrent navigation shares in-flight work. A rejected request can be retried.
+function pageLoader(data,readPart){
+  const done=new Set(),pending=new Map();
+  const finance=Object.keys(data.parts).filter(k=>/^\d{4}$/.test(k));
+  const clinical=['stays','diagnoses','infections'];
+  function need(tab,from,to){
+    switch(tab){
+      case 'markets':case 'map':return ['map'];
+      case 'profile':return ['history','clinical',...finance];
+      case 'timeline':return ['history',...finance];
+      case 'systems':return ['history'];
+      case 'export':case 'reports':return finance;
+      case 'compare':case 'data':case 'funding':return ['2023','2024'];
+      case 'explore':return [...new Set([from,to])].filter(y=>finance.includes(y));
+      default:return [];
+    }
+  }
+  function load(key){
+    if(!pending.has(key)){
+      const p=hydrateAtlas(data,readPart,key==='clinical'?clinical:[key])
+        .then(()=>done.add(key)).finally(()=>pending.delete(key));
+      pending.set(key,p);
+    }
+    return pending.get(key);
+  }
+  return (tab,from='2023',to='2024')=>{
+    const missing=['mix',...need(tab,from,to)].filter(k=>!done.has(k));
+    return missing.length?Promise.all(missing.map(load)):null;
+  };
+}
+async function openAtlas(data,readPart,hash){
+  const [path,params]=hash.slice(1).split('?'),query=new URLSearchParams(params);
+  const page=path.split('/')[0]||'explore';
+  data.ensure=pageLoader(data,readPart);
+  await data.ensure(page,query.get('from')||'2023',query.get('to')||'2024');
+  return data;
+}
+if(typeof module!=='undefined')module.exports={hydrateAtlas,pageLoader,openAtlas};

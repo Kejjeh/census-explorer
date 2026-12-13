@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
-const { hydrateAtlas } = require('../web/atlas-pages.js');
+const { hydrateAtlas,openAtlas } = require('../web/atlas-pages.js');
 const { changes,usingPayer } = require('../web/atlas.js');
 const [root, patch] = process.argv.slice(2);
 const read = file => fs.readFileSync([patch,root].map(d=>path.join(d,file)).find(f=>fs.existsSync(f)));
@@ -17,11 +17,39 @@ async function check() {
   assert.ok(!seed.mix && !seed.icr);
   assert.ok(Object.values(seed.sites).every(s=>!s.diagnoses&&!s.stay&&!s.infections));
   assert.equal((read('hospitals/index.html').toString().match(/atlas\.html#profile\//g)||[]).length,218);
-  const data=await hydrateAtlas(seed,({file,sha256})=>{
+  const checked=({file,sha256})=>{
     const raw=read(file);
     assert.equal(hash(raw),sha256);
     return JSON.parse(raw);
-  });
+  };
+  const data=await hydrateAtlas(structuredClone(seed),checked);
+  // Render each cold route both ways. Use local source, never scripts from a remote page.
+  const code=['atlas-analysis','atlas-markets','atlas-exports','atlas'].map(k=>fs.readFileSync(require.resolve('../web/'+k+'.js'),'utf8')).join('\n');
+  const view=(state,hash)=>{
+    const ctx={URLSearchParams,TextEncoder,Blob,console};
+    require('node:vm').runInNewContext(code,ctx);
+    const els={};
+    const el=id=>els[id]??={addEventListener(){},focus(){},innerHTML:''};
+    Object.assign(ctx,{location:{protocol:'https:',hash},document:{getElementById:el,querySelectorAll:()=>[],addEventListener(){}},
+      window:{scrollTo(){},addEventListener(){}},localStorage:{getItem:()=>null}});
+    ctx.startAtlas(state);
+    assert.ok(el('main').innerHTML.includes('<h1>'),hash);
+    return el('main').innerHTML;
+  };
+  for(const route of ['explore','profile/1176','markets/1176','map/1176','compare/1176','data','systems/1176',
+        'timeline/1176','funding/1176','reports/1176','prices/1176','workforce/1176','costs/1176','ed/1176',
+        'explore?from=2019&to=2021&county=Bronx&payer=Medicaid']){
+    const calls=[],hash='#'+route;
+    const once=await openAtlas(structuredClone(seed),part=>{calls.push(part.file);return checked(part)},hash);
+    assert.equal(view(once,hash)===view(data,hash),true,'Page differs from full load on '+route);
+    if(route==='explore'||route.startsWith('markets')){
+      assert.equal(calls.length,route==='explore'?3:2);
+      await Promise.all([once.ensure('export'),once.ensure('profile'),once.ensure('markets')]);
+      assert.equal(new Set(calls).size,21);assert.equal(calls.length,21);
+      for(const k of ['counties','mix','icr','sites'])assert.deepEqual(once[k],data[k],k);
+    }
+  }
+  console.log('All 14 routes and a filtered view match the original full load. Export and overlapping navigation verified.');
   const ids=Object.keys(data.sites);
   const patients=changes(ids.filter(x=>data.sites[x].county==='Bronx'),data.mix,'2023','2024',2);
   assert.equal(patients.length,10);

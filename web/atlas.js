@@ -77,7 +77,7 @@ if(typeof module!=='undefined')module.exports={benchmark,changes,pct,miles,origi
 if(typeof document!=='undefined'){
   const seed=JSON.parse(document.getElementById('records').textContent);
   if(!seed.parts) startAtlas(seed);
-  else hydrateAtlas(seed,readPublishedPart).then(startAtlas).catch(()=>{
+  else openAtlas(seed,readPublishedPart,location.hash).then(startAtlas).catch(()=>{
     document.getElementById('main').innerHTML='<h1>We couldn’t verify every source file.</h1><p class="lead">The site may be updating. Refresh this page or use the hospital directory.</p><a href="hospitals/">Hospital directory</a>';
   });
 }
@@ -397,7 +397,22 @@ const market=makeMarkets(ui),lab=makeAnalysis(ui);
 const pages={explore,profile,systems,compare,map:mapPage,funding,markets,reports,data:dataPage,
  ed:lab.emergency,workforce:lab.workforce,timeline:lab.timeline,costs:lab.costs,prices:lab.prices};
 
+let revision=0,awaitingView=false;
+function showView(){
+ const token=++revision;
+ const request=D.ensure?.(tab,prior,year);
+ awaitingView=!!request;
+ if(!request){render();return}
+ $('main').innerHTML='<p class="lead" role="status">Checking '+esc(tabs[tab])+' data…</p>';
+ request.then(()=>{
+   if(token===revision){awaitingView=false;render()}
+ }).catch(()=>{
+   if(token!==revision)return;
+   $('main').innerHTML='<h1>Couldn’t verify this view</h1>'+note('Your other views remain available. Check your connection and try again.')+button('retryView','Retry');
+ });
+}
 function render(){
+ if(awaitingView)return;
  const navEntry=([k,n])=>`<a href="#${k}${['explore','data'].includes(k)?'':'/'+id}" ${k===tab?'aria-current="page"':''}>${n}</a>`;
  const entries=Object.entries(tabs);
  const primary=entries.slice(0,4).map(navEntry).join('');
@@ -428,7 +443,7 @@ function route(){
    metric=query.get('metric');peer=['state','county','similar','system','saved','teaching'].includes(query.get('peer'))?query.get('peer'):'similar';
    owner=query.get('owner')==='same'?'same':'any';
  }
- render();$('main').focus({preventScroll:true});window.scrollTo(0,0);
+ showView();$('main').focus({preventScroll:true});window.scrollTo(0,0);
 }
 function shareFilters(){
  if(!/^https?:$/.test(location.protocol))return;
@@ -470,7 +485,7 @@ document.addEventListener('change',e=>{
    case 'radius':radius=+v;break;
    default:if(!market.set(k,v)&&!lab.set(k,v))return;
  }
- shareFilters();render();
+ shareFilters();showView();
  if(k==='radius'&&$(k)?.closest?.('details'))$(k).closest('details').open=true;
  $(k)?.focus({preventScroll:true});
 });
@@ -480,6 +495,7 @@ document.addEventListener('click',e=>{
  const action=e.target.closest('[data-do]')?.dataset.do;
  if(!action)return;
  const [key,x]=action.split(':');
+ if(key==='retryView'){showView();return}
  if(market.act(key,x)||lab.act(key,x))return;
  if(key==='share'){
    if(!/^https?:$/.test(location.protocol)){notify('Open the published page to share a link.');return}
@@ -500,7 +516,18 @@ document.addEventListener('click',e=>{
  else if(key==='profile'){location.hash='profile/'+x;return}
 
  else if(key==='print'){window.print();return}
- else if(key==='export'){workbook();return}
+ else if(key==='export'){
+   const pending=D.ensure?.('export'),token=revision;
+   if(!pending){workbook();return}
+   const btn=e.target.closest('[data-do]'),caption=btn.textContent;
+   btn.disabled=true;btn.textContent='Checking filings…';
+   pending.then(()=>{
+     if(token===revision)workbook();
+     else notify('Selection changed. Export again for the current view.');
+   }).catch(()=>notify('Could not verify all financial years. Please retry.'))
+     .finally(()=>{btn.disabled=false;btn.textContent=caption});
+   return;
+ }
  else if(key==='svg'){
   const svg=$('main').querySelector(tab==='markets'?'svg.flowMap':'svg');
   if(svg)download('NY-'+tab+'.svg',svg.outerHTML.replace('<title>','<style>'+document.querySelector('style').textContent+'</style><title>'),'image/svg+xml');
@@ -512,7 +539,7 @@ document.addEventListener('click',e=>{
  }
  shareFilters();
  const scroller=e.target.closest('.scroll'),pos=scroller?.scrollTop;
- render();
+ showView();
  const next=Array.from(document.querySelectorAll('[data-do]')).find(a=>a.dataset.do===action);
  if(next){if(pos&&next.closest('.scroll'))next.closest('.scroll').scrollTop=pos;next.focus({preventScroll:true})}
 });

@@ -1,12 +1,41 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
-const ctx={URLSearchParams};
+const ctx={URLSearchParams,crypto:require('node:crypto').webcrypto,TextEncoder};
 for(const name of ['atlas-markets','atlas'])
   vm.runInNewContext(fs.readFileSync(require.resolve('../../web/'+name+'.js'),'utf8'),ctx);
 const groups=['Commercial','Other government','Medicaid','Medicare','Other'];
 const row=(p,t,n,z='104')=>({permanent_facility_id:p,payment_typology_1:t,n,zip_code:z});
 const mixture=(n=100)=>({'1':[n,[40,0,20,20,n-80],[],[true,true,true,true,true]]});
+test('local markets retain only masked directory rows, expire and invalidate on damage or release change',async()=>{
+ const d={sites:{1:{}},groups,release:'test',parts:{mix:{sha256:'fixture'}},mix:{}},layers={};
+ for(let y=2019;y<=2024;y++){
+   d.mix[y]=mixture();
+   layers[y]=Object.fromEntries(['All','Medicaid','Medicare','Commercial'].map(k=>
+     [k,{104:{total:100,sites:{1:k==='All'?57:12,2:20}},Other:{total:48,sites:{1:18}}}]));
+ }
+ const records=new Map();
+ const storage={setItem:(k,v)=>records.set(k,v),getItem:k=>records.get(k),removeItem:k=>records.delete(k)};
+ const now=Date.now(),save=()=>ctx.rememberMarkets(d,layers,storage,now);
+ assert.equal(await ctx.recallMarkets(d,storage),null);
+ await save();
+ const restored=await ctx.recallMarkets(d,storage,now+1);
+ assert.equal(restored.layers[2020].Medicaid[104].sites[1],12);
+ assert.equal(restored.layers[2020].Medicaid[104].sites[2],undefined);
+ assert.equal(restored.layers[2020].All.Other,undefined);
+ assert.equal(await ctx.recallMarkets(d,storage,now+30*86400000),null);
+ assert.equal(records.size,0);
+ await save();
+ assert.equal(await ctx.recallMarkets({...d,release:'next'},storage),null);
+ await save();
+ for(const [key,v] of records)records.set(key,v.replace('57','47'));
+ assert.equal(await ctx.recallMarkets(d,storage),null);
+ layers[2019].Medicaid[104].sites[1]=5;
+ await assert.rejects(save(),/Invalid count/);
+ delete layers[2019];
+ await assert.rejects(save(),/Incomplete years/);
+ assert.equal(records.size,0);
+});
 function fixture(rest=20){
  const data=[];
  for(const [label,first,total] of [['Medicaid',20,635606],['Medicare',20,929267],
