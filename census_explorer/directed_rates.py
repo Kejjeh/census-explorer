@@ -38,32 +38,55 @@ def read(folder, key, fetch=False):
     return hashlib.sha256(data).hexdigest(), ' '.join(body.split())
 
 
-def review(folder, fetch):
-    checked = []
-    for key in SOURCES:
-        try:
-            digest, text = read(folder, key, fetch)
-            rows = re.split(r'\b(\d{7})\b', text)
-            print(key, digest, len(rows)//2)
-            table = {}
-            for i in range(1, len(rows), 2):
-                amounts = re.findall(r'\$[\s]*([\d,]+\.\d\d)', rows[i+1])
-                if key == 'ip24':
-                    if rows[i] == '7000014':
-                        print('COLUMN_CHECK', amounts[:16])
-                    if len(amounts) < 11:
-                        continue
-                if amounts:
-                    table[rows[i]] = amounts[:3] if key != 'ip24' else amounts[8:9]
-            print(key+'='+json.dumps(table, separators=(',', ':')))
-            if table:
-                checked.append(key)
-        except Exception as exc:
-            print(key, type(exc).__name__, str(exc)[:90])
-            continue
+def rows(text):
+    parts = re.split(r'\b(\d{7})\b', text)
+    for i in range(1, len(parts), 2):
+        found = re.findall(r'\$\s*([\d,]+\.\d\d)', parts[i+1])
+        if found:
+            yield parts[i], [int(v.replace(',', '').replace('.', '')) for v in found]
 
-    if not {'ip24', 'op24'} <= set(checked):
-        raise ValueError('Incomplete managed care schedule source review')
+
+def check(key, text, pack):
+    # A historical release is admitted only with its exact document digest.
+    table = pack['schedule']
+    if key != 'ip24':
+        wanted = {'op24': {c: r[1:4] for c, r in table.items()},
+                  'op25': pack['safety25'], 'hh25': pack['acr25']}[key]
+        seen, n = set(), 0
+        for cert, amounts in rows(text):
+            if cert not in wanted or amounts[:3] != [v*100 for v in wanted[cert]]:
+                raise ValueError((key, cert, 'Unreviewed price or provider'))
+            seen.add(cert)
+            n += 1
+        print(key, n, 'provider rows', len(seen), 'certificates')
+        if set(wanted) != seen or n != {'op24': 73, 'op25': 19, 'hh25': 11}[key]:
+            raise ValueError('Provider count mismatch')
+        return
+    # First two sections of the October publication. Each has twelve currency
+    # fields. Acute column 12 is the ninth, exempt psych column 6 the seventh.
+    # Match by section, since there may be multiple billing rows per certificate.
+    found = {k: [] for k in table}
+    for cert, amounts in rows(text):
+        if cert in table and len(amounts) >= 12:
+            found[cert].append((amounts[8], amounts[6]))
+    for cert, rate in table.items():
+        candidates = found[cert]
+        # Same certificate may have multiple acute entries before psychiatry.
+        while candidates and candidates[0][0] == rate[4]*100:
+            candidates = candidates[1:]
+        if len(candidates) == len(found[cert]) or not candidates or candidates[0][1] != rate[5]*100:
+            raise ValueError((cert, 'Review acute and exempt section matches', found[cert][:4]))
+    print(key, len(found), 'acute and exempt pairs verified')
+
+
+def review(folder, fetch):
+    pack = json.loads((Path(__file__).resolve().parents[1] / 'intelligence/directed.json').read_bytes())
+    for key in SOURCES:
+        digest, text = read(folder, key, fetch)
+        print(key, digest)
+        if digest != pack['sha256'][key]:
+            raise ValueError('NY DOH source changed. Preserve the prior schedule and review the revision.')
+        check(key, text, pack)
 
 
 if __name__ == '__main__':
