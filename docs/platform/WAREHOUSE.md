@@ -11,7 +11,7 @@ python -B -m unittest tests.test_warehouse
 python -B -m census_explorer.warehouse --site /path/to/december/pages --out ../work/lake2
 ```
 
-For an additional, reviewed CMS history build use the directory containing `cms_reports.parquet` and its companion `manifest.json`. Omit this option when historical Medicare data are unavailable.
+For a reviewed [CMS history build](CMS_HISTORY.md) use the directory containing `cms_reports.parquet` and its companion `manifest.json`. Produce the CMS panel with the same checkout as the warehouse so the transform digest matches. Omit this option when the panel is unavailable.
 
 ```sh
 python -B -m census_explorer.warehouse --site /path/to/december/pages --cms-history ../work/cms1 --out ../work/lake-history
@@ -48,11 +48,13 @@ All identifiers are text. Fiscal year, discharge year, snapshot date, effective 
 | `staffed` | PFI and observed date. Total staffed acute beds on December 11, 2026. | 210 available, 8 missing. |
 | `certified` | PFI, release snapshot date, bed category and certification type. `effective_date` can precede the snapshot. | 1,136 rows. Do not treat certified categories as staffed or available capacity. |
 | `cms_fy24` | FY2024 public-use report ID with provider CCN and actual fiscal dates, beds, available bed days and financial values. | 187 NY reports. 121 CCNs appear in the current comparison directory. |
-| `cms_history` | Optional vintage year and report ID. Distinct fiscal windows and revisions remain separate. | Only when the CMS history input is supplied. Overlap with `cms_fy24` is expected. Never combine these two tables by stacking overlapping reports. |
+| `cms_history` | Optional vintage year and report ID. All 26 columns include provider identity, period bounds and flags, provenance and 15 decimal measures. | The reviewed FY2024 edition contains 187 NY reports across 187 CCNs. Fifty periods end in 2025 and five have lengths other than 365 or 366 days. Editions 2011–2023 remain unverified. |
 | `sources` and `exclusions` | Source identifier with release artifact path, SHA-256, known upstream URL, input digest, retrieval time, expected rows and scope. Exclusion counts by source and reason. | 65 artifact records and 23 exclusion groups in the base build. |
 
 ## Validation and limitations
 
+- The optional CMS checks compare the source catalog, file digests, retrieval dates, edition coverage, report identities, fiscal windows, irregular-period flags and measure completeness. Duplicate source hashes and duplicate report IDs across editions require investigation. The importer rejects unknown years and dates outside the interval from publication to import. Every FY2024 report must reconcile by ID, CCN, start date, end date, net patient revenue and net income with `cms_fy24`, including missing values. Its pinned national CSV has 4,153,389 bytes and 6,109 reports. For other editions, independently verify national file sizes and counts before accepting the review pins.
+- Never stack overlapping `cms_history` and `cms_fy24` reports or sum CCN values across linked PFIs. The reviewed FY2024 edition has 163 populated NY net patient revenue values totaling $108,015,886,135 and 181 populated net income values totaling $4,520,255,032. These checks cover different reporting groups and do not establish a statewide margin or a longitudinal trend.
 - The release ID is `hospitals-20261212T234725+0000`. The registry and two table indexes have pinned hashes in the module. Every consumed asset must match its pinned index and the release inventory. A refresh must review the schemas, pin new hashes, regenerate independent fixtures and preserve the previous release.
 - `sites` uses `registry` plus `directory`. `sparcs` combines the checked `mix` and the annual `sparcs/YYYY` rows for coverage. Other measured tables include `source_id`. Where source metadata refer to another query digest, the retrieval time is deliberately null. A build timestamp never substitutes for a source retrieval date.
 - SPARCS, clinical and Exhibit 32 measures suppress counts from 1 through 10. If the sum of small cells would reveal a residual from 1 through 10, withhold the smallest remaining count of at least 11. This may suppress additional results compared with the original display. Withheld values cannot be treated as zeros. The rule applies to discharge and service counts, not bed capacity or dollars. No independent public-release permission is inferred.

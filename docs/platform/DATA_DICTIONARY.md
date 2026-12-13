@@ -13,3 +13,5 @@
 | Scenario | entity × starting period × parameter set | Distinguish observed inputs, entered assumptions, computed effects and unallocated demand. |
 
 Preserve suppressed, invalid and missing status. The public SPARCS threshold is 11 with complementary masking. Derived outputs must not reconstruct hidden cells. Exact build field names and exclusions belong with the implementing schema.
+
+See [warehouse relations](WAREHOUSE.md), [CMS vintage rules](CMS_HISTORY.md) and the [public source inventory](../../config/cms_history_sources.json). The latter describes availability. Inspect the build manifest for actual ingestion. To list exact field names and types run `SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema='main' ORDER BY table_name, ordinal_position` on the local DuckDB file.

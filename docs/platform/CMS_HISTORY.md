@@ -8,6 +8,19 @@ The initial run used only the original FY2024 CSV. The 13 earlier editions remai
 
 The 2024 release contains 6,109 national reports and 187 New York reports across 187 CCNs. Fifty New York fiscal years ended in 2025 and five reporting periods had lengths other than 365 or 366 days. The sum of net patient revenue across 163 populated New York reports was $108,015,886,135. Net income summed to $4,520,255,032 across 181 populated reports. These totals are reconciliation checks across differing coverage and reporting periods.
 
+## Optional retrieval for review
+
+From a network-enabled environment, request the 13 earlier editions explicitly. The first command only runs offline tests. The second downloads files into a new private folder. Add `--years 2022 2023` to request only those two files.
+
+```sh
+python -B -m unittest -v tests.test_cms_acquire tests.test_cms_history
+python -B -m census_explorer.cms_acquire --fetch --out ../work/cms-candidates
+```
+
+The command uses HTTPS on data.cms.gov with the pinned inventory, a 60-second socket timeout and a 20 MiB limit per CSV. It rejects redirects, failed or incomplete responses, malformed CSVs and incompatible schemas. An unsuccessful batch leaves the final folder absent. Source changes require further review. The acquisition tests use synthetic bytes and a mocked connection.
+
+The new folder contains original CSVs and an unreviewed `candidate.json` with acquisition times, digests and coverage. Independently check the edition, national and NY row counts, fiscal periods, fields and totals against CMS. Only after review, save the approved entries from the nested `pins` object as a separate private `reviewed.json`. Point `--inputs` at a directory containing only those approved annual CSVs. The candidate envelope cannot be used directly as pins. This command never builds or publishes the warehouse.
+
 ## Build from reviewed inputs
 
 Use Python 3.11 or later and PyArrow 23.0.1. Run from the code root. Inputs stay outside the tracked repository. These operations work offline.

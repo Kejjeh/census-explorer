@@ -10,7 +10,7 @@ import json
 import re
 import tempfile
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -340,28 +340,83 @@ def copy_native_tables(db, release, staging):
 
 
 def import_history(db, folder):
-    """Optional historical CMS data, with a separate source release and report identity."""
-    manifest = json.loads((folder/"manifest.json").read_bytes())
+    """Retain each reviewed CMS report with its vintage, period and provenance."""
+    from . import cms_history as cms
+
+    manifest = json.loads((folder/"manifest.json").read_bytes(), object_pairs_hook=cms.unique_fields)
     path = folder/"cms_reports.parquet"
     require(digest(path) == manifest["files"][path.name], "CMS Parquet digest mismatch")
-    db.execute("""CREATE TABLE cms_history AS
-                   SELECT vintage_year, report_id, ccn, fiscal_start, fiscal_end, period_days,
-                          publisher_modified, npr, expense, income, medicaid, cash, current_assets,
-                          current_liabilities, salary, fte, assets, liabilities, url, source_sha256
-                   FROM read_parquet(?)""", [str(path)])
+    catalog = json.loads(cms.SOURCES.read_bytes(), object_pairs_hook=cms.unique_fields)
+    available = catalog.pop("sources")
+    sources = manifest["sources"]
+    require(sources and set(sources) <= set(available) and manifest["catalog"] == catalog
+            and manifest["omitted_editions"] == sorted(set(available) - set(sources)),
+            "CMS history vintage coverage or catalog mismatch")
+    require(manifest["columns"] == cms.MEASURES
+            and manifest["transform_sha256"] == digest(Path(cms.__file__)), "CMS transform mismatch")
+
+    seen = set()
+    for year, entry in sources.items():
+        desc = available[year]
+        require(all(entry[k] == v for k, v in desc.items()), "CMS vintage source mismatch")
+        sha = entry["sha256"]
+        require(re.fullmatch("[0-9a-f]{64}", sha) and sha not in seen
+                and (year != "2024" or sha == cms.HCRIS_SHA), "Duplicate or invalid CMS source digest")
+        if year == "2024":
+            require(entry["bytes"] == 4_153_389 and entry["national_rows"] == 6_109,
+                    "CMS FY2024 national file differs from the reviewed snapshot")
+        seen.add(sha)
+        ts = datetime.fromisoformat(entry["retrieved_utc"])
+        require(ts.utcoffset() == timedelta(0) and ts <= cms.utc_now()
+                and ts.date().isoformat() >= desc["publisher_modified"], "Invalid CMS retrieval timestamp")
+
+    db.execute("CREATE TABLE cms_history AS SELECT * FROM read_parquet(?)", [str(path)])
+    expected = {"vintage_year": "SMALLINT", "report_id": "VARCHAR", "ccn": "VARCHAR",
+                "provider_name": "VARCHAR", "fiscal_start": "DATE", "fiscal_end": "DATE",
+                "period_days": "INTEGER", "irregular_period": "BOOLEAN", "publisher_modified": "DATE",
+                "url": "VARCHAR", "source_sha256": "VARCHAR",
+                **{k: "DECIMAL(24,4)" for k in cms.MEASURES}}
+    require({r[0]: r[1] for r in db.execute("DESCRIBE cms_history").fetchall()} == expected,
+            "CMS history schema mismatch")
+    n, ids = db.execute("SELECT count(*),count(DISTINCT report_id) FROM cms_history").fetchone()
+    require(n == ids == manifest["rows"], "CMS report count or unique identity mismatch")
     db.execute("ALTER TABLE cms_history ADD PRIMARY KEY (vintage_year, report_id)")
-    require(db.execute("""SELECT count(*) FROM cms_history WHERE ccn IS NULL
-                OR NOT regexp_full_match(ccn, '[0-9A-Z]{6}') OR fiscal_start IS NULL
-                OR fiscal_end IS NULL OR period_days IS NULL OR period_days<=0
-                OR fiscal_end-fiscal_start+1<>period_days""").fetchone()[0] == 0, "CMS dates or ID")
-    years = set()
-    for year, url, sha in db.execute("SELECT DISTINCT vintage_year,url,source_sha256 FROM cms_history").fetchall():
-        entry = manifest["sources"][str(year)]
-        require(url == entry["url"] and sha == entry["sha256"], "CMS vintage source mismatch")
-        years.add(str(year))
-    require(years and years == set(manifest["sources"]), "CMS history vintage coverage mismatch")
-    return {"manifest_sha256": digest(folder/"manifest.json"), "sources": manifest["sources"],
-            "parquet_sha256": manifest["files"][path.name]}
+    require(db.execute("""SELECT count(*) FROM cms_history WHERE ccn IS NULL OR provider_name IS NULL
+                OR NOT regexp_full_match(report_id, '[0-9]+') OR NOT regexp_full_match(ccn, '[0-9A-Z]{6}')
+                OR fiscal_start IS NULL OR fiscal_end IS NULL OR period_days IS NULL OR period_days<=0
+                OR fiscal_end-fiscal_start+1<>period_days OR year(fiscal_start)>vintage_year
+                OR year(fiscal_end)<vintage_year OR irregular_period IS DISTINCT FROM (period_days NOT IN (365,366))
+                OR publisher_modified IS NULL""").fetchone()[0] == 0, "CMS dates or ID")
+
+    counts = ",".join(f"count({k})" for k in cms.MEASURES)
+    vintages = db.execute(f"""WITH reports AS (
+                SELECT *,count(*) OVER (PARTITION BY vintage_year,ccn) AS per_ccn FROM cms_history)
+            SELECT vintage_year,url,source_sha256,publisher_modified,count(*),count(DISTINCT ccn),
+                   count(DISTINCT ccn) FILTER (WHERE per_ccn>1),sum(irregular_period),
+                   sum(year(fiscal_end)<>vintage_year),{counts}
+            FROM reports GROUP BY 1,2,3,4""").fetchall()
+    require(len(vintages) == len(sources) and {str(r[0]) for r in vintages} == set(sources),
+            "CMS history vintage coverage mismatch")
+    for year, url, sha, modified, rows, ccns, multiple, irregular, outside, *populated in vintages:
+        entry = sources[str(year)]
+        require((url, sha, modified.isoformat()) == (entry["url"], entry["sha256"], entry["publisher_modified"]),
+                "CMS report source mismatch")
+        stats = dict(rows=rows, ccn_count=ccns, multiple_report_ccns=multiple, irregular_periods=irregular,
+                     ending_outside_vintage=outside, populated=dict(zip(cms.MEASURES, populated)))
+        require(all(entry[k] == v for k, v in stats.items()) and entry["national_rows"] >= rows
+                and entry["bytes"] > 0, f"CMS coverage mismatch in {year}")
+
+    if "2024" in sources:
+        require(db.execute("""SELECT count(*) FROM cms_fy24 f FULL OUTER JOIN
+                (SELECT * FROM cms_history WHERE vintage_year=2024) h USING(report_id)
+                WHERE f.report_id IS NULL OR h.report_id IS NULL OR f.ccn IS DISTINCT FROM h.ccn
+                OR f.fiscal_start IS DISTINCT FROM h.fiscal_start OR f.fiscal_end IS DISTINCT FROM h.fiscal_end
+                OR f.npr IS DISTINCT FROM h.npr OR f.income IS DISTINCT FROM h.income""").fetchone()[0] == 0,
+                "CMS FY2024 reports disagree with the reviewed snapshot")
+    return {"manifest_sha256": digest(folder/"manifest.json"), "sources": sources,
+            "parquet_sha256": manifest["files"][path.name], "rows": n,
+            "omitted_editions": manifest["omitted_editions"], "columns": manifest["columns"],
+            "catalog": catalog, "transform_sha256": manifest["transform_sha256"]}
 
 
 def audit(db):

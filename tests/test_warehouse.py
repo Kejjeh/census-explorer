@@ -96,24 +96,113 @@ class WarehouseTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("duckdb"), "Optional analytical dependency")
 class WarehouseSQLTests(unittest.TestCase):
+    def cms_fixture(self, db, folder):
+        from census_explorer import cms_history as cms
+
+        catalog = json.loads(cms.SOURCES.read_bytes())
+        available = catalog.pop("sources")
+        entry = {**available["2024"], **cms.REVIEWED_2024, "rows": 1, "ccn_count": 1,
+                 "national_rows": 6109, "bytes": 4153389, "multiple_report_ccns": 0, "irregular_periods": 0,
+                 "ending_outside_vintage": 0, "populated": {k: 1 for k in cms.MEASURES}}
+        path = folder / "cms_reports.parquet"
+        measures = ",".join(f"1::DECIMAL(24,4) AS {k}" for k in cms.MEASURES)
+        sql = f"""SELECT 2024::SMALLINT AS vintage_year, '2' report_id, '000001' ccn,
+            'Test Hospital' provider_name, DATE '2024-01-01' fiscal_start, DATE '2024-12-31' fiscal_end,
+            366 period_days, false irregular_period, DATE '{entry["publisher_modified"]}' publisher_modified,
+            '{entry["url"]}' url, '{entry["sha256"]}' source_sha256, {measures}"""
+        db.execute(f"COPY ({sql}) TO ? (FORMAT PARQUET)", [str(path)])
+        db.execute(f'CREATE TABLE cms_fy24 ({w.SCHEMAS["cms_fy24"]})')
+        db.execute("""INSERT INTO cms_fy24 (report_id,ccn,fiscal_start,fiscal_end,npr,income)
+                    VALUES ('2','000001','2024-01-01','2024-12-31',1,1)""")
+        return {"files": {path.name: w.digest(path)}, "catalog": catalog, "columns": cms.MEASURES,
+                "sources": {"2024": entry}, "omitted_editions": sorted(set(available) - {"2024"}),
+                "transform_sha256": w.digest(Path(cms.__file__)), "rows": 1}
+
     def test_optional_cms_history(self):
         with tempfile.TemporaryDirectory() as temp, w.duck().connect(":memory:") as db:
             folder = Path(temp)
-            path = folder / "cms_reports.parquet"
-            sql = """SELECT 2024::SMALLINT AS vintage_year, '2' report_id,'000001' ccn,
-                DATE '2024-01-01' fiscal_start, DATE '2024-12-31' fiscal_end,366 period_days,
-                DATE '2026-10-01' publisher_modified, 9 npr, 8 expense, 1 income, 1 medicaid,
-                2 cash, 4 current_assets, 2 current_liabilities, 2 salary, 1 fte, 5 assets, 3 liabilities,
-                'https://example.com/data' url, repeat('a',64) source_sha256"""
-            db.execute(f"COPY ({sql}) TO ? (FORMAT PARQUET)", [str(path)])
-            manifest = {"files": {path.name: w.digest(path)},
-                        "sources": {"2024": {"url": "https://example.com/data", "sha256": "a"*64}}}
+            manifest = self.cms_fixture(db, folder)
             (folder/"manifest.json").write_text(json.dumps(manifest), encoding="utf8")
-            w.import_history(db, folder)
-            self.assertEqual(db.execute("SELECT ccn,period_days FROM cms_history").fetchone(), ("000001",366))
-            path.write_bytes(b"broken")
+            result = w.import_history(db, folder)
+            self.assertEqual(result["rows"], 1)
+            self.assertEqual(len(db.execute("DESCRIBE cms_history").fetchall()), 26)
+            self.assertEqual(db.execute("""SELECT ccn,period_days,provider_name,irregular_period,service_income,
+                temporary_investments,depreciation,uncompensated_care FROM cms_history""").fetchone(),
+                ("000001", 366, "Test Hospital", False, 1, 1, 1, 1))
+            (folder/"cms_reports.parquet").write_bytes(b"broken")
             with self.assertRaisesRegex(ValueError, "Parquet digest"):
                 w.import_history(db, folder)
+
+    def test_cms_metadata_faults(self):
+        from census_explorer import cms_history as cms
+
+        with tempfile.TemporaryDirectory() as temp, w.duck().connect(":memory:") as db:
+            folder = Path(temp)
+            manifest = self.cms_fixture(db, folder)
+            path = folder/"manifest.json"
+            entry = manifest["sources"]["2024"]
+            for field, value, error in [
+                ("rows", 888, "coverage"), ("ccn_count", 12, "coverage"), ("populated", {}, "coverage"),
+                ("national_rows", 7000, "national"), ("bytes", 100000, "national"),
+                ("retrieved_utc", "2077-01-01T00:00:00+00:00", "timestamp"),
+                ("retrieved_utc", "2020-01-01T00:00:00+00:00", "timestamp"),
+                ("retrieved_utc", "2026-12-01T00:00:00", "timestamp"),
+                ("identifier", "changed", "source"), ("sha256", "a"*64, "digest"),
+            ]:
+                with self.subTest(field=field, value=value):
+                    db.execute("DROP TABLE IF EXISTS cms_history")
+                    altered = {**manifest, "sources": {"2024": {**entry, field: value}}}
+                    path.write_text(json.dumps(altered), encoding="utf8")
+                    with self.assertRaisesRegex(ValueError, error):
+                        w.import_history(db, folder)
+            path.write_text(json.dumps({**manifest, "rows": 2}), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "report count"):
+                w.import_history(db, folder)
+            path.write_text('{"sources": {}, "sources": {}}', encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "Duplicate JSON"):
+                w.import_history(db, folder)
+            desc = json.loads(cms.SOURCES.read_bytes())["sources"]["2023"]
+            manifest["sources"]["2023"] = {**entry, **desc}
+            manifest["omitted_editions"].remove("2023")
+            path.write_text(json.dumps(manifest), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "Duplicate or invalid"):
+                w.import_history(db, folder)
+
+    def test_cms_altered_parquet_rows(self):
+        with tempfile.TemporaryDirectory() as temp, w.duck().connect(":memory:") as db:
+            folder = Path(temp)
+            path = folder / "cms_reports.parquet"
+            manifest = self.cms_fixture(db, folder)
+            db.execute("CREATE TABLE panel AS SELECT * FROM read_parquet(?)", [str(path)])
+            for query, rows, error in [
+                ("SELECT * FROM panel UNION ALL SELECT * FROM panel", 2, "unique identity"),
+                ("SELECT * REPLACE ('a' AS report_id) FROM panel", 1, "dates or ID"),
+                ("SELECT * REPLACE (true AS irregular_period) FROM panel", 1, "dates or ID"),
+                ("SELECT * REPLACE ('other' AS url) FROM panel", 1, "source mismatch"),
+                ("SELECT * EXCLUDE (provider_name) FROM panel", 1, "schema mismatch"),
+            ]:
+                with self.subTest(query=query), tempfile.TemporaryDirectory() as tmp:
+                    candidate = Path(tmp)
+                    altered = candidate / path.name
+                    db.execute("DROP TABLE IF EXISTS cms_history")
+                    db.execute(f"COPY ({query}) TO ? (FORMAT PARQUET)", [str(altered)])
+                    manifest.update(rows=rows, files={path.name: w.digest(altered)})
+                    (candidate/"manifest.json").write_text(json.dumps(manifest), encoding="utf8")
+                    with self.assertRaisesRegex(ValueError, error):
+                        w.import_history(db, candidate)
+
+    def test_cms_reconcile_every_report_and_nullable_measure(self):
+        for field in ("report_id", "ccn", "fiscal_start", "fiscal_end", "npr", "income"):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temp, w.duck().connect(":memory:") as db:
+                folder = Path(temp)
+                manifest = self.cms_fixture(db, folder)
+                (folder/"manifest.json").write_text(json.dumps(manifest), encoding="utf8")
+                if field == "report_id":
+                    db.execute("UPDATE cms_fy24 SET report_id='3'")
+                else:
+                    db.execute(f"UPDATE cms_fy24 SET {field}=NULL")
+                with self.assertRaisesRegex(ValueError, "disagree"):
+                    w.import_history(db, folder)
 
     def test_native_schema_and_roundtrip(self):
         with tempfile.TemporaryDirectory() as temp, w.duck().connect(":memory:") as db:

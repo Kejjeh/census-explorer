@@ -14,4 +14,12 @@ The existing all-payer test scored 161 sites. Carry-forward MAE was 604.55 stays
 
 Paired ZIP effects hold prior share fixed at final area volume, round once and balance the share residual. Changes in shares do not identify transfers by individual patients. Flag suppression and missing coverage when measuring concentration. Separate demand, supply, reimbursement and fixed and variable cost assumptions. Preserve unmet volume under capacity constraints. Conditional simulation ranges reflect specified inputs and model choices.
 
-[Earlier methods](../ATLAS.md) describe the original Atlas and Model Lab. Update this record when introducing each estimator.
+[Earlier methods](../ATLAS.md) describe the original Atlas and Model Lab.
+
+## Detailed methods and evidence
+
+- [Release normalization and privacy](WAREHOUSE.md) and [CMS reporting periods](CMS_HISTORY.md) define analytical units.
+- [Filing risk, robust change flags and prediction intervals](MODELS.md) includes the eligibility rules, year-level calibration, baseline comparisons and historical coverage.
+- [Origin markets](MARKETS.md) covers payer definitions, paired effects, geographic precision, overlap and uncertainty in concentration.
+- [Scenario assumptions](SCENARIOS.md) detail the financial ledger, 2,000 simulated draws, competitive allocation and unallocated stays.
+- [Executive outputs](BRIEF.md) record what goes into a brief. See [independent checks](VALIDATION.md) before making claims from the results.
