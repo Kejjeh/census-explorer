@@ -1,0 +1,87 @@
+"""Prepare an additive Pages change set against a specific, verified Atlas release."""
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from .atlas import read, standalone
+from .config import CONFIG_DIR
+
+
+def encode(obj):
+    return json.dumps(obj, ensure_ascii=True, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def prepare(site, hcris, out):
+    if out.resolve().is_relative_to(site.resolve()):
+        raise ValueError("Use a separate staging directory")
+    web = CONFIG_DIR.parent / "web"
+    html = standalone(site, hcris)
+    match = re.search(r'id="records">(.+?)</script>', html, re.S)
+    seed = json.loads(match[1])
+    digests = read(site / "data/digests.json")
+    p = site / "data/hospitals"
+    index = read(p / "compare/index.json")
+    sources = read(p / "peers/index.json")["datasets"]
+
+    def part(key):
+        return {"file": key, "sha256": digests["files"][key]}
+
+    # Reuse existing public tables. No new SPARCS extracts belong in the release.
+    del seed["mix"], seed["icr"]
+    for county in seed["counties"].values():
+        del county["shape"]
+    for item in seed["sites"].values():
+        for k in ("history", "stay", "diagnoses", "infections"):
+            del item[k]
+    parts = seed["parts"] = {
+        "mix": part("data/hospitals/compare/" + index["mixes"]["sparcs"]["services"][0]["file"]),
+        "map": part("data/geography/county.json"),
+        "history": part("data/hospitals/compare/systems-site-history.json")
+    }
+    for label, key in (("stays", "sparcs_los"), ("diagnoses", "sparcs_diagnosis"), ("infections", "infection")):
+        parts[label] = part("data/hospitals/peers/" + sources[key]["periods"]["2024"]["file"])
+    for year, source in sources["finance"]["periods"].items():
+        parts[year] = part("data/hospitals/peers/" + source["file"])
+
+    page = html[:match.start(1)] + encode(seed) + html[match.end(1):]
+    page = page.replace("<script>", "<script>" + (web / "atlas-pages.js").read_text("utf-8") + "\n", 1)
+    page = page.replace("<noscript>", '<p class="lead" role="status">Loading verified hospital records…</p><noscript>')
+    page = page.replace("<title>New York", '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>New York')
+    changes = {"atlas.html": page}
+    for name in ("hospital-systems", "hospital-peers", "hospital-scorecard", "hospital-compare"):
+        key = name + ".html"
+        old = (site / key).read_text("utf-8")
+        changes[key] = old.replace("</div></header>", '<a href="atlas.html">Dashboard</a></div></header>', 1)
+        if old == changes[key]:
+            raise ValueError(f"Missing navigation in {key}")
+    home = (site / "hospitals/index.html").read_text("utf-8")
+    marker = '<a class="primary" href="../hospital-peers.html#mapCard">'
+    if marker not in home:
+        raise ValueError("Unexpected directory layout")
+    home = home.replace(marker, '<a class="primary" href="../atlas.html">Explore hospital trends →</a> '
+                       '<a class="text-link" href="../hospital-peers.html#mapCard">')
+    home = home.replace('href="../#hospitals/site/', 'href="../atlas.html#profile/')
+    if home.count("../atlas.html#profile/") != len(seed["sites"]):
+        raise ValueError("Incomplete profile links")
+    changes["hospitals/index.html"] = home
+    out.mkdir(parents=True, exist_ok=False)
+    for key, value in changes.items():
+        path = out / key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        raw = value.encode("utf-8")
+        path.write_bytes(raw)
+        digests["files"][key] = hashlib.sha256(raw).hexdigest()
+    digests["inventory"] = sorted(set(digests["inventory"]) | set(changes))
+    (out / "data").mkdir()
+    (out / "data/digests.json").write_bytes(encode(digests).encode("utf-8"))
+
+
+if __name__ == "__main__":
+    cmd = argparse.ArgumentParser(description=__doc__)
+    cmd.add_argument("--site", type=Path, required=True)
+    cmd.add_argument("--hcris", type=Path, required=True)
+    cmd.add_argument("--out", type=Path, required=True)
+    args = cmd.parse_args()
+    prepare(args.site, args.hcris, args.out)

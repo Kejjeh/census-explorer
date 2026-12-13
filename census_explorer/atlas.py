@@ -184,6 +184,7 @@ def build(data, registry, comparison, datasets, geo, web, costs=None):
                     median = days
                     break
         s.update(ownership=source["ownership"], address=source["address1"], zip=source["zip5"],
+                 opened=source.get("open_date"),
                  services=source["listed_services"], history=history.get(pfi, {}),
                  stay=[median, n], diagnoses=sorted(diagnoses[pfi], key=lambda r: -r[2])[:6],
                  infections=infections[pfi])

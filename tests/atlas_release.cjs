@@ -28,6 +28,10 @@ assert.equal(matched.length,10);assert.equal(matched[0].id,'1176');assert.equal(
 assert.equal(matched.reduce((a,r)=>a+r.delta,0),-1447);
 assert.equal(matched.reduce((a,r)=>a+r.all,0),4838);
 go('explore');click('bronx');assert.match(render(),/82,534/);assert.match(render(),/81,087/);
+location.hash='#explore?county=all&payer=all&from=2023&to=2024';events.hashchange();
+assert.match(render(),/92,710/);assert.match(render(),/73,545/);
+location.hash='#explore?county=Bronx&payer=Medicaid&from=2023&to=2024';events.hashchange();
+assert.match(render(),/82,534/);assert.match(render(),/81,087/);
 for(const key of ['profile','systems','compare','funding','map','markets','reports','data'])go(key);
 go('map');for(const layer of ['degree','beds','foreign'])change('layer',layer);
 click('zoom');assert.equal((render().match(/<path data-do="county:/g)||[]).length,62);

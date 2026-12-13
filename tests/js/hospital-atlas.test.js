@@ -16,7 +16,7 @@ test('benchmark excludes missing values and uses ties and even median',()=>{
  assert.equal(benchmark(null,[]).rank,null);
 });
 test('origin matrix includes unmatched in denominator and suppresses secondary cell',()=>{
- const rows=[['01',55],['2',22],['3',8],[null,15]].map(([permanent_facility_id,n])=>({zip_code_3_digits:'123',permanent_facility_id,n}));
+ const rows=[['01',55],['2',22],['3',8],[null,15]].map(([permanent_facility_id,n])=>({zip_code:'123',permanent_facility_id,n}));
  const r=originMatrix(rows,100,{'1':[55]});
  assert.deepEqual(r['123'],{total:100,sites:{1:55,2:22}});
  assert.throws(()=>originMatrix(rows,102,{}));

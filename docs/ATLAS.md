@@ -26,6 +26,19 @@ The output must be new and outside the reviewed site. Open it in a browser. Link
 7. Patient markets calculates straight-line distance between sites and share of facility volume by county. Load origins explicitly requests a statewide aggregate from NYSDOH. The result must reconcile with the release statewide and per site. Suppress cells below 11 with secondary suppression for a single small cell. Unknown and out-of-state prefixes stay out of origin rankings. ZIP prefixes do not identify individual addresses. The tool cannot estimate driving times or clinical suitability.
 8. Save sites locally and generate print, HTML and Excel XML reports. The watchlist flags changes of at least 10% from a positive prior count. A flag is a review cue. The workbook preserves each reporting unit on its own sheet.
 
+## Public release checks
+
+Use a verified checkout of the December Pages release and a new staging directory. These commands only prepare and verify files. They do not modify the existing checkout or push anything.
+
+```sh
+python -B -m census_explorer.atlas_pages --site /path/to/december/pages --hcris /path/to/CostReport_2024_Final.csv --out staging
+node tests/atlas_pages.cjs /path/to/december/pages staging
+```
+
+The seven-file overlay replaces the hospital directory, four supporting navigation headers and the digest inventory, then adds the public dashboard. It reads 21 pre-existing release tables from the same origin and checks each digest. The public view and workbook mask small SPARCS counts and extra payer cells. The existing underlying public tables are unchanged. Inpatient volume comparisons flag a possible partial baseline using the HFIS opening date. This can reflect a new identifier, and prior campuses may appear under different identifiers.
+
+Explore links can carry county, payer, start year, end year and sort order. Saved lists remain local. The 2024 SPARCS API field for three-digit origins is `zip_code`. Check the live request after each annual refresh.
+
 ## Weekly source review
 
 The source review workflow runs at 13:17 UTC on Mondays once installed on the default branch. Manual retrieval is explicit.

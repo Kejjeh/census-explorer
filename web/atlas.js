@@ -37,9 +37,9 @@ function originMatrix(rows,total,siteTotals) {
   const byArea={},seen=new Set(), counts={};
   let n=0;
   for(const r of rows) {
-    const zip=/^\d{3}$/.test(r.zip_code_3_digits)?r.zip_code_3_digits:'Other';
+    const zip=/^\d{3}$/.test(r.zip_code)?r.zip_code:'Other';
     const id=/^\d+$/.test(r.permanent_facility_id)?String(Number(r.permanent_facility_id)):'unknown';
-    const key=JSON.stringify([r.zip_code_3_digits,r.permanent_facility_id]);
+    const key=JSON.stringify([r.zip_code,r.permanent_facility_id]);
     const count=Number(r.n);
     if(!Number.isSafeInteger(count)||count<1||seen.has(key))throw Error('Invalid or duplicate origin count.');
     seen.add(key); n+=count;
@@ -66,10 +66,16 @@ function spreadsheet(sheets){
       v==null?'<Cell/>':`<Cell><Data ss:Type="${available(v)?'Number':'String'}">${esc(v)}</Data></Cell>`).join('')+'</Row>').join('')+'</Table></Worksheet>').join('')+'</Workbook>';
 }
 if(typeof module!=='undefined')module.exports={benchmark,changes,pct,miles,originMatrix,spreadsheet,usingPayer};
-if(typeof document!=='undefined') startAtlas();
-function startAtlas(){
+if(typeof document!=='undefined'){
+  const seed=JSON.parse(document.getElementById('records').textContent);
+  if(!seed.parts) startAtlas(seed);
+  else hydrateAtlas(seed,readPublishedPart).then(startAtlas).catch(()=>{
+    document.getElementById('main').innerHTML='<h1>We couldn’t verify every source file.</h1><p class="lead">The site may be updating. Refresh this page or use the hospital directory.</p><a href="hospitals/">Hospital directory</a>';
+  });
+}
+function startAtlas(D){
 const $=id=>document.getElementById(id);
-const D=JSON.parse($('records').textContent), S=D.sites, ids=Object.keys(S), years=Object.keys(D.mix);
+const S=D.sites, ids=Object.keys(S), years=Object.keys(D.mix);
 const tabs={explore:'Explore',profile:'Hospitals',systems:'Health systems',compare:'Compare',map:'Maps',funding:'Funding',markets:'Patient markets',reports:'Reports',data:'Data library'};
 const legacy=path=>location.protocol==='file:'?'https://kejjeh.github.io/census-explorer/'+path:path;
 document.querySelectorAll('.legacy').forEach(a=>a.href=legacy(a.getAttribute('href')));
@@ -99,7 +105,7 @@ const choices=[...new Set(ids.map(x=>S[x].county))].sort();
 const pickCounty=()=>select('county','Hospital county',[['all','New York State'],...choices],county);
 const scope=()=>ids.filter(x=>county==='all'||S[x].county===county);
 const pickSite=()=>select('hospital','Focus hospital',ids.map(i=>[i,S[i].name+' · '+i]).sort((a,b)=>a[1].localeCompare(b[1])),id);
-const pickYear=()=>select('year','End year',years.slice(1),year)+select('prior','Start year',years.filter(y=>y<year),prior);
+const pickYear=()=>select('prior','Start year',years.filter(y=>y<year),prior)+select('year','End year',years.slice(1),year);
 const toggles=x=>`<div class="actions">${button('tray:'+x,tray.includes(x)?'Remove from comparison':'+ Compare') }${button('watch:'+x,watch.includes(x)?'Unsave':'Save hospital','primary')}<a class="btn" href="#reports/${x}">Brief</a></div>`;
 const scopeCount=(field,k)=>k?ids.filter(x=>S[x][field]===k).length:0;
 const cms=x=>{const a=D.reports[S[x].ccn];return a?.length===1?a[0]:{}};
@@ -140,13 +146,20 @@ function explore(){
  const before=sum(c.map(r=>r.before)), after=sum(c.map(r=>r.after)),delta=after-before;
  const seq=years.map(y=>[y,c.length&&c.every(r=>available(usingPayer(D.mix[y][r.id],payer)))?sum(c.map(r=>usingPayer(D.mix[y][r.id],payer))):null]);
  const top=c[0],coverage=c.length+' of '+list.length+' current sites';
+ const flagged=c.filter(r=>S[r.id].opened>prior+'-01-01');
+ const adjusted=delta-sum(flagged.map(r=>r.delta));
+ const caveat=flagged.length?info('<strong>Check the baseline.</strong> '+flagged.length+
+   (flagged.length===1?' matched site has':' matched sites have')+' an HFIS opening date after January 1, '+prior+
+   '. '+link(flagged[0].id)+' is listed from '+esc(S[flagged[0].id].opened)+'. '+
+   (flagged.length<c.length?'Excluding all flagged sites gives '+diff(adjusted)+' across '+(c.length-flagged.length)+' sites. ':'')+
+   'A new identifier or a partial year can affect the comparison.'): '';
  const ranked=[...c].sort((a,b)=>order==='up'?b.delta-a.delta:order==='down'?a.delta-b.delta:0);
  const certs=[...new Set(list.map(x=>S[x].certificate).filter(Boolean))];
  const shifts=certs.map(k=>[k,D.icr[prior]?.[k],D.icr[year]?.[k]]).filter(([,a,b])=>available(a?.result)&&available(b?.result)).sort((a,b)=>Math.abs(b[2].result-b[1].result)-Math.abs(a[2].result-a[1].result));
  return head('01 &nbsp; / &nbsp; Statewide discovery','What changed in New York hospitals?','Compare the same reporting hospitals across two years. Select a hospital to investigate its trends.')+
- controls(pickCounty(),select('payer','Primary payer',[[-1,'All payers'],...D.groups.map((g,i)=>[i,g])],payer),pickYear(),button('bronx','Bronx · Medicaid'),button('reset','Reset'))+
+ controls(pickCounty(),select('payer','Primary payer',[[-1,'All payers'],...D.groups.map((g,i)=>[i,g])],payer),pickYear(),button('bronx','Bronx · Medicaid'),button('reset','Reset'),button('share','Copy link'))+
  (c.length?stats(tile('Change',diff(delta),percent(pct(delta,before))+' vs '+prior),tile(prior+' discharges',fmt(before),group),tile(year+' discharges',fmt(after),group),tile('Reporting sites',coverage.split(' current')[0],'Matched in both years'))+
- both(panel(esc(group)+' discharges',note('Fixed group across the trend. Gaps indicate incomplete annual coverage.')+trend(group,seq)+button('svg','Download chart')),
+ caveat+both(panel(esc(group)+' discharges',note('Fixed group across the trend. Gaps indicate incomplete annual coverage.')+trend(group,seq)+button('svg','Download chart')),
  panel('Largest changes',note('Ranked by absolute change in discharges, '+prior+'–'+year)+bars(c.slice(0,5).map(r=>[link(r.id),pct(Math.abs(r.delta),Math.abs(top.delta)),diff(r.delta)]))+
  info(link(top.id)+' accounted for '+sign(top.delta)+' discharges of change. The remaining '+(c.length-1)+' sites combined changed by '+sign(delta-top.delta)+'.')),'grid')+
  panel('Hospital contributions',controls(select('order','Sort by',[['abs','Largest movement'],['up','Largest increase'],['down','Largest decline']],order),button('export','Export workbook'))+
@@ -295,9 +308,9 @@ function mapPage(){
  table(['Hospital','Acute beds','2024 stays'],list.map(x=>[link(x),fmt(S[x].beds),fmt(D.mix['2024'][x]?.[0])]))) ,'grid');
 }
 const originUrl='https://health.data.ny.gov/resource/sf4k-39ay.json?'+new URLSearchParams({
- '$select':'zip_code_3_digits,permanent_facility_id,count(*) as n',
- '$group':'zip_code_3_digits,permanent_facility_id',
- '$order':'zip_code_3_digits,permanent_facility_id','$limit':'50000'
+ '$select':'zip_code,permanent_facility_id,count(*) as n',
+ '$group':'zip_code,permanent_facility_id',
+ '$order':'zip_code,permanent_facility_id','$limit':'50000'
 });
 async function loadOrigins(){
  status='Requesting aggregated counts from New York State…';render();
@@ -397,14 +410,29 @@ function render(){
  $('nav').innerHTML=Object.entries(tabs).map(([k,n])=>`<a href="#${k}${['explore','data'].includes(k)?'':'/'+id}" ${k===tab?'aria-current="page"':''}>${n}</a>`).join('');
  $('tray').textContent='Compare · '+tray.length;$('saved').textContent='Saved · '+watch.length;
  document.title=tabs[tab]+' · New York Hospital Atlas';
- $('main').innerHTML=pages[tab]();
+ $('main').innerHTML=pages[tab]()+ (D.parts?note('Counts of 1–10 are hidden in SPARCS volume and diagnosis tables. Additional payer cells may be hidden to prevent reconstruction. A dash also marks unavailable data.'):'');
 }
 function route(){
- const [key,x]=location.hash.slice(1).split('/');
+ const [path,params]=location.hash.slice(1).split('?');
+ const [key,x]=path.split('/');
  if(key==='main')return;
  tab=Object.hasOwn(tabs,key)?key:'explore';
+ if(tab==='explore'&&params){
+   const q=new URLSearchParams(params);
+   county=choices.includes(q.get('county'))?q.get('county'):'all';
+   payer=D.groups.indexOf(q.get('payer'));
+   year=years.slice(1).includes(q.get('to'))?q.get('to'):'2024';
+   prior=years.includes(q.get('from'))&&q.get('from')<year?q.get('from'):String(+year-1);
+   order=['abs','up','down'].includes(q.get('order'))?q.get('order'):'abs';
+ }
  if(ids.includes(x)){if(x!==id||tab==='map'){area=S[x].fips;zip='';system=''}id=x}
  render();$('main').focus({preventScroll:true});window.scrollTo(0,0);
+}
+function shareFilters(){
+ if(tab!=='explore'||!/^https?:$/.test(location.protocol))return;
+ const q=new URLSearchParams({county,payer:D.groups[payer]||'all',from:prior,to:year});
+ if(order!=='abs')q.set('order',order);
+ history.replaceState(null,'','#explore?'+q);
 }
 function suggest(){
  const q=$('find').value.toLowerCase().trim().replace(/^(?:pfi +)?0*(\d+)$/, '$1');
@@ -434,13 +462,21 @@ document.addEventListener('change',e=>{
    case 'zip':zip=v;break;
    default:return;
  }
- render();$(k)?.focus({preventScroll:true});
+ shareFilters();render();$(k)?.focus({preventScroll:true});
 });
 document.addEventListener('click',e=>{
  if(e.target!==$('find')){$('suggest').hidden=true;$('find').value=''}
  const action=e.target.closest('[data-do]')?.dataset.do;
  if(!action)return;
  const [key,x]=action.split(':');
+ if(key==='share'){
+   if(!/^https?:$/.test(location.protocol)){notify('Open the published page to share a link.');return}
+   shareFilters();
+   if(!navigator.clipboard){notify('Copy the link from your address bar.');return}
+   navigator.clipboard.writeText(location.href).then(()=>notify('Link copied with the current filters.'),
+     ()=>notify('Copy the link from your address bar.'));
+   return;
+ }
  if(key==='watch'||key==='tray'){
   const list=key==='watch'?watch:tray;
   if(list.includes(x))list.splice(list.indexOf(x),1);else list.push(x);
@@ -463,6 +499,7 @@ document.addEventListener('click',e=>{
    el.querySelectorAll('details').forEach(d=>d.open=true);
    download('NY-PFI-'+id+'.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(S[id].name)+'</title><style>'+document.querySelector('style').textContent+'</style><main class="wrap"><h1>New York Hospital Atlas</h1>'+el.innerHTML+'</main></html>','text/html');return;
  }
+ shareFilters();
  const scroller=e.target.closest('.scroll'),pos=scroller?.scrollTop;
  render();
  const next=Array.from(document.querySelectorAll('[data-do]')).find(a=>a.dataset.do===action);
