@@ -1,6 +1,6 @@
 'use strict';
 globalThis.AtlasRelease=(()=>{
- const pins={"accounts":"99484925e4a34699ec970f9d7edd31e9a16aeae530bcf9591e4293a17c435480","funding":"b608a0b4501437931fa583136bb746f98bfd48c5543d78a23c6994ec790c5f8f","benchmarks":"01cecfdf52bb46d8e4bfd6fdd3eb0890affaf90f19a5183a3d552ee103fffe60","evidence":"4ee982cf5c723681b78687fad75d4909e5059e4cd08b157ebf69842b63ddf856","access":"4eae7a9c9c21612bda05340de3f7452d5540fa184ca9c31522db6f0535cbda97"};
+ const pins={"accounts":"99484925e4a34699ec970f9d7edd31e9a16aeae530bcf9591e4293a17c435480","funding":"b608a0b4501437931fa583136bb746f98bfd48c5543d78a23c6994ec790c5f8f","benchmarks":"01cecfdf52bb46d8e4bfd6fdd3eb0890affaf90f19a5183a3d552ee103fffe60","evidence":"4ee982cf5c723681b78687fad75d4909e5059e4cd08b157ebf69842b63ddf856","access":"4eae7a9c9c21612bda05340de3f7452d5540fa184ca9c31522db6f0535cbda97","directed":"9fa4796780911bcc9f7dcb1ea83ee338f423038d5a6daa0949e8cc9b3296f1af"};
  async function load(data,key){
    if(!Object.hasOwn(pins,key))throw Error('Unknown summary');
    if(data[key])return;

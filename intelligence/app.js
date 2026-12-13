@@ -253,6 +253,9 @@ async function render(restore){
      root.innerHTML='<p class="card" role="status">Checking source records…</p>';
      const tasks=(extended[view]||[]).map(k=>AtlasRelease.load(data,k));
      if(['finance','scenarios','projection','benchmarks','executive','studio'].includes(view))tasks.push(AtlasPayers.load(data));
+     if(view==='funding')tasks.push(AtlasRelease.load(data,'directed').catch(()=>{
+       if(token===seq)$('notice').textContent='The separate Medicaid rate schedule could not be verified. Filing history remains available.';
+     }));
      await Promise.all(tasks);
      if(token!==seq)return;
    }
