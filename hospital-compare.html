@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="comparison-digest" content="97262fab8a5b448d3fff22fb637e4b260244354fb18b7de24f01a5d77becc83f"><title>Compare hospitals · New York Hospital Atlas</title>
+<meta name="comparison-digest" content="0d2a078dcd12aca55830701561ab35a00312f47cd60e36fb0eb9add10adf65e4"><title>Compare hospitals · New York Hospital Atlas</title>
 <link rel="stylesheet" href="hospital-compare.css"><script defer src="hospital-compare.js"></script></head>
 <body><header><div><a href="./#hospitals">New York Hospital Atlas</a><a href="hospital-peers.html">All measures</a></div></header>
 <main><a id="back" href="./#hospitals">← Hospital directory</a>
@@ -12,12 +12,14 @@
 <label>HFIS hospital type<select id="type"></select></label><label>Staffed adult acute-care beds<select id="beds"><option value="">Any bed count</option><option value="0-49">0–49</option><option value="50-149">50–149</option><option value="150-299">150–299</option><option value="300+">300 or more</option></select></label>
 <label>Hospital to add<select id="candidate"></select></label><button id="add" type="button">Add peer</button></div>
 <p id="pool"></p><small id="filterNote"></small><div id="selection" aria-label="Selected hospitals"></div></section>
-<nav id="categories" aria-label="Trend categories"><button data-tab="safety">Patient safety</button><button data-tab="infection">Infections</button><button data-tab="payer">Payer mix</button></nav>
+<nav id="categories" aria-label="Trend categories"><button data-tab="safety">Patient safety</button><button data-tab="infection">Infections</button><button data-tab="cms_outcomes">CMS readmissions</button><button data-tab="readmissions">NY readmissions</button><button data-tab="payer">Audited payer mix</button><button data-tab="sparcs">Discharges by payer</button></nav>
 <section class="panel"><div class="top"><div><h2 id="chartTitle">Trend</h2><p id="scopeNote"></p></div><button id="share" type="button">Copy comparison link</button></div>
 <label id="shareFallback" hidden>Comparison link<input id="link" readonly></label><p id="message" role="status"></p>
 <div class="fields controls"><label id="serviceLabel" hidden>Service and denominator<select id="service"></select></label><label><span id="metricLabel">Measure</span><select id="measure"></select></label></div>
+<div class="fields controls" id="mixControls" hidden><label>Composition year<select id="mixYear"></select></label></div><div id="composition"></div>
 <p id="method"></p><p id="benchmarkNote"></p><div id="plot"></div><div id="legend"></div>
 <p id="chartStatus" role="status"></p><button id="retry" type="button" hidden>Retry trend</button>
 <details id="details"><summary>Annual values and sources</summary><div id="table" class="scroll"></div></details>
+<details id="peerEvidence" hidden><summary>Who is in the peer benchmark?</summary><label>Reporting period<select id="inspectPeriod"></select></label><div class="scroll" id="inspectTable"></div></details>
 <div class="exports"><button id="printBrief" disabled>Print / save PDF</button><button id="exportBrief" disabled>Download brief (HTML)</button></div>
 </section></div><noscript>Enable JavaScript to compare hospital trends.</noscript></main><article id="printCopy" hidden></article></body></html>

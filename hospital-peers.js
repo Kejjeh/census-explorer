@@ -133,11 +133,16 @@ async function init() {
     const basis=audited?$('payerBasis').value:'All inpatient discharges';
     $('payerTotal').textContent=basis+' · '+mix.denominator.toLocaleString('en-US')+' '+(/days/i.test(basis)?'days':'discharges')+' · '+$('period').value+
       (mix.blank?' · '+mix.blank+' original payer '+(mix.blank===1?'cell was':'cells were')+' left blank. Shares use reported counts.':'');
-    for(const g of mix.groups){
-      const line=node('div',''),track=node('span',''),fill=node('i','');
-      line.className='mixrow';track.className='histtrack';
-      const pct=g.count/mix.denominator*100;fill.style.width=pct+'%';track.append(fill);
-      line.append(node('span',g.name),track,node('b',g.known?V.formatStat('payer',3,pct,{9:'%'})+' · '+g.count.toLocaleString('en-US'):'Unreported'));
+    const stacked=node('div','');stacked.className='payer-stack';stacked.setAttribute('aria-label','Shares of reconciled '+basis);body.append(stacked);
+    for(const group of V.payerOrder){
+      const g=mix.groups.find(item=>item.name===group)||{name:group,count:0,known:audited?0:1,lines:[]};
+      const line=node('div',''),fill=node('i','');
+      line.className='mixrow mixkey';
+      const pct=g.count/mix.denominator*100;fill.style.width=pct+'%';fill.style.background=V.payerColor[V.payerOrder.indexOf(g.name)];
+      fill.title=g.name+' · '+pct.toFixed(2)+'%';if(g.count>0)stacked.append(fill);
+      const key=node('i','');key.style.cssText='display:inline-block;width:.75em;height:.75em;margin-right:.4em;background:'+fill.style.background;
+      const label=node('span','');label.append(key,document.createTextNode(g.name));
+      line.append(label,node('b',g.known?V.formatStat('payer',3,pct,{9:'%'})+' · '+g.count.toLocaleString('en-US'):'Unreported'));
       body.append(line);
       const name=node('h3',g.name),ul=node('ul','');
       for(const [label,n] of g.lines)ul.append(node('li',label+' — '+(n===null?'unreported':n.toLocaleString('en-US'))));

@@ -61,16 +61,11 @@ const HospitalVisuals = (() => {
     const at=label.lastIndexOf(' · ');
     return at<0?null:[label.slice(0,at),label.slice(at+3)];
   }
-  function payerGroup(label){
-    const s=label.toLowerCase().trim();
-    if(['medicare','hmo/medicare'].includes(s))return 'Medicare';
-    if(['medicaid','medicaid ffs','hmo/phsp medicaid'].includes(s))return 'Medicaid';
-    if(s.startsWith('essential plan '))return 'Essential Plan';
-    if(['blue cross/blue shield','private health insurance','commercial indemnity ins','commercial indemnity insurance',
-      'non profit indemnity ins','profit indemnity insurance','self insured'].includes(s))return 'Commercial & self-insured';
-    if(['self-pay','uninsured self pay','uninsured/self pay'].includes(s)||s.startsWith('free (charity'))return 'Self-pay & charity care';
-    return 'Other or unspecified';
-  }
+  const payerLabels=typeof module==='object' && module.exports ? require('../config/hospital_payer_groups.json') : {"Commercial": ["Blue Cross", "Blue Cross/Blue Shield", "Insurance Company", "Private Health Insurance", "Commercial Indemnity Ins", "Commercial indemnity insurance", "Non Profit Indemnity Ins", "profit indemnity insurance", "Self Insured"], "Other government": ["Government", "Essential Plan 1, 2", "Essential Plan 3, 4", "Essential Plan 200-250", "CHAMPUS", "Department of Corrections", "Federal/State/Local/VA", "Other Federal Program", "Title V"], "Medicaid": ["Medicaid", "Medicaid FFS", "HMO/PHSP Medicaid"], "Medicare": ["Medicare", "HMO/Medicare"], "Other": ["", "Unknown", "Miscellaneous/Other", "Other Non-Federal Program", "Managed Care, Unspecified", "HMO/PSHP Other", "Self-Pay", "Uninsured Self Pay", "uninsured/self pay", "Courtesy", "Free (Charity, Hill-Burton)", "Free (charity, hill-buton)", "No Fault", "Workers Comp", "Workers Compensation"]};
+  const payerOrder=Object.keys(payerLabels);
+  const payerColor=['#166761','#be792d','#58458a','#3064aa','#767c79'];
+  const labelIndex=new Map(Object.entries(payerLabels).flatMap(([group,labels])=>labels.map(label=>[label.trim().toLowerCase(),group])));
+  function payerGroup(label){return labelIndex.get(label.trim().toLowerCase());}
   function payerMix(rows,dataset){
     const audited=dataset==='payer',groups=new Map(),seen=new Set(),bases=new Set(),ids=new Set();
     let denominator=null,sum=0,blank=0;
@@ -88,6 +83,7 @@ const HospitalVisuals = (() => {
         denominator=d;
       }
       const label=parts[1],group=payerGroup(label),value=number(row[audited?5:3]);
+      if(!group)return {error:"Payer label requires review: "+label};
       if(!groups.has(group))groups.set(group,{name:group,count:0,known:0,lines:[]});
       const bucket=groups.get(group);
       if(value===null&&audited&&row[8]==='Source omitted payer cell'){
@@ -99,7 +95,7 @@ const HospitalVisuals = (() => {
     if(!audited)denominator=sum;
     if(!denominator)return {error:'No positive discharge or service total is available for this selection.'};
     if(sum!==denominator)return {error:'The reported payer counts do not reconcile to the service total.'};
-    return {denominator,blank,groups:[...groups.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name))};
+    return {denominator,blank,groups:[...groups.values()].sort((a,b)=>payerOrder.indexOf(a.name)-payerOrder.indexOf(b.name))};
   }
   function summary(rows,index,eligible){
     let min=Infinity,max=-Infinity,count=0,whole=true;
@@ -210,6 +206,6 @@ const HospitalVisuals = (() => {
       }
     };
   }
-  return {groups,stats,facets,base,siteScopes,summary,number,formatStat,signedScale,signedTrack,payerParts,payerGroup,payerMix,chart,ranked,makeMap};
+  return {groups,stats,facets,base,siteScopes,summary,number,formatStat,signedScale,signedTrack,payerParts,payerGroup,payerMix,payerColor,payerOrder,chart,ranked,makeMap};
 })();
 if(typeof module!=='undefined')module.exports=HospitalVisuals;
