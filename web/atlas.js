@@ -50,14 +50,22 @@ function originMatrix(rows,total,siteTotals) {
   }
   if(n!==total||!Object.keys(byArea).some(k=>k!=='Other')||
      Object.entries(siteTotals).some(([id,v])=>counts[id]!==v[0]))throw Error('The source has changed or is incomplete. Review the release before joining it.');
+  const hiddenBySite={};
   for(const area of Object.values(byArea)) {
     const hidden=Object.keys(area.sites).filter(id=>area.sites[id]<11);
-    for(const id of hidden)delete area.sites[id];
+    for(const id of hidden){delete area.sites[id];hiddenBySite[id]=(hiddenBySite[id]||0)+1}
     if(hidden.length===1){
       const least=Object.keys(area.sites).sort((a,b)=>area.sites[a]-area.sites[b])[0];
-      delete area.sites[least];
+      if(least){delete area.sites[least];hiddenBySite[least]=(hiddenBySite[least]||0)+1}
     }
   }
+  // A known hospital total can also reveal a single withheld origin.
+  for(const [id,nHidden] of Object.entries(hiddenBySite)){
+    if(nHidden!==1)continue;
+    const least=Object.values(byArea).filter(area=>area.sites[id]).sort((a,b)=>a.sites[id]-b.sites[id])[0];
+    if(least)delete least.sites[id];
+  }
+  for(const [z,area] of Object.entries(byArea))if(area.total<11)delete byArea[z];
   return byArea;
 }
 function spreadsheet(sheets){
@@ -154,12 +162,17 @@ function explore(){
    (flagged.length<c.length?'Excluding all flagged sites gives '+diff(adjusted)+' across '+(c.length-flagged.length)+' sites. ':'')+
    'A new identifier or a partial year can affect the comparison.'): '';
  const ranked=[...c].sort((a,b)=>order==='up'?b.delta-a.delta:order==='down'?a.delta-b.delta:0);
+ const marketSite=county==='all'?id:top?.id||id;
+ const marketLink='#markets/'+marketSite+'?'+esc(new URLSearchParams({
+   year:+year>=2019?year:'2024',base:+prior>=2019?prior:'2023',
+   payer:marketGroups.includes(group)?group:'All',look:'change'
+ }).toString());
  const certs=[...new Set(list.map(x=>S[x].certificate).filter(Boolean))];
  const shifts=certs.map(k=>[k,D.icr[prior]?.[k],D.icr[year]?.[k]]).filter(([,a,b])=>available(a?.result)&&available(b?.result)).sort((a,b)=>Math.abs(b[2].result-b[1].result)-Math.abs(a[2].result-a[1].result));
  return head('01 &nbsp; / &nbsp; Statewide discovery','What changed in New York hospitals?','Compare the same reporting hospitals across two years. Select a hospital to investigate its trends.')+
  controls(pickCounty(),select('payer','Primary payer',[[-1,'All payers'],...D.groups.map((g,i)=>[i,g])],payer),pickYear(),button('bronx','Bronx · Medicaid'),button('reset','Reset'),button('share','Copy link'))+
  (c.length?stats(tile('Change',diff(delta),percent(pct(delta,before))+' vs '+prior),tile(prior+' discharges',fmt(before),group),tile(year+' discharges',fmt(after),group),tile('Reporting sites',coverage.split(' current')[0],'Matched in both years'))+
- caveat+`<div class="launch"><a href="#markets/${id}"><b>Patient markets ↗</b> Trace ZIP origins and compare six years</a><a href="#ed/${id}"><b>Emergency care ↗</b> Visits, admissions and occupancy</a><a href="#timeline/${id}"><b>Service history ↗</b> Projects, funding and mergers</a></div>`+both(panel(esc(group)+' discharges',note('Fixed group across the trend. Gaps indicate incomplete annual coverage.')+trend(group,seq)+button('svg','Download chart')),
+ caveat+`<div class="launch"><a href="${marketLink}"><b>Patient markets ↗</b> Map payer shares and compare hospitals</a><a href="#ed/${id}"><b>Emergency care ↗</b> Visits, admissions and occupancy</a><a href="#timeline/${id}"><b>Service history ↗</b> Projects, funding and mergers</a></div>`+both(panel(esc(group)+' discharges',note('Fixed group across the trend. Gaps indicate incomplete annual coverage.')+trend(group,seq)+button('svg','Download chart')),
  panel('Largest changes',note('Ranked by absolute change in discharges, '+prior+'–'+year)+`<div class="bars">${c.slice(0,5).map(r=>`<div><div class="row">${link(r.id)}${diff(r.delta)}</div><div class="diverge"><i class="${r.delta<0?'loss':'gain'}" style="width:${(pct(Math.abs(r.delta),Math.abs(top.delta))||0)/2}%"></i></div></div>`).join('')}</div>`+
  info(link(top.id)+' accounted for '+sign(top.delta)+' discharges of change. The remaining '+(c.length-1)+' sites combined changed by '+sign(delta-top.delta)+'.')),'grid')+
  lab.bridge(list,prior,year,payer,group)+
@@ -310,19 +323,20 @@ function mapPage(){
  table(['Hospital','Acute beds','2024 stays'],list.map(x=>[link(x),fmt(S[x].beds),fmt(D.mix['2024'][x]?.[0])]))) ,'grid');
 }
 function markets(){
+ if(market.brief())return market.page();
  const s=S[id],point=s.point;
  const nearby=point?ids.filter(x=>x!==id&&S[x].point).map(x=>[x,miles(point,S[x].point)]).sort((a,b)=>a[1]-b[1]):[];
  const inside=nearby.filter(([,d])=>d<=radius);
  const staffed=inside.filter(([x])=>available(S[x].beds));
  const local=ids.filter(x=>S[x].fips===s.fips&&D.mix['2024'][x]);
  const n=sum(local.map(x=>D.mix['2024'][x][0]));
- return market.page()+controls(select('radius','Nearby radius · miles',[5,10,15,30,60],radius))+
+ return market.page()+'<details><summary>Nearby alternatives and county hospital volumes</summary>'+controls(select('radius','Nearby radius · miles',[5,10,15,30,60],radius))+
  both(panel('Nearby alternatives',note('If the selected site were unavailable, these are the closest other mapped New York hospital locations.')+
  (point?stats(tile('Within '+radius+' miles',inside.length,'Other mapped sites'),tile('Reported beds',staffed.length?fmt(sum(staffed.map(([x])=>S[x].beds))):'—',staffed.length+' sites with bed data'))+
  table(['Hospital','Miles','Beds'],nearby.slice(0,10).map(([x,d])=>[link(x),fmt(d,1),fmt(S[x].beds)])):note('No mapped location.'))+
  note('Straight-line distances between sites. This excludes out-of-state sites and cannot establish travel time, available beds, emergency access or equivalent services.')),
  panel('Facility volume · '+esc(s.county)+' County',note('Share of '+fmt(n)+' 2024 discharges at '+local.length+' linked hospital sites located in this county, regardless of patient residence.')+
- bars(local.sort((a,b)=>D.mix['2024'][b][0]-D.mix['2024'][a][0]).map(x=>[link(x),pct(D.mix['2024'][x][0],n),percent(pct(D.mix['2024'][x][0],n))]))));
+ bars(local.sort((a,b)=>D.mix['2024'][b][0]-D.mix['2024'][a][0]).map(x=>[link(x),pct(D.mix['2024'][x][0],n),percent(pct(D.mix['2024'][x][0],n))]))))+'</details>';
 }
 
 function download(name,content,type){
@@ -441,7 +455,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('suggest').hidden
 document.addEventListener('change',e=>{
  const v=e.target.value,k=e.target.id;
  switch(k){
-   case 'hospital':location.hash=tab+'/'+v;return;
+   case 'hospital':if(tab==='markets'){market.selectHospital(v);break}location.hash=tab+'/'+v;return;
    case 'county':county=v;break;
    case 'payer':payer=+v;break;
    case 'year':year=v;if(prior>=year)prior=String(+year-1);break;
@@ -456,7 +470,9 @@ document.addEventListener('change',e=>{
    case 'radius':radius=+v;break;
    default:if(!market.set(k,v)&&!lab.set(k,v))return;
  }
- shareFilters();render();$(k)?.focus({preventScroll:true});
+ shareFilters();render();
+ if(k==='radius'&&$(k)?.closest?.('details'))$(k).closest('details').open=true;
+ $(k)?.focus({preventScroll:true});
 });
 document.addEventListener('click',e=>{
  if(e.target!==$('find')){$('suggest').hidden=true;$('find').value=''}

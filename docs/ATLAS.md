@@ -11,6 +11,7 @@ python -B -m census_explorer.atlas --site /path/to/reviewed/site --hcris /path/t
 python -B -m unittest tests.test_atlas
 node --test tests/js/hospital-atlas.test.js
 node --test tests/js/hospital-v3.test.js
+node --test tests/js/hospital-markets.test.js
 node tests/atlas_release.cjs atlas.html
 ```
 
@@ -36,6 +37,20 @@ The output must be new and outside the reviewed site. Open it in a browser. Link
 - Case costs match APR-DRG, severity and year. Each contributing cell requires 11 or more stays. The expected cost uses discharge-weighted means from at least three other facilities, weighted by the focus hospital's own counts. The index is 100 times observed over expected. Residual clinical and geographic differences remain.
 - Funding distinguishes announced awards from preliminary ceilings and reported Medicare cost-report amounts. The event history combines registry openings, selected transfers, CMS provider transactions and certificate-of-need status dates. Closure and award coverage is partial. Project costs are proposed amounts. Workforce shows reporting-provider FTEs and salaries, plus NYSDOH staffing-plan links where verified.
 - Prices covers three Stony Brook hospitals. Keep plan, setting, billing code, modifier and charge type together. A percentage, formula or absent row cannot be used as a negotiated dollar amount. The published amounts do not estimate patient liability.
+
+## Payer markets and change analysis
+
+Open the [Bronx Medicaid comparison](https://kejjeh.github.io/census-explorer/atlas.html#markets/1176?zip=104&payer=Medicaid&year=2024&base=2023&view=change). Load the selected pair or all six years. The state receives a query for counts grouped by ZIP, permanent facility ID and primary payer. No link contains underlying records. A shared link restores the payer, area, focus, comparison, view and map controls. It never initiates a query.
+
+Each year's aggregate must reconcile to the archived SPARCS statewide count and the available linked hospitals. The three payer groups also reconcile to separately pinned statewide counts and each reportable site count of at least 11. The pinned counts are sums over the annual payer summaries in the December release. They include destinations outside the current directory. Medicaid and Medicare use their matching primary categories. Commercial combines Blue Cross/Blue Shield and Private Health Insurance. Unspecified managed care is part of the all-payer total only. An unverified response cannot populate payer markets. A separate retry can request an all-payer matrix.
+
+Small counts, complementary cells and unreportable origins remain blank. Additional masking protects the hospital total when only one origin is withheld. For each hospital and ZIP, the payer display also checks the difference from the all-payer total and the remainder after subtracting visible payer categories. This display policy is distinct from the state's underlying public file.
+
+- **Flow map** ranks hospitals for an origin or origins for a hospital. The denominator always includes records outside the visible frame and the published rankings. Each year button changes the selected year. Selecting the comparison year exchanges the two endpoints.
+- **Share changes** uses all discharges in the ZIP prefix and selected payer as the area volume. Multiply the initial hospital share by the final area volume and round once to estimate stays at constant share. Subtract the starting count for the area volume effect. Subtract the estimate from the final count for the share effect. Together they equal the observed change. Changes in market share use the unrounded fractions. The ranking includes matched destinations only. The calculations cannot tell whether individual patients switched hospitals.
+- **Head to head** compares two facility identifiers using identical denominators. The gap is the first share minus the second in percentage points. Annual charts break at missing observations. The shared service area table only includes ZIP prefixes with reportable counts at both facilities for that year. Shared ownership does not merge facilities.
+- **Market brief** puts the selected hospital, comparison site, volume and share effects, leading destinations, payer table and sources into a print layout. By default, the other line represents the highest-volume alternative with a reportable count for that payer and area. Change the comparison hospital to choose another. Save HTML for a script-free snapshot or use Print / PDF. Shared links require a fresh load. The saved HTML chart only includes years that were loaded at export.
+- **Excel** preserves the selected filters, reportable flows, paired changes and payer detail. The head-to-head workbook adds a fifth sheet with matched areas. Shares are numeric values in 0–100 units. Unloaded years remain absent. Only the browser generates the workbook.
 
 ## Public release checks
 
