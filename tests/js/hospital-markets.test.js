@@ -7,6 +7,20 @@ for(const name of ['atlas-markets','atlas'])
 const groups=['Commercial','Other government','Medicaid','Medicare','Other'];
 const row=(p,t,n,z='104')=>({permanent_facility_id:p,payment_typology_1:t,n,zip_code:z});
 const mixture=(n=100)=>({'1':[n,[40,0,20,20,n-80],[],[true,true,true,true,true]]});
+test('small market shares and movements retain direction and trends leave missing years blank',()=>{
+ assert.equal(ctx.marketPercent(20/54500*100),'0.04%');
+ assert.equal(ctx.marketPercent(11/2339462*100),'0.0005%');
+ assert.equal(ctx.marketPercent(null),'—');
+ assert.equal(ctx.marketPoints(-.003),'↓ <0.01');
+ assert.equal(ctx.marketPoints(0),'0.00');
+ const series=[[2019,35],[2020,null],[2021,21],[2022,86],[2023,undefined],[2024,54]];
+ assert.equal(ctx.originSpark(series.slice(0,3)),'');
+ const plot=ctx.originSpark(series);
+ assert.equal((plot.match(/<circle /g)||[]).length,4);
+ assert.equal((plot.match(/M\d/g)||[]).length,3);
+ assert.equal((plot.match(/L\d/g)||[]).length,1);
+ assert.match(plot,/2020 · unavailable/);
+});
 test('local markets retain only masked directory rows, expire and invalidate on damage or release change',async()=>{
  const d={sites:{1:{}},groups,release:'test',parts:{mix:{sha256:'fixture'}},mix:{}},layers={};
  for(let y=2019;y<=2024;y++){

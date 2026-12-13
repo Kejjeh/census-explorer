@@ -49,7 +49,17 @@ async function check() {
       for(const k of ['counties','mix','icr','sites'])assert.deepEqual(once[k],data[k],k);
     }
   }
-  console.log('All 14 routes and a filtered view match the original full load. Export and overlapping navigation verified.');
+  let mapReads=0;
+  const retry=await openAtlas(structuredClone(seed),part=>{
+    if(part.file===seed.parts.map.file&&++mapReads===1)throw Error('Interrupted map');
+    return checked(part);
+  },'#explore');
+  await assert.rejects(retry.ensure('markets'),/Interrupted map/);
+  assert.equal(retry.ensure('explore'),null);
+  await Promise.all([retry.ensure('markets'),retry.ensure('map')]);
+  assert.equal(mapReads,2);
+  assert.equal(retry.ensure('markets'),null);
+  console.log('All 14 routes and a filtered view match the original full load. Export, retry and overlapping navigation verified.');
   const ids=Object.keys(data.sites);
   const patients=changes(ids.filter(x=>data.sites[x].county==='Bronx'),data.mix,'2023','2024',2);
   assert.equal(patients.length,10);

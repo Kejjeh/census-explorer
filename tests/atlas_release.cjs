@@ -127,6 +127,7 @@ async function exerciseMarkets(){
  click('mpair');await new Promise(r=>setImmediate(r));assert.equal(calls,2);
  assert.ok(render().includes('Stays rose by 20.'),'Market shift missing');
  click('mview:areas');assert.match(render(),/Which areas drove the change/);
+ assert.match(render(),/0\.02%/);assert.doesNotMatch(render(),/originSpark/);
  assert.match(render(),/Matched coverage/);assert.match(render(),/1 paired ZIP/);
  click('mzip:104');assert.match(render(),/Stays rose by 20/);
  click('mexport');assert.ok(Buffer.from(await captured.arrayBuffer()).includes('Service area'));

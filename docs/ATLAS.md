@@ -72,6 +72,10 @@ Run `node --test tests/js/hospital*.test.js` for the hospital checks. The Pages 
 
 Explore links can carry county, payer, start year, end year and sort order. Saved lists remain local. The 2024 SPARCS API field for three-digit origins is `zip_code`. Check the live request after each annual refresh.
 
+### Interpreting ZIP trends
+
+The Service area table adds a trend beside each ZIP with at least three reportable years. Each line covers 2019 through 2024 with its own scale from zero to the highest available count for that area. Compare shapes across rows and use the labeled counts for magnitude. Lines break at missing or withheld years. Small shares use additional decimal places and changes below 0.005 percentage points use a direction and a bound. Workbook values retain their original precision.
+
 ## Weekly source review
 
 The source review workflow runs at 13:17 UTC on Mondays once installed on the default branch. Manual retrieval is explicit.

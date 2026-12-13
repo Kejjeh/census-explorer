@@ -84,6 +84,34 @@ function marketShift(a,b){
     pp:100*(b.n/b.total-a.n/a.total)};
 }
 
+// Preserve small shares and changes without turning real volume into a displayed zero.
+function marketPercent(value){
+  if(!available(value))return '—';
+  const edge=Math.min(Math.abs(value),Math.abs(100-value));
+  const places=edge===0||edge>=1?1:edge>=.01?2:edge>=.001?3:4;
+  return fmt(value,places)+'%';
+}
+function marketPoints(v){
+  if(!available(v))return '—';
+  if(v!==0&&Math.abs(v)<.005)return (v>0?'↑':'↓')+' <0.01';
+  return sign(v,n=>fmt(n,2));
+}
+function originSpark(series){
+  const values=series.map(r=>r[1]).filter(available);
+  if(values.length<3)return '';
+  const peak=Math.max(...values);
+  let path='',dots='',join=false;
+  for(const [i,[,n]] of series.entries()){
+    if(!available(n)){join=false;continue}
+    const x=4+i*14,y=23-19*n/peak;
+    path+=(join?'L':'M')+x+' '+y;
+    dots+=`<circle cx="${x}" cy="${y}" r="2.4"/>`;
+    join=true;
+  }
+  const text=series.map(([y,n])=>y+' · '+(available(n)?fmt(n):'unavailable')).join(', ');
+  return `<svg class="originSpark" role="img" aria-label="${text}" viewBox="0 0 78 27"><title>${text}</title><path d="${path}" stroke="currentColor" stroke-width="1.8" fill="none"/>${dots}</svg>`;
+}
+
 // Label boxes share a 670 × 549 drawing grid at every zoom level.
 function marketBox(px,py,width,height,obstacles){
   let best=null;
@@ -157,6 +185,8 @@ async function recallMarkets(D,storage,now=Date.now()){
   }
 }
 function makeMarkets(ui){
+  const percent=marketPercent;
+  const pointDiff=v=>`<b class="${v<0?'down':'up'}">${esc(marketPoints(v))}</b>`;
   const {D,S,ids,button,controls,select,table,link,tile,stats,info,note,panel,head,pickSite,render,focus,active,share,download,trend,both}=ui;
   const anchors=D.lab.anchors;
   const years=Object.keys(originTotals), loaded={}, loading=new Set(),problems={};
@@ -257,7 +287,7 @@ function makeMarkets(ui){
         (!available(delta)?'#829399':delta>0?'#007665':delta<0?'#bc4f32':'#667789'):
         selected?'#de632f':'#006c79';
       const size=unit*(4+Math.min(16,Math.sqrt(r.value||0)*(preview?6:1.8)));
-      const tip=esc(r.name+(origin?'':' · PFI '+r.key)+(available(r.n)?' · '+fmt(r.n)+' discharges · '+percent(r.value)+(available(delta)?' · '+sign(delta,n=>fmt(n,2))+' pp':''):''));
+      const tip=esc(r.name+(origin?'':' · PFI '+r.key)+(available(r.n)?' · '+fmt(r.n)+' discharges · '+percent(r.value)+(preview?' statewide':'')+(available(delta)?' · '+pp(delta):''):''));
       if(!preview&&center&&gap>unit*6&&available(r.value)){
         const midx=(cx+px)/2+(cy-py)*.14,midy=(cy+py)/2+(px-cx)*.14;
         curves+=`<path d="M${origin?px:cx} ${origin?py:cy} Q${midx} ${midy} ${origin?cx:px} ${origin?cy:py}" fill="none" stroke="${shade}" stroke-width="${unit*(1+Math.min(6,Math.sqrt(r.value)))}" opacity=".58"><title>${tip}</title></path>`;
@@ -271,7 +301,7 @@ function makeMarkets(ui){
     }
     for(const {r,mx,my,selected,shade} of callouts.reverse().sort((a,b)=>Number(b.selected)-Number(a.selected))){
       const label=origin?'ZIP '+r.key:r.name.split(' ')[0].slice(0,15);
-      const sub=(origin?'':'PFI '+r.key)+(available(r.value)?(origin?'':'  ·  ')+(preview?fmt(r.n):changeMode&&available(r.delta)?sign(r.delta,v=>fmt(v,2))+' pp':percent(r.value)):'');
+      const sub=(origin?'':'PFI '+r.key)+(available(r.value)?(origin?'':'  ·  ')+(preview?fmt(r.n):changeMode&&available(r.delta)?pp(r.delta):percent(r.value)):'');
       const box=marketBox(mx,my,Math.max(92,11*label.length+18,9*sub.length+20),sub?49:30,obstacles);
       if(!box)continue;
       obstacles.push(box);
@@ -287,7 +317,7 @@ function makeMarkets(ui){
       `<div class="flowKey">◆ ${origin?'Focus hospital':'ZIP prefix marker'} &nbsp; ● ${origin?'Origin':'Hospital'} · larger circles indicate greater share</div>`+
       note((preview?'Larger circles indicate more discharges at each site, from all origins. The diamond marks the selected ZIP area. ':changeMode?'Teal indicates a gain, rust a decline and gray no comparable change. ':'')+visible.length+' of '+ranks.length+' in frame · '+(ranks.length-activeRows.length)+' without coordinates. ZIP points are approximate.'+(preview?'':' Lines connect sites and origins.'));
   }
-  const pp=v=>available(v)?sign(v,n=>fmt(n,2))+' pp':'—';
+  const pp=v=>available(v)?marketPoints(v)+' pp':'—';
   const pickPayer=()=>select('mPayer','Primary payer',[['All','All payers'],...marketGroups],payer);
   const pickYear=()=>select('mYear','Year',years.slice().reverse(),year);
   const pickBase=()=>select('mBase','Compare with',years.filter(y=>y!==year).reverse(),base);
@@ -319,8 +349,10 @@ function makeMarkets(ui){
       ${tile('Matched coverage',percent(coverage),paired.length+' paired ZIP prefixes · '+year)}
       ${tile('Largest change',top?'ZIP '+top.key:'—',top?sign(top.shift.change)+' stays':'No paired areas')}</div>`;
     const hint=matrix(base)?'Ranked by absolute change in stays. Coverage is the share of this year’s site stays with a reportable origin in both years.':'Load '+base+' to compare areas.';
-    const detail=table(['ZIP',base,year,'Δ stays','Area share','Δ pp'],rows.map(r=>[
-      button('mzip:'+r.key,r.key,r.key===zip?'primary':''),fmt(r.start),fmt(r.n),
+    const trends=rows.map(r=>originSpark(years.map(y=>[y,match(x,y,r.key).n])));
+    const spark=trends.some(Boolean);
+    const detail=table(['ZIP',base,year,'Δ stays','Area share','Δ pp'],rows.map((r,i)=>[
+      button('mzip:'+r.key,r.key,r.key===zip?'primary':'')+trends[i],fmt(r.start),fmt(r.n),
       r.shift?`<b class="${r.shift.change>0?'areaUp':r.shift.change<0?'areaDown':''}">${sign(r.shift.change)}</b>`:'—',
       percent(r.value),pp(r.delta)
     ]),'No reportable origins for this hospital and payer in '+year+'.');
@@ -330,6 +362,7 @@ function makeMarkets(ui){
       ${mapView(x,rows,'areas')}</section><section>
       <div class="eyebrow">${displayName(x)}</div><h2>Which areas drove the change?</h2>
       ${note(hint)}${detail}
+      ${spark?note('Trends show stays from 2019 to 2024, scaled separately from zero to each area’s peak. Gaps indicate unavailable years.') : ''}
       ${note('Select a ZIP to see the calculation below. Each share uses all stays from that area for the selected payer in '+year+'. Only reportable origins are shown, so changes may not sum to the site total.')}
       ${button('mflow','Explore destinations from '+zip)}</section></div>`+readout(x);
   }
@@ -366,7 +399,7 @@ function makeMarkets(ui){
       const selected=r.key===(origin?zip:x);
       const tag=origin?'ZIP '+r.key:displayName(r.key);
       return `<tr class="${selected?'selected':''}"><td><button data-do="${origin?'mzip':'mdest'}:${r.key}" ${selected?'aria-pressed="true"':''}><span>${tag}</span></button>
-        <div class="miniRail"><i style="width:${100*r.value/widest}%"></i></div></td><td>${fmt(r.n)}</td><td>${percent(r.value)}</td><td>${available(r.delta)?diff(r.delta,v=>fmt(v,2)):'—'}</td></tr>`;
+        <div class="miniRail"><i style="width:${100*r.value/widest}%"></i></div></td><td>${fmt(r.n)}</td><td>${percent(r.value)}</td><td>${available(r.delta)?pointDiff(r.delta):'—'}</td></tr>`;
     }).join('');
     return `<div class="row"><h2>${origin?'Where stays began':'Destinations'}</h2>${select('mSort','Rank by',[['size','Most stays'],['gain','Share gains'],['loss','Share losses']],sort)}</div>`+
       note((origin?'Share of hospital stays':'Share of area stays')+' · Change in percentage points from '+base+'. Select a row to refocus the map.')+
@@ -388,7 +421,7 @@ function makeMarkets(ui){
       panel('Discharge change by hospital',note(pairs.length+' matched hospitals in ZIP '+zip+' · '+payerLabel()+'. Area stays changed from '+fmt(a.total)+' to '+fmt(b.total)+'. '+(ranks.length-pairs.length)+' current destinations lack a comparable starting value. '+scoped.length+' matched facilities have a possible partial baseline.')+
       table(['Hospital',base+' share',year+' share','Δ pp','Area volume','Share effect','Net stays','Compare'],changesList.map(r=>[
         button('mdest:'+r.key,nameFor(r.key),r.key===x?'primary':'')+(scoped.includes(r)?'<small>Check baseline</small>':''),
-        percent(r.prior),percent(r.value),diff(r.delta,v=>fmt(v,2)),diff(r.shift.demand),diff(r.shift.share),diff(r.shift.change),
+        percent(r.prior),percent(r.value),pointDiff(r.delta),diff(r.shift.demand),diff(r.shift.share),diff(r.shift.change),
         r.key===x?'Focus':button('mversus:'+r.key,'Compare')]))+
       note('The area volume effect applies each initial share to the change in local stays. The share effect is the remaining change. These describe arithmetic contributions. They cannot identify transfers between hospitals.'));
   }
@@ -444,7 +477,7 @@ function makeMarkets(ui){
     const rows=['All',...marketGroups].map(group=>{
       const a=match(x,base,zip,group),b=match(x,year,zip,group),s=marketShift(a,b);
       return [button('mpayer:'+group,group==='All'?'All payers':group,group===payer?'primary':''),fmt(b.total),fmt(b.n),percent(b.share),percent(b.origin),
-        s?diff(s.pp,v=>fmt(v,2)):'—',s?diff(s.change):'—'];
+        s?pointDiff(s.pp):'—',s?diff(s.change):'—'];
     });
     return panel('Payer breakdown · ZIP '+zip, note(displayName(x)+' · '+year+'. Choose a row to change the entire analysis. Changes compare '+year+' with '+base+'.')+
       table(['Primary payer','Area stays','At this site','Area share','Of site stays','Δ pp','Δ stays'],rows)+

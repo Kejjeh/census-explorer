@@ -279,6 +279,8 @@ nav .moremenu a:nth-last-child(-n+2){display:none}
 .servicePanel :is(th,td):first-child{min-width:48px}
 .servicePanel :is(th,td){vertical-align:middle;padding:7px 5px}
 .servicePanel tr:has(.primary){background:#e4f4f2}
+.originSpark{vertical-align:middle;width:72px;height:26px;margin-left:9px;color:#006965;fill:currentColor}
+.servicePanel td:first-child:has(.originSpark){white-space:nowrap}
 .areaUp{color:#006559}
 .areaDown{color:#a34226}
 @media(max-width:980px){
@@ -297,6 +299,7 @@ nav .moremenu a:nth-last-child(-n+2){display:none}
 .servicePanel table{font-size:12px}
 .servicePanel :is(th,td){padding:6px 3px}
 .servicePanel td button{padding:5px}
+.originSpark{display:block;width:43px;height:16px;margin:3px 0 0}
 .marketTabs button,.yearTabs button{flex:1;font-size:12px;padding:7px 2px;letter-spacing:-.2px;gap:3px}
 .yearTabs button{font-size:12px}
 .yearTabs button:before{width:5px;height:5px}
