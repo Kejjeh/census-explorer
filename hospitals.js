@@ -744,6 +744,7 @@ function createHospitalLayer() {
     section.innerHTML = `<div class="hosp-detail">
       <p><a href="${ROUTE_PREFIX}">Hospital directory</a></p>
       <h2 tabindex="-1" id="hosp-org-title">${hEsc(name)}</h2><p>${note}</p>
+      ${kind === 'system' && hs.reg.peer_dashboard ? `<p><a class="btn" href="hospital-scorecard.html?system=${encodeURIComponent(name)}">View system scorecard</a></p>` : ''}
       <h3>${hospitals.length} connected hospital site${hospitals.length === 1 ? '' : 's'}</h3>
       ${hospitals.length ? list(hospitals) : '<p>No hospital site has this recorded relationship.</p>'}
       ${extensions.length ? `<details><summary>${extensions.length} connected extension site${extensions.length === 1 ? '' : 's'}</summary>${list(extensions)}</details>` : ''}

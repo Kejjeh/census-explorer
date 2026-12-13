@@ -3,3 +3,5 @@
 .exports{display:flex;gap:.65rem;flex-wrap:wrap;margin-top:1rem}.exports button:first-child{background:#155d50;color:white}#benchmarkNote{border-left:3px solid #356454;padding:.45rem .8rem;background:#f2f6f3;font-size:.9rem}#filterNote{display:block;margin:.35rem 0 .65rem;color:#456052}#table th{white-space:normal}#table td:nth-child(2){min-width:10rem}
 
 .payer-stack{display:flex;width:100%;height:1.45rem;border:1px solid #bdcdc7;overflow:hidden;border-radius:4px;margin:.45rem 0}.payer-stack i{display:block;height:100%}#composition>strong{display:block;margin-top:.8rem}#composition small{display:block}#peerEvidence select{max-width:28rem;display:block;margin:.5rem 0}#inspectTable td{white-space:normal}
+
+#results .panel{margin-top:1rem}.mix-legend{display:flex;flex-wrap:wrap;gap:.8rem;font-size:.85rem}.mix-legend i{display:inline-block;width:.75rem;height:.75rem;margin-right:.3rem;border-radius:2px}#archivePanel{margin:1.5rem 0}#archivePanel select{max-width:42rem;display:block}

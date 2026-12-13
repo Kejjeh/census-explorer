@@ -25,6 +25,7 @@ function readSelection(query, catalog) {
     type:Object.values(catalog.sites).some(s=>s.type===params.get('type')) ? params.get('type') : '',
     beds:Object.hasOwn(BED_BANDS,params.get('beds')) ? params.get('beds') : '',
     scope:['system','local','nearby','all'].includes(scope) ? scope : catalog.sites[anchor]?.system ? 'system' : 'local',
+    archive:params.get('archive')||'', fromYear:/^\d{4}$/.test(params.get('from')||'')?params.get('from'):'',
     year:/^\d{4}$/.test(params.get('year')||'')?params.get('year'):'',
     tab:Object.hasOwn(TOPICS,tab) ? tab : 'safety', choices};
 }
@@ -36,6 +37,8 @@ function queryFor(state) {
   p.set('scope',state.scope); p.set('tab',state.tab);
   if(state.radius && state.radius!==50)p.set('radius',String(state.radius));
   if(state.type)p.set('type',state.type);
+  if(state.archive)p.set('archive',state.archive);
+  if(state.fromYear)p.set('from',state.fromYear);
   if(state.year)p.set('year',state.year);
   if(state.beds)p.set('beds',state.beds);
   for (const [key,id] of Object.entries(state.choices)) p.set(key,id);
@@ -133,6 +136,27 @@ function pointFor(data,year,group) {
 function canConnect(tab, previousYear, previous, year, current) {
   return year === previousYear + 1 && Number.isFinite(previous?.[0]) && Number.isFinite(current?.[0])
     && (['payer','sparcs'].includes(tab) || (['safety','readmissions'].includes(tab) && Boolean(current[1]) && previous[1] === current[1]));
+}
+
+function archiveWindows(rows){
+  const windows=new Map();
+  for(const row of rows){
+    const key=row[1]&&row[2]?row[1]+'/'+row[2]:'dates unavailable '+row[0];
+    if(!windows.has(key))windows.set(key,[]);
+    windows.get(key).push(row);
+  }
+  const result=[...windows.values()].map(releases=>{
+    releases.sort((a,b)=>a[0].localeCompare(b[0]));
+    return {releases,latest:releases.at(-1)};
+  }).sort((a,b)=>(a.latest[2]||'').localeCompare(b.latest[2]||'')||(a.latest[1]||'').localeCompare(b.latest[1]||''));
+  return result.map((w,i)=>({...w,overlap:!!(w.latest[1] && w.latest[2] && result.some((v,j)=>i!==j && v.latest[1] && v.latest[2] && w.latest[1]<=v.latest[2] && v.latest[1]<=w.latest[2]))}));
+}
+
+function payerChange(a,b,index,group,mapping){
+  const counts=[a,b].map(row=>row?.[0]>0 && row[3][index] && !row[2].some(label=>mapping[label.trim().toLowerCase()]===group)?row[1][index]:null);
+  const shares=counts.map((n,i)=>n===null?null:100*n/[a,b][i][0]);
+  const complete=counts.every(Number.isFinite);
+  return {counts,shares,count:complete?counts[1]-counts[0]:null,points:complete?shares[1]-shares[0]:null};
 }
 
 async function verifiedJson(file,sha) {
@@ -341,7 +365,33 @@ function comparePage() {
     host.append(t);
   }
 
-  function composition(groups,data,year,service){
+  function changes(host,group,data,from,to){
+    if(!from)return;
+    const a=data[from]?.[group.key],b=data[to]?.[group.key];
+    host.append(el('h4',from+' to '+to+' · change in payer mix'));
+    if(!a?.[0]||!b?.[0]){
+      for(const [year,r] of [[from,a],[to,b]])host.append(el('p',year+' · '+(r?.[0]?r[0].toLocaleString('en-US')+' total':r?.[1]||'No reconciled breakdown')));
+      return;
+    }
+    const signed=(n,d=0)=>new Intl.NumberFormat('en-US',{signDisplay:'exceptZero',maximumFractionDigits:d,minimumFractionDigits:d}).format(n);
+    host.append(el('p','Total service volume: '+a[0].toLocaleString('en-US')+' → '+b[0].toLocaleString('en-US')+' ('+signed(b[0]-a[0])+').'));
+    const table=el('table',''),head=table.createTHead().insertRow();
+    for(const title of ['Payer',from+' count',to+' count','Count change',from+' share',to+' share','Change (pp)'])head.append(el('th',title));
+    const body=table.createTBody(),diverging=[];
+    for(const [i,name] of catalog.payer_groups.entries()){
+      const row=body.insertRow(),fields=payerChange(a,b,i,name,catalog.payer_labels);
+      const [left,right]=fields.counts,[start,end]=fields.shares;
+      if(fields.points>0 && fields.count<=0)diverging.push(name+' gained share while its reported count '+(fields.count===0?'held steady':'fell')+' and total volume fell.');
+      if(fields.points<0 && fields.count>=0)diverging.push(name+' lost share while its reported count '+(fields.count===0?'held steady':'rose')+' and total volume rose.');
+      const pct=x=>x===null?'Unavailable':x.toFixed(1)+'%';
+      for(const v of [name,left?.toLocaleString('en-US')??'Unavailable',right?.toLocaleString('en-US')??'Unavailable',
+        fields.count===null?'—':signed(fields.count),pct(start),pct(end),fields.points===null?'—':signed(fields.points,1)])row.insertCell().textContent=v;
+    }
+    const wrap=el('div','');wrap.className='scroll';wrap.append(table);host.append(wrap,el('small','Percentage points (pp) compare the two shares. A share can rise while its count falls if total volume falls faster. Groups with unreported source lines have no change estimate.'));
+    if(diverging.length)host.append(el('p',diverging.join(' ')));
+  }
+
+  function composition(groups,data,year,service,from){
     const host=$('composition');host.replaceChildren();host.append(el('h3',service+' · '+year));
     const labels=catalog.payer_groups,colors=['#166761','#be792d','#58458a','#3064aa','#767c79'];
     const key=el('div','');
@@ -352,7 +402,7 @@ function comparePage() {
     if(state.tab==='payer')host.append(el('p','Shares divide each group’s reported counts by the reconciled service total. Omitted source lines are identified below.'));
     for(const g of groups){
       const r=data[year]?.[g.key],name=g.names.join(' / ');
-      host.append(el('strong',name));
+      host.append(el('h4',name));changes(host,g,data,from,year);
       if(!r?.[0]){host.append(el('p',r?.[1]||'No reconciled breakdown for this reporter and period.'));continue;}
       const [total,counts,omitted,reported]=r,bar=el('div','');bar.className='payer-stack';bar.style.cssText='display:flex;width:100%;height:20px;margin:4px 0;border:1px solid #c2cec9';
       const parts=labels.map((group,i)=>{
@@ -390,6 +440,44 @@ function comparePage() {
     host.append(el('h3',state.tab==='payer'?'Selected payer trend and peer median':'Selected discharge measure and peer median'));
   }
 
+  function showArchive(groups,part,records){
+    const host=$('archiveResults');
+    host.append(el('p','Each row summarizes the latest archived release for a distinct CMS measurement window. Overlapping windows share calendar time. CMS methods and eligible patients can change. The claims-based hospital-wide and hybrid measures have separate IDs.'));
+    const catalogLink=el('a','CMS hospital archive');catalogLink.href='https://data.cms.gov/provider-data/archived-data/hospitals';host.append(catalogLink);
+    const all=groups.flatMap(g=>archiveWindows(records[g.key]||[]).map(w=>w.latest)).filter(r=>Number.isFinite(r[3]));
+    const upper=Math.max(5,Math.ceil(Math.max(0,...all.map(r=>Math.max(r[3],Number(r[6])||0)))/5)*5);
+    host.append(el('p','Rate charts share a 0–'+upper+'% scale. Dots show risk-standardized rates and bars show available 95% limits.'));
+    for(const g of groups){
+      host.append(el('h4',g.names.join(' / ')+' · '+(g.key?'CCN '+g.key:'No verified CCN')));
+      const windows=archiveWindows(records[g.key]||[]);
+      if(!windows.length){host.append(el('p','No linked observation in these releases.'));continue;}
+      const table=el('table',''),head=table.createTHead().insertRow();
+      for(const title of ['Performance window','Rate','95% limits','Denominator','Latest release and earlier versions'])head.append(el('th',title));
+      const body=table.createTBody();
+      const rate=r=>Number.isFinite(r[3])?r[3].toFixed(1)+'%':r[3]||'Unavailable';
+      const limits=r=>[r[5],r[6]].every(v=>v!==''&&Number.isFinite(Number(v)))?r[5]+'–'+r[6]+'%':'Unavailable';
+      for(const {latest:r,releases,overlap} of windows){
+        const row=body.insertRow(),period=[r[1]||'Unknown',r[2]||'Unknown'].join(' through ');
+        row.insertCell().textContent=period+(overlap?' · overlaps another window':'');
+        const value=row.insertCell();value.textContent=rate(r);
+        if(Number.isFinite(r[3])){
+          const x=n=>4+Math.min(upper,Math.max(0,n))/upper*112,svg=svgEl('svg',{viewBox:'0 0 120 14',width:120,height:14,role:'img','aria-label':rate(r)+' · limits '+limits(r)});
+          svg.style.display='block';svg.append(svgEl('line',{x1:4,x2:116,y1:7,y2:7,stroke:'#d3ded8'}));
+          if(limits(r)!=='Unavailable')svg.append(svgEl('line',{x1:x(r[5]),x2:x(r[6]),y1:7,y2:7,stroke:'#315e76','stroke-width':3}));
+          svg.append(svgEl('circle',{cx:x(r[3]),cy:7,r:4,fill:'#115c50'}));value.append(svg);
+        }
+        row.insertCell().textContent=limits(r);row.insertCell().textContent=r[4]||'Unavailable';
+        const cell=row.insertCell(),det=el('details','');det.append(el('summary',r[0]+' · '+releases.length+' release'+(releases.length===1?'':'s')));
+        for(const obs of [...releases].reverse()){
+          const line=el('p',''),link=el('a',obs[0]);link.href=catalog.archive.releases[obs[0]].url;
+          line.append(link,document.createTextNode(' · '+obs[9]+' · '+obs[8]+' ('+part.id+') · '+rate(obs)+' · limits '+limits(obs)+' · denominator '+(obs[4]||'unavailable')+(obs[7]?' · CMS footnote '+obs[7]:'')));det.append(line);
+        }
+        cell.append(det);
+      }
+      const box=el('div','');box.className='scroll';box.append(table);host.append(box);
+    }
+  }
+
   function fetchPart(part){
     if(!cache.has(part.file))cache.set(part.file,verifiedJson(part.file,part.sha256).catch(e=>{cache.delete(part.file);throw e;}));
     return cache.get(part.file);
@@ -399,6 +487,7 @@ function comparePage() {
     currentBrief=null;$('printBrief').disabled=true;$('exportBrief').disabled=true;
     $('printCopy').replaceChildren();$('benchmarkNote').textContent='';
     $('peerEvidence').hidden=true;$('inspectTable').replaceChildren();$('composition').replaceChildren();$('mixControls').hidden=true;
+    $('archiveResults').replaceChildren();$('archivePanel').hidden=true;
     const ticket=++request, metric=measures();
     for(const id of ['plot','legend','table'])$(id).replaceChildren();
     $('retry').hidden=true;$('details').hidden=true;$('chartStatus').textContent='';
@@ -408,9 +497,15 @@ function comparePage() {
       const source=catalog.mixes?.[state.tab];
       const mixService=state.tab==='payer'?splitPayer(metric.label)[0]:'All inpatient discharges';
       const mixPart=source?.services.find(s=>s.label===mixService);
-      const [data,mixData]=await Promise.all([fetchPart(metric),mixPart?fetchPart(mixPart):null]);
+      const archived=state.tab==='cms_outcomes'?catalog.archive?.measures:null;
+      const part=archived?.find(m=>m.id===(state.archive||metric.label.split(' - ')[0]))||archived?.[0];
+      const [data,mixData,archiveData]=await Promise.all([fetchPart(metric),mixPart?fetchPart(mixPart):null,part?fetchPart(part):null]);
       if(ticket!==request)return;
       const groups=seriesFor(catalog.sites,state);
+      if(part){
+        optionList('archiveMeasure',archived.map(m=>[m.id,m.label||m.id]),part.id);
+        $('archivePanel').hidden=false;showArchive(groups,part,archiveData);
+      }
       const published=Object.keys(catalog.categories[state.tab].sources).map(Number);
       const first=Math.min(...published),last=Math.max(...published);
       const years=metric.periods||Array.from({length:last-first+1},(_,i)=>first+i);
@@ -418,7 +513,10 @@ function comparePage() {
         const choices=Object.keys(source.sources).sort().reverse();
         const year=choices.includes(state.year)?state.year:choices[0];
         $('mixControls').hidden=false;optionList('mixYear',choices.map(y=>[y,y]),year);
-        composition(groups,mixData,year,mixService);
+        const earlier=choices.filter(y=>y<year),from=earlier.includes(state.fromYear)?state.fromYear:earlier[0]||'';
+        optionList('mixFrom',earlier.length?earlier.map(y=>[y,y]):[['','No earlier year']],from);
+        $('mixFrom').disabled=!earlier.length;
+        composition(groups,mixData,year,mixService,from);
       }
       const bench=annualBenchmarks(catalog.sites,state,years,data);
       $('benchmarkNote').textContent='Peer median for '+cohortLabel()+'. Each eligible reporter counts once per year. The starting '+(state.tab==='payer'?'filing certificate':state.tab==='cms_outcomes'?'CCN':'hospital')+' is excluded. '+(state.tab==='safety'?'Safety values use a common software version. ':'')+'Current peer characteristics apply across the displayed years.';
@@ -457,6 +555,9 @@ function comparePage() {
     doc.append(el('h1',TOPICS[state.tab]+' comparison'),el('h2',metric.label),el('p',metric.unit+' · '+(years.length===1?years[0]:years[0]+'–'+years.at(-1))));
     doc.append(el('p',groups.map(g=>g.names.join(' / ')+' ('+(reporterLabel(state.tab)+' ')+(g.key||'unavailable')+')').join(' · ')));
     doc.append(el('p',$('method').textContent),el('p',$('benchmarkNote').textContent),el('p',$('chartStatus').textContent));
+    if(!$('archivePanel').hidden){
+      doc.append(el('h2','CMS release history · '+$('archiveMeasure').selectedOptions[0].textContent),$('archiveResults').cloneNode(true));
+    }
     if($('composition').children.length)doc.append($('composition').cloneNode(true));
     const figure=el('figure','');
     for(const child of $('plot').children)figure.append(child.cloneNode(true));
@@ -538,13 +639,15 @@ function comparePage() {
       state.peers.push(id);updateUrl();peerControls();draw();$('candidate').focus();
     };
     for(const b of $('categories').querySelectorAll('button'))b.onclick=()=>{state.tab=b.dataset.tab;updateUrl();draw();};
-    $('measure').onchange=()=>{state.choices[state.tab]=$('measure').value;updateUrl();draw();};
+    $('archiveMeasure').onchange=()=>{state.archive=$('archiveMeasure').value;updateUrl();draw();};
+    $('measure').onchange=()=>{if(state.tab==='cms_outcomes')state.archive='';state.choices[state.tab]=$('measure').value;updateUrl();draw();};
     $('service').onchange=()=>{
       const options=catalog.categories.payer.measures,old=splitPayer(options.find(m=>m.id===state.choices.payer).label)[1];
       const next=options.filter(m=>splitPayer(m.label)[0]===$('service').value);
       state.choices.payer=(next.find(m=>splitPayer(m.label)[1]===old)||next[0]).id;updateUrl();draw();
     };
     $('inspectPeriod').onchange=inspectPeers;
+    $('mixFrom').onchange=()=>{state.fromYear=$('mixFrom').value;updateUrl();draw();};
     $('mixYear').onchange=()=>{state.year=$('mixYear').value;updateUrl();draw();};
     $('retry').onclick=draw;
     const style=el('style',briefCss);document.head.append(style);
@@ -563,5 +666,5 @@ function comparePage() {
 }
 
 if(typeof module!=='undefined' && module.exports)
-  module.exports={readSelection,queryFor,eligiblePeers,cohortSites,milesBetween,annualBenchmarks,seriesFor,pointFor,canConnect,splitPayer};
-if(typeof document!=='undefined')comparePage();
+  module.exports={readSelection,queryFor,eligiblePeers,cohortSites,milesBetween,annualBenchmarks,seriesFor,pointFor,canConnect,splitPayer,payerChange,archiveWindows};
+if(typeof document!=='undefined' && document.getElementById('workspace'))comparePage();

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="comparison-digest" content="0d2a078dcd12aca55830701561ab35a00312f47cd60e36fb0eb9add10adf65e4"><title>Compare hospitals · New York Hospital Atlas</title>
+<meta name="comparison-digest" content="7482c5850feb2941a1c0cc929d3a06b5046f71579f42802e061d8f018cd37f84"><title>Compare hospitals · New York Hospital Atlas</title>
 <link rel="stylesheet" href="hospital-compare.css"><script defer src="hospital-compare.js"></script></head>
 <body><header><div><a href="./#hospitals">New York Hospital Atlas</a><a href="hospital-peers.html">All measures</a></div></header>
 <main><a id="back" href="./#hospitals">← Hospital directory</a>
@@ -16,8 +16,8 @@
 <section class="panel"><div class="top"><div><h2 id="chartTitle">Trend</h2><p id="scopeNote"></p></div><button id="share" type="button">Copy comparison link</button></div>
 <label id="shareFallback" hidden>Comparison link<input id="link" readonly></label><p id="message" role="status"></p>
 <div class="fields controls"><label id="serviceLabel" hidden>Service and denominator<select id="service"></select></label><label><span id="metricLabel">Measure</span><select id="measure"></select></label></div>
-<div class="fields controls" id="mixControls" hidden><label>Composition year<select id="mixYear"></select></label></div><div id="composition"></div>
-<p id="method"></p><p id="benchmarkNote"></p><div id="plot"></div><div id="legend"></div>
+<div class="fields controls" id="mixControls" hidden><label>From year<select id="mixFrom"></select></label><label>To year<select id="mixYear"></select></label></div><div id="composition"></div>
+<section id="archivePanel" hidden><h3>CMS release history</h3><label>Archived measure<select id="archiveMeasure"></select></label><div id="archiveResults"></div></section><p id="method"></p><p id="benchmarkNote"></p><div id="plot"></div><div id="legend"></div>
 <p id="chartStatus" role="status"></p><button id="retry" type="button" hidden>Retry trend</button>
 <details id="details"><summary>Annual values and sources</summary><div id="table" class="scroll"></div></details>
 <details id="peerEvidence" hidden><summary>Who is in the peer benchmark?</summary><label>Reporting period<select id="inspectPeriod"></select></label><div class="scroll" id="inspectTable"></div></details>
