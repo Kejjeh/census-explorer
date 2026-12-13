@@ -8,9 +8,9 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
-BASE = 'https://www.health.ny.gov/'
+BASE = 'https://healthweb-back.health.ny.gov/'
 SOURCES = {
-    'op24': BASE + 'health_care/medicaid/rates/updates/2024/docs/2024-09-20_hp_ltr.pdf',
+    'op24': BASE + 'health_care/medicaid/rates/updates/2024/medicaid_hmo_safety_net_rate_add-ons_apr2024-mar2025.htm',
     'op25': BASE + 'health_care/medicaid/rates/updates/2025/2025-10-16_safety_net_ltr.htm',
     'hh25': BASE + 'health_care/medicaid/rates/updates/2026/acr_nyc_hh_add-ons.htm',
     'ip24': BASE + 'facilities/hospital/reimbursement/apr-drg/rates/ffs/2024/10-01/pub_ip_mmc_oct2024.pdf',
@@ -39,6 +39,7 @@ def read(folder, key, fetch=False):
 
 
 def review(folder, fetch):
+    checked = []
     for key in SOURCES:
         try:
             digest, text = read(folder, key, fetch)
@@ -53,11 +54,16 @@ def review(folder, fetch):
                     if len(amounts) < 11:
                         continue
                 if amounts:
-                    table[rows[i]] = amounts[:3] if key != 'ip24' else amounts[9:13]
+                    table[rows[i]] = amounts[:3] if key != 'ip24' else amounts[8:9]
             print(key+'='+json.dumps(table, separators=(',', ':')))
+            if table:
+                checked.append(key)
         except Exception as exc:
             print(key, type(exc).__name__, str(exc)[:90])
             continue
+
+    if not {'ip24', 'op24'} <= set(checked):
+        raise ValueError('Incomplete managed care schedule source review')
 
 
 if __name__ == '__main__':
