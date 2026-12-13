@@ -18,11 +18,13 @@
     volume:['Service volume',-30,30,.5,0,'%'],
     medicaid:['Medicaid rate',-25,25,.5,0,'%'],
     medicare:['Medicare rate',-25,25,.5,0,'%'],
+    commercial:['Commercial rate',-25,25,.5,0,'%'],
     wages:['Labor unit cost',-20,25,.5,0,'%'],
     funding:['Funding change',-250,250,.5,0,'M'],
     spread:['Shock half-width',0,10,.5,3,' pp'],
     medicaidWeight:['Medicaid revenue share',0,100,1,30,'%'],
     medicareWeight:['Medicare revenue share',0,100,1,35,'%'],
+    commercialWeight:['Commercial revenue share',0,100,1,25,'%'],
     variable:['Variable expense share',0,100,1,30,'%'],
     labor:['Labor expense share',0,100,1,55,'%']
   };
@@ -40,14 +42,15 @@
     for(const [key,v] of Object.entries(inputs)){
       if(!Object.hasOwn(spec,key)||!numeric(v)||v<spec[key][1]||v>spec[key][2])throw RangeError('Invalid scenario input.');
     }
-    if(inputs.medicaidWeight+inputs.medicareWeight>100)throw RangeError('Medicaid and Medicare revenue shares must total 100% or less. Adjust the assumed shares below.');
+    if(spec===fSpec&&inputs.medicaidWeight+inputs.medicareWeight+inputs.commercialWeight>100)
+      throw RangeError('Medicaid, Medicare and commercial revenue shares must total 100% or less. Adjust the assumed shares.');
     return inputs;
   }
 
   // Changes in the same amount are booked once, with interaction effects assigned
   // to rate and labor lines at the changed level of activity.
   function ledger(f,a){
-    const price=(a.medicaid*a.medicaidWeight+a.medicare*a.medicareWeight)/10000;
+    const price=(a.medicaid*a.medicaidWeight+a.medicare*a.medicareWeight+a.commercial*a.commercialWeight)/10000;
     const scaledNet=Math.round(f.net*(1+a.volume/100));
     const scaledExpense=Math.round(f.expense*(1+a.volume*a.variable/10000));
     const net=Math.round(scaledNet*(1+price));
@@ -66,7 +69,7 @@
     const a=checked(fSpec,changes),base=ledger(f,a);
     let seed=3199241;
     const draw=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-    const drivers=['volume','medicaid','medicare','wages'];
+    const drivers=['volume','medicaid','medicare','commercial','wages'];
     const results=[];
     for(let i=0;i<2000;i++){
       const sample={...a};
@@ -75,7 +78,9 @@
     }
     results.sort((v,w)=>v-w);
     const sensitivity=drivers.map(key=>[fSpec[key][0],ledger(f,{...a,[key]:a[key]+1}).balance-base.balance]);
-    return {...base,source:f.result,inputs:a,sensitivity,quantiles:[results[99],results[999],results[1899]],
+    const commercialImpact=base.balance-ledger(f,{...a,commercial:0}).balance;
+    const otherShare=100-a.medicaidWeight-a.medicareWeight-a.commercialWeight;
+    return {...base,commercialImpact,otherShare,source:f.result,inputs:a,sensitivity,quantiles:[results[99],results[999],results[1899]],
       negativeFraction:results.filter(v=>v<0).length/results.length};
   }
 
@@ -172,6 +177,7 @@
       ${stat('Break-even gap',money(v.gap),'After funding change')}
       ${stat('Service margin',percent(v.margin),'Before funding change')}
     </div>
+    <p><strong>Commercial rate impact &nbsp; ${signed(v.commercialImpact)}</strong> · ${v.inputs.commercial}% change on ${v.inputs.commercialWeight}% of revenue. Already included in the rate effect below. Other payers account for ${v.otherShare}% at unchanged rates.</p>
     <div class="scCompare">
       <div><h3>Where the balance changes</h3>
         <div class="scroll"><table class="scLedger"><tbody>
@@ -189,7 +195,7 @@
     <div class="scRange"><div class="eyebrow">2,000 conditional simulations</div>
       <h3>${percent(v.negativeFraction)} of draws ended below zero</h3>
       <div class="scQuantiles">${[['5th percentile',lo],['Median',center],['95th percentile',hi]].map(([label,amount])=>`<div><small>${label}</small><b>${money(amount)}</b></div>`).join('')}</div>
-      ${note('Volume, Medicaid and Medicare rates, and labor costs move independently around the settings using triangular shocks of up to ±'+v.inputs.spread+' percentage points. This tests your assumptions. It cannot estimate an actual failure probability.')}
+      ${note('Volume, Medicaid, Medicare and commercial rates, and labor costs move independently around the settings using triangular shocks of up to ±'+v.inputs.spread+' percentage points. This tests your assumptions. It cannot estimate an actual failure probability.')}
     </div>`;
   }
 
@@ -312,12 +318,14 @@
         fin.innerHTML=notice('No unique, verified 2024 filing for this certificate. Explore diversion below if site activity is available.');
         return;
       }
+      const mix=data.mix?.[YEAR]?.[id],k=data.groups?.indexOf('Commercial')??-1;
+      const observed=mix?.[3]?.[k]&&numeric(mix[1][k])&&mix[0]>=11?percent(mix[1][k]/mix[0]):'unavailable or withheld';
       fin.innerHTML=`<div class="card scControls">
           <div class="cardtop"><h3>Financial inputs</h3><button type="button" data-sc-reset="finance">Reset finances</button></div>
-          ${controls(fSpec,['volume','medicaid','medicare','wages','funding','spread'],inputs)}
+          ${controls(fSpec,['volume','medicaid','medicare','commercial','wages','funding','spread'],inputs)}
           <details open><summary>Assumed shares</summary>
-            ${note('Editable percentages are illustrative. The filing does not provide these splits here. Rates apply to revenue shares, not discharge shares.')}
-            ${controls(fSpec,['medicaidWeight','medicareWeight','variable','labor'],inputs)}
+            ${note('2024 commercial share of inpatient stays at this site · '+observed+'. The filing covers all patient services. Set the assumed revenue shares separately. Defaults are illustrative.')}
+            ${controls(fSpec,['medicaidWeight','medicareWeight','commercialWeight','variable','labor'],inputs)}
           </details>
           <button type="button" data-sc-stress>Try a cost squeeze</button>
         </div>

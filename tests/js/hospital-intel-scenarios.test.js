@@ -39,6 +39,19 @@ test('interactions use the updated activity and funding stays outside revenue',(
   assert.deepEqual(f,finance(filing,changes));
   assert.ok(f.quantiles[0]<f.quantiles[1]&&f.quantiles[1]<f.quantiles[2]);
 });
+test('commercial prices affect only commercial revenue and are included once',()=>{
+  const v=finance(filing,{commercial:5,spread:0});
+  assert.equal(v.commercialImpact,1250000);
+  assert.equal(v.balance,11250000);
+  assert.equal(v.sensitivity.find(([k])=>k==='Commercial rate')[1],250000);
+  assert.equal(v.otherShare,10);
+  assert.deepEqual(v.quantiles,[11250000,11250000,11250000]);
+  assert.equal(finance(filing,{commercial:-5,commercialWeight:30,volume:10}).commercialImpact,-1650000);
+  assert.equal(finance(filing,{commercial:20,commercialWeight:0}).commercialImpact,0);
+  assert.equal(finance(filing,{commercialWeight:35}).otherShare,0);
+  assert.throws(()=>finance(filing,{commercialWeight:36}),/100%/);
+  assert.throws(()=>finance(filing,{commercial:26}));
+});
 test('invalid inputs, incomplete filings and unsupported source volumes fail closed',()=>{
   assert.throws(()=>finance({...filing,result:100}));
   assert.throws(()=>finance({...filing,net:null}));
@@ -95,6 +108,9 @@ test('mount keeps distinct finance and site scopes, summaries and unavailable st
   assert.match(fin.innerHTML,/2 linked sites/);assert.match(fin.innerHTML,/Shared &amp; verified/);
   assert.match(map.innerHTML,/modeled stays/);assert.doesNotMatch(map.innerHTML,/NaN|Infinity/);
   assert.match(summary('1'),/certificate A/);assert.match(assumptions('1'),/spare beds/);
+  assert.match(assumptions('1'),/Commercial revenue share 25%/);
+  assert.match(fin.innerHTML,/Commercial rate/);
+  assert.match(fin.innerHTML,/unavailable or withheld/);
   const saved=snapshot('1');saved.finance.gap=100;
   assert.equal(snapshot('1').finance.gap,0);
   mount(root,d,'2');assert.equal(snapshot('2').closure.source,3000);
