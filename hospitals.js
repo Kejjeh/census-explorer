@@ -54,6 +54,7 @@ const ROUTE_PREFIX = '#hospitals';
 function parseHospitalRoute(hash) {
   const h = String(hash || '');
   if (h !== ROUTE_PREFIX && !h.startsWith(`${ROUTE_PREFIX}/`)) return null;
+  if (h === ROUTE_PREFIX + '/map') return { map: true };
   const connection = /^#hospitals\/(organization|system)\/([^/]+)$/.exec(h);
   if (connection) {
     try { return { kind: connection[1], name: decodeURIComponent(connection[2]) }; }
@@ -546,6 +547,11 @@ function createHospitalLayer() {
     if (route.site) {
       $h('hosp-detail').innerHTML = `<p class="blocked">HFIS site ${hEsc(route.site)} is not in this registry.</p>`;
     }
+    if (route.map) {
+      const map = $h('map');
+      map.focus({ preventScroll: true }); map.scrollIntoView({ block: 'center' });
+      return;
+    }
     const title = $h('hosp-title');
     if (route.ccn) $h('hosp-detail').textContent = `CCN ${route.ccn} is outside this CMS directory.`;
     if (title) {
@@ -703,6 +709,7 @@ function createHospitalLayer() {
     section.innerHTML = `
       ${warn ? `<p class="hosp-fixture" role="alert">${hEsc(warn)}</p>` : ''}
       <div class="hosp-head">
+        ${reg.peer_dashboard ? '<p><a href="hospitals/">New York Hospital Atlas home</a></p>' : ''}
         <h2 id="hosp-title" tabindex="-1">Hospitals${warn ? ' (synthetic test data)' : ''}</h2>
         <p class="muted tiny">${hEsc(reg.dates.nys)} ${hEsc(reg.dates.cms)} ${hEsc(reg.dates.acs)}</p>
         <p class="muted tiny">NYSDOH HFIS is the base directory: one entry per HFIS site (fac_id). CMS reporting entities are a separate list with their own counts.</p>

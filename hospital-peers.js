@@ -77,6 +77,7 @@ async function init() {
   }
   const params=new URLSearchParams(location.search), picked=new Set();
   let restrictions=[];
+  let openMapOnLoad=location.hash==='#mapCard';
   let data=[],measureList=[],meta=null,result=[],page=0,sort=1,desc=false,request=0,ready=false,slice=null;
   const peer=()=>meta.kind==='peer';
   const initial=catalog[params.get('dataset')]?params.get('dataset'):'safety';
@@ -302,6 +303,10 @@ async function init() {
         }
       },display);
       else{$('mapInfo').textContent=geoError||'Loading verified hospital locations…';ensureMap();}
+    }
+    if(openMapOnLoad && scope && drawMap && location.hash==='#mapCard'){
+      openMapOnLoad=false;
+      const card=$('mapCard');card.focus({preventScroll:true});card.scrollIntoView({block:'start'});
     }
     const size=Number($('size').value),pages=Math.ceil(result.length/size);page=Math.min(page,Math.max(0,pages-1));
     $('summary').textContent=stats+result.length.toLocaleString('en-US')+(result.length===1?' matching record.':' matching records.');

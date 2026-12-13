@@ -105,11 +105,13 @@ function systemCompare(){
     const options=keys.map(k=>[k,index.names[k]]);
     const preferred=val=>keys.includes(val)?val:keys.find(k=>index.names[k]===val);
     const prev=initial?params.get('system'):$('primary').value;
-    set('primary',options,preferred(prev)||preferred('Albany Med Health System'));
-    const a=$('primary').value,oldB=initial?(params.has('peer')?params.get('peer'):'Bassett Healthcare Network'):$('secondary').value;
+    set('primary',[['','Choose a starting system'],...options],preferred(prev)||'');
+    const a=$('primary').value,oldB=initial?params.get('peer'):$('secondary').value;
     set('secondary',[['','Choose a system'],...options.filter(([k])=>k!==a)],preferred(oldB)||'');
     const b=$('secondary').value;
     set('third',[['','Optional'],...options.filter(([k])=>k!==a&&k!==b)],preferred(initial?params.get('third'):$('third').value)||'');
+    $('secondary').disabled=!a;
+    $('third').disabled=!a;
     const ids=[a,b,$('third').value].filter(Boolean),services=index.services.filter(s=>s.category===src);
     const desired=initial?params.get('service'):$('service').value;
     set('service',services.map(s=>[s.label,s.label]),services.find(s=>s.label===desired)?.label||services.find(s=>s.label.includes('Adults & peds discharges'))?.label);
@@ -123,8 +125,18 @@ function systemCompare(){
     if(initial && ((prev&&!preferred(prev))||(desiredYear&&desiredYear!==year)))$('notice').textContent='A setting in this link is unavailable. The controls show the selection in use.';
     if(params.has('pfi')&&/^\d+$/.test(params.get('pfi')))p.set('pfi',params.get('pfi'));
     if($('trendMetric').value!=='volume')p.set('trend',$('trendMetric').value);
-    if(!initial && prev && !preferred(prev))$('notice').textContent='The previous system has no roster under this definition. Showing '+index.names[a]+'.';
-    initial=false;history.replaceState(null,'','?'+p);$('status').textContent='Loading comparison…';
+    if(prev && !preferred(prev))$('notice').textContent='The previous system has no roster under this definition. Choose a starting system.';
+    initial=false;
+    if(!a){
+      p.delete('system');p.delete('peer');p.delete('third');
+      // Keep non-default settings and historical facility links when reopening an empty selection.
+      if(!params.has('pfi') && basis==='fixed' && src==='sparcs' && year===years.at(-1) && $('trendMetric').value==='volume'){
+        history.replaceState(null,'',location.pathname);
+      }else history.replaceState(null,'','?'+p);
+      $('status').textContent='Choose a starting system to see its trends. Then add up to two systems to compare.';
+      return;
+    }
+    history.replaceState(null,'','?'+p);$('status').textContent='Loading comparison…';
     try{
       const priorYear=basis==='dated'?years[years.indexOf(year)-1]:null;
       const [data,rosters,prior]=await Promise.all([load(part),basis==='dated'?load(index.rosters[year]):null,priorYear?load(index.rosters[priorYear]):null]);
