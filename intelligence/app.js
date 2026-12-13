@@ -90,6 +90,7 @@ function finance(){
      line('Current ratio',num(ratio(cms.current,cms.due),2))+line('Cash on hand and in banks',cash(cms.cash))+line('Net income · all activities',cash(cms.income))+
      `<small>${esc(cms.name)} · CCN ${esc(cms.ccn)} · ${esc(cms.start)} to ${esc(cms.end)}. Report covers ${siteLabel(count('ccn',cms.ccn),'currently linked ')}. <a href="${esc(data.sources.hcris.url)}">CMS CSV</a></small>`:
      '<p>A unique report for this Medicare provider was unavailable.</p>'))+
+   card('Medicare provider · 2011–2024','CMS financial history','<div id="cms-history"></div>')+
    pair(card('Validation · 2019–24','Did it outperform the baseline?',
      `<p>Lower Brier scores mean smaller probability errors. The model scored <b>${num(r.brier,4)}</b> versus <b>${num(r.baselineBrier,4)}</b> over ${num(r.n)} filing-years.</p>`+
      table(['Test year','Scored','Events','Model','Baseline'],r.folds.map(f=>[f.year,f.n,f.events,num(f.brier,4),num(f.baselineBrier,4)]))+
@@ -223,7 +224,10 @@ async function render(restore){
    if(el.dataset.tab===view)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
  }
  try{
-   if(pages[view])root.innerHTML=pages[view]();
+   if(pages[view]){
+     root.innerHTML=pages[view]();
+     if(view==='finance')AtlasCMS.mount($('cms-history'),site().ccn);
+   }
    else if(view==='brief'){root.innerHTML='';AtlasBrief.mount(root,data,id,m)}
    else if(view==='services'){
      root.innerHTML='<p role="status">Checking service history…</p>';
