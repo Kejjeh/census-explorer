@@ -27,3 +27,12 @@ Paired ZIP effects hold prior share fixed at final area volume, round once and b
 ## Extension protocol
 
 Resolve overall income within the same filing first. A CMS minus ICR difference is a question to investigate, never a funding amount. Annotate positive support embedded in net revenue separately from other revenue. Preserve offsets and signed assessments. Do not treat authorized grants as cash received. Avoid adding pool lines a second time. For costs, use ratios of totals only with the corresponding expense or revenue base. Separate hospital scope, fiscal year and payer definition on charts. Normalize baskets only over matched services. Price is not negotiated leverage or realized collection. Label denominator changes, hypotheses and retrospective model evidence. Do not estimate causal responses from descriptive trends. Reconcile repeated simulation draws to the deterministic scenario definition. Bound and test inversion, including zero-exposure cases.
+
+## Released methods for phases 10–19
+
+- [Reconciled accounts and cost comparisons](ACCOUNTS.md) distinguish patient service income, operating income and net income. Compare providers only with a common scope and period.
+- [Funding](FUNDING.md) separates amounts inside revenue, possible overlapping disclosures, announced project limits and schedules per eligible service.
+- [Prices](PRICE_BENCHMARKS.md) distinguishes provider claims from commercial case prices and contract reference amounts.
+- [Model review](EVIDENCE.md) contains exact event definitions, training windows, fixed effects, shrunk estimates, Shapley calculations, survival rules and forecast evaluation.
+- [Markets](MARKETS.md) and [five-year planning](PROJECTION.md) describe the assumptions, eligibility constraints, sensitivity and uncertainty in the scenarios.
+- [Dashboard and research](STUDIO.md) describes the linked cohorts, export contract, query interpretation and additional unadjusted operating-margin sensitivity analysis. Check [evidence and limitations](VALIDATION.md) before any reuse.

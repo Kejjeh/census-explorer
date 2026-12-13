@@ -10,3 +10,7 @@ The December 2026 starting point is [draft PR 8](https://github.com/Kejjeh/censu
 - Preserve the existing website during development. Only use public and reviewed data. No employer data, patient records, secrets, paid services or automatic downloads. Recommended open-source dependencies and parallel independent review authorized for this project.
 
 Start at [Handoff](HANDOFF.md) for the current checkpoint. See the [decision log](DECISIONS.md) before changing methodology.
+
+## Financial intelligence update · 13 December 2026
+
+The [deployed application](https://kejjeh.github.io/census-explorer/intelligence/) now opens the Executive dashboard. Historical links still open the site-specific views. Start future work from [Handoff](HANDOFF.md) and the phase-specific [acceptance register](ROADMAP.md). The owner emphasizes reproducibility, source inspection, meaningful financial definitions, independent audit, linked market maps and evidence on commercial mix. See [Research studio](STUDIO.md) for the distinction between operating results and service margins. Preserve the original release history and the later [publication scope](DECISIONS.md).

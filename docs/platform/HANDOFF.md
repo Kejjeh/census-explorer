@@ -2,7 +2,35 @@
 
 Resume on [review/atlas-workbench](https://github.com/Kejjeh/census-explorer/tree/review/atlas-workbench) in [draft PR 8](https://github.com/Kejjeh/census-explorer/pull/8). Read the repository instructions, [context](PROJECT_CONTEXT.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), [data dictionary](DATA_DICTIONARY.md), [methods](METHODOLOGY.md), [decision log](DECISIONS.md) and [validation](VALIDATION.md).
 
-## Current checkpoint · 2026-12-13
+## Current checkpoint · financial intelligence · 2026-12-13
+
+The [Executive dashboard](https://kejjeh.github.io/census-explorer/intelligence/) is live. The original Atlas, comparison pages and Model Lab are unchanged. Keep development on the review branch. Check [release coverage and gaps](ROADMAP.md), [source definitions](DATA_DICTIONARY.md), [rebuild commands](VALIDATION.md) and [research examples](STUDIO.md) first. Read the limits beside each phase before changing its scope or describing results. Data acquisition and public deployments require separate, explicit operations.
+
+| Checkpoint | Permanent evidence |
+|---|---|
+| Before implementation | [Roadmap, gates, methods, architecture and handoff](https://github.com/Kejjeh/census-explorer/commit/3ba5152026014ba1d8e3d9e76be73705c813b20e) |
+| ACS source review | [Inputs and validation](https://github.com/Kejjeh/census-explorer/commit/e4c3b2daca92040a26473f5f4de8ffa1761df1c3) |
+| Main integration | [Workspaces, model evidence and accounting modules](https://github.com/Kejjeh/census-explorer/commit/2fb34ab35bbfd9745c6df69d21dd2a8d302bd0fd) |
+| Operating measure | [Second scatter axis and checks](https://github.com/Kejjeh/census-explorer/commit/8725fb16d8b098193fb1a2e883a0cdf5ea3ffe0d) |
+| First deployment | [22 Intelligence paths](https://github.com/Kejjeh/census-explorer/commit/86995c637d4ff1fe8468dcf9aa3955aad888be3c) |
+| Historical rate verification | [Four pinned rate documents](https://github.com/Kejjeh/census-explorer/commit/a03fbc73f366b63dbf9c674e304ef5596255b240) |
+| Current application source | [Rate controls, eligibility tests and integrated private rebuild](https://github.com/Kejjeh/census-explorer/commit/f91e18783d320bb023ec8bc63af428215d5052c2) |
+| Current production | [Five-path increment](https://github.com/Kejjeh/census-explorer/commit/be1c3d6bdc3b4bc348cb42fbed40b63b3b55121b) · [Entire Pages diff](https://github.com/Kejjeh/census-explorer/compare/53383b8a19393006a8d299097516240186a81b97...be1c3d6bdc3b4bc348cb42fbed40b63b3b55121b) |
+
+### Recovery
+
+The two production commits together add 18 files and modify five, solely under `intelligence/`. Replacing that directory in the Git tree with the tested source subtree `330befd1ef02d77005838c7a138f94e410d58708` reproduced the exact deployed root `7051497db537cdee204275caf1eec710f77df6c6`. A read-only ref rehearsal with the prior subtree `9928dcd5eb3757b6e6504c9dfcf0fe8bcd2a934c` reproduced the exact earlier root `c2ba8f272c543969a1e5b9e949160f31447a5db1`. Neither comparison moved a branch.
+
+For a rollback, inspect all intervening changes on gh-pages first. To remove only the add-on module revert `be1c3d6`. For the prior platform also revert `86995c6`, in that order, on a review branch from production. Review the combined diff, current root and source status. With no later production changes the resulting tree should equal the original `53383b8` commit's tree. Stage the restore, test the earlier views, then fast-forward through a reviewed revert commit without rewriting history. Verify deployment and old URLs. Preserve the corrected daily Cigna unit in any replacement.
+
+### Resume
+
+1. Verify the source and Pages heads independently. Never use a source checkout as a full Pages deployment tree. A new release may need an updated staging parent in the browser review workflow.
+2. Run both offline builds in [Validation](VALIDATION.md). Keep private inputs and manifests outside Git. Compare release hashes, provider scope, line definitions and adverse cases before replacing assets.
+3. For new release candidates re-run the offline suite and the browser review. The latter runs on a matching push beginning with `Verify financial workspaces` when its path filter matches, or by manual dispatch where available. Verify both jobs and examine skipped tests and browser logs. Audit the proposed Pages changes against a confirmed parent.
+4. Next research work should harmonize prior-year operating statements, check the seven CMS gaps and secure published provider-specific payment evidence for directed funding. Distinguish all approved rates from receipts. Freeze inputs and a prospective evaluation period before promoting any forecasting model. Keep commercial payer terms, actual collections, grant restrictions and adjusted utilization separate.
+
+## Prior checkpoint · 2026-12-13
 
 [Hospital Intelligence](https://kejjeh.github.io/census-explorer/intelligence/) is available alongside the existing [Atlas](https://kejjeh.github.io/census-explorer/atlas.html) and [Model Lab](https://kejjeh.github.io/census-explorer/models/). Source work remains a draft. No merge into main was performed. All 14 CMS editions passed the [source audit](CMS_HISTORY.md). See [revenue and prices](PAYERS.md) for payer estimates and negotiated rates and [commercial mix](COMMERCIAL.md) for the separate inpatient volume analysis. Forecast and service loss results carry performance warnings. See [what was actually tested](VALIDATION.md).
 

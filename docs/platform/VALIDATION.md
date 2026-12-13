@@ -78,3 +78,45 @@ After [deployment](https://github.com/Kejjeh/census-explorer/actions/runs/491565
 ## Extension acceptance plan
 
 Each [phase](ROADMAP.md) requires author tests plus another review or independent calculation, recorded with scope and exceptions. Use `python -B -m unittest discover -s tests -t .`, `node --test tests/js/hospital-intel-*.test.js` and `python -B -m tests.verify_platform --site "$SITE" --hcris "$HCRIS" --out ../work/fresh-audit`. Test the current hosted seed and model links separately. Check missing and corrupt data, double counts, duplicate identities, invalid controls, event leakage, responsiveness and accessibility. Inspect the exact release diff before moving Pages and confirm the deployed build. Add module-specific checks as implementations land.
+
+## Phases 10–19 · release evidence on 2026-12-13
+
+### Rebuild
+
+Use a clean checkout and external paths for the original Atlas tree, CMS cache, annual ICR archives, peer inputs, prior public NYC extraction review and new audit directories. Install the existing pinned warehouse environment and [optional statistical dependencies](../../requirements-evidence.txt). Use Node 24 and the existing CMS history instructions. Both stages are offline. Neither publishes files.
+
+```sh
+python -B -m tests.verify_platform --site "$SITE" --hcris "$HCRIS" --out "$BASE"
+python -B -m tests.rebuild_financial --site "$SITE" --base "$BASE" --icr "$ICR" --peers "$PEERS" --review "$NYC_REVIEW" --output "$FINANCIAL"
+python -B -m unittest discover -s tests -t .
+node tests/verify_financial.cjs "$SITE" "$BASE/overlay"
+node --test tests/js/hospital-intel-directed.test.js tests/js/hospital-intel-studio.test.js
+```
+
+Use new output directories for each attempt. The optional full-history build also accepts `--inputs` and `--pins` as a pair. Keep verified.json, financial.json, all logs, raw archives and unrounded panel outside the public repository. Rebuilds fail on changed release bytes. For intentional source updates, re-establish baselines with independent evidence first.
+
+The separate [ACS](MARKETS.md) and [directed schedule](FUNDING.md) routines require original source files. Their `--fetch` options contact only the stated published sources and must be invoked explicitly. Run `python -B -m census_explorer.access_context "$ACS_CACHE"` and `python -B -m census_explorer.directed_rates "$RATE_CACHE"` after caching. The [ACS acquisition](https://github.com/Kejjeh/census-explorer/actions/runs/49164116932) reproduced both measures for 62 counties. The [rate replay](https://github.com/Kejjeh/census-explorer/actions/runs/49166168845) confirmed four source digests, 73, 19 and 11 provider entries and 19 acute and exempt pairs. The two ACS tables were reviewed for variable definitions, formulas, range and coverage. No separate second download of the full ACS files was used.
+
+### Results and independent challenge
+
+The [application source](https://github.com/Kejjeh/census-explorer/commit/f91e18783d320bb023ec8bc63af428215d5052c2) passed all 13 base steps including 30 focused Python tests and 103 Node checks. The 12-step companion passed with 23 focused Python checks. Accounts, funding, payment and model outputs all matched the public files byte for byte. Another reviewer checked the following results separately from each implementation.
+
+| Subject | Review finding |
+|---|---|
+| Accounts | 4,191 source values reproduced. All 127 operating identities reconciled. The 66 income differences between exhibits, 62 cost scope differences and seven nonzero CMS gaps remain disclosed. |
+| Funding | All 1,883 filing histories agreed to an independent CSV pass. There are 79 differing 2024 pool receipt comparisons. Five 2024 source-scope mismatches block a stress result. The 13 project ceilings were separately checked. |
+| Prices | Independent SQL and CSV checks matched all 1,241 Medicare groups, 121 filings, 132 Stony Brook case rates and 60 references. The 660 NYC case rates matched earlier reviewed extracts. Replaying those bulk NYC files was outside this rerun. Cigna MS-DRG 470 is a per-day rate. |
+| Methods | An independent calculation reproduced fixed-effect estimates and clustered intervals, annual event counts, survival, interval hits and baseline errors. 743 and 932 of 1,001 outcomes fell within the 80% and 95% ranges. |
+| Markets | All 218 site county IDs joined, 198 default exercises balanced with explicit unmet amounts. A second review checked geography, masking and the two ACS universes. |
+| Planning | 381 independent rate solves, 635 neutral annual identities and 889 invalid inputs checked. Clarified the year-five share labels. |
+| Executive and research | A separate SQL and CSV pass reproduced 870 geographic-year cohorts and 1,881 rows. Two financial records lack valid service-margin denominators. The compiler was corrected for New York State, commercial dollars versus share, sign direction and reversed loss ordering. Unrounded operating-share estimates were independently reproduced. |
+
+### Browser and release gate
+
+The [full GitHub suite](https://github.com/Kejjeh/census-explorer/actions/runs/49166307453) ran 576 Python tests with 15 skips and no failures, including Node suites. The local Windows full-suite attempt had 21 failures and 26 errors due to loopback connections blocked in the acceptance, end-to-end and artifact-route tests. The Linux runner exercised those modules successfully. Keep the skips visible. Several optional analytical and real-input tests run separately in the private build.
+
+The [final browser run](https://github.com/Kejjeh/census-explorer/actions/runs/49166301221) staged the earlier hosted data and the new application on loopback and blocked third-party calls. Chrome at 1360 and 375 pixels passed route, horizontal overflow, keyboard search, watchlist, group persistence, example question, CSV, operating scatter, projection reset, county layer and managed-care eligibility checks. The dashboard loaded 1,494,039 decoded resource bytes. Two local checks took about 1.16 s and 0.46 s respectively. These are single-machine observations, not network performance commitments. No comprehensive screen-reader or cross-browser audit is claimed.
+
+The [first Pages deployment](https://github.com/Kejjeh/census-explorer/actions/runs/49165408502) passed a live browser check. The dashboard returned 127 certificates and 105 commercial points. The SBH bridge, funding history, five-year cost preset and reset, NYC basket, Medicare-linked comparator, Bronx question and model evaluation rendered. On explicit request NYSDOH returned six of six verified years, 2019–24. Playback advanced from 2019 through 2021 under observation. The Bronx vehicle measure was 60.6% ± 0.6 percentage points and poverty 26.9% ± 0.7. Continued availability depends on the public API.
+
+The [second Pages deployment](https://github.com/Kejjeh/census-explorer/actions/runs/49166464818) added the managed-care schedules. Live SBH controls returned $4,440 for ten assumed eligible 2025–26 emergency visits at $444 per visit. Jacobi showed the published ACR schedule. North Central Bronx, sharing the certificate, showed no ACR panel. A dashboard reload returned 127 certificates with 69 of 115 service losses finishing with positive net income. Production tree verification and restore procedure are in [Handoff](HANDOFF.md).

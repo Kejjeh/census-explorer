@@ -20,3 +20,9 @@
 ## 2026-12-13 · payer summaries
 
 The owner explicitly approved public GitHub and Pages use of the reviewed rounded payer shares, 660 negotiated rates and source checks only. Keep raw files, full extracts, rejected snapshots, databases and patient records out of the repository. The small package is a new 2024 certificate mix and 2026 facility price comparison. Future scope changes require separate review. Do not attribute a system contract to another site or treat mixed coverage as a pure commercial category.
+
+## 2026-12-13 · phases 10–19
+
+The owner authorized validated, derived public hospital summaries and charts, public data acquisition, independent agents and open-source dependencies for this release. This expands the previous payer-only scope. It excludes raw archives, large databases, unrounded working panels, private material and patient records. Retain the initial approval history. Keep the two release branches separate. Do not push the complete Atlas build or merge the source workbench as part of this publication.
+
+Prefer explicit denominators over a single distress score. Hold out uncertain provider matches and unit conversions. Publish no new clinical or operational prediction. Keep the research assistant deterministic, document unsupported questions and never transmit a private watchlist. Add-ons are priced historical schedules, with no automatic revenue accrual. Use explicit state requests for market histories. Continue to charge no paid API or external hosted database to the owner.

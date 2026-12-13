@@ -17,3 +17,18 @@
 Preserve suppressed, invalid and missing status. The public SPARCS threshold is 11 with complementary masking. Derived outputs must not reconstruct hidden cells. Exact build field names and exclusions belong with the implementing schema.
 
 See [warehouse relations](WAREHOUSE.md), [CMS vintage rules](CMS_HISTORY.md) and the [public source inventory](../../config/cms_history_sources.json). The latter describes availability. Inspect the build manifest for actual ingestion. To list exact field names and types run `SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema='main' ORDER BY table_name, ordinal_position` on the local DuckDB file.
+
+## Derived summaries in Intelligence
+
+The [release manifest](../../intelligence/release.js) binds each optional pack to its SHA-256. Fresh downloads are verified before parsing. UTF-8 files in Git use LF. Null or absent measures remain unavailable unless a specified within-statement reconciliation rule applies.
+
+| File | Grain and units | Documentation |
+|---|---|---|
+| accounts.json | 2024 NY certificate. Whole USD signed results and balance sheet, FTE, discharges, fiscal dates and eligible CMS comparison | [Accounts](ACCOUNTS.md) |
+| funding.json | Certificate and ICR year. Historical signed dollar effects with exhibit-specific fields and scope flags | [Funding](FUNDING.md) |
+| directed.json | Seven-digit historical rate code plus service period. Five service units in 2024, three in 2025. Named PFIs for H+H | [Schedule](FUNDING.md) |
+| benchmarks.json | Provider and exact MS-DRG group, commercial contract and service code, or ICR certificate. Payment cents and separate realization measures | [Prices](PRICE_BENCHMARKS.md) |
+| evidence.json | Review cohorts, calendar tests, event-free estimates, shifts and intervals. Model targets and units differ | [Evidence](EVIDENCE.md) |
+| access.json | 2023 county FIPS with 2019–23 five-year ACS pairs of percent and 90% MOE in points | [Markets](MARKETS.md) |
+
+The [payer package](PAYERS.md) uses basis points for its four payer shares. Research CSV exports use fractions and nominal dollars. Operating margin includes other operating revenue in the denominator. Trends across earlier years use service margin only.
