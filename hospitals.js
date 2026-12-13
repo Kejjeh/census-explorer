@@ -54,10 +54,53 @@ const ROUTE_PREFIX = '#hospitals';
 function parseHospitalRoute(hash) {
   const h = String(hash || '');
   if (h !== ROUTE_PREFIX && !h.startsWith(`${ROUTE_PREFIX}/`)) return null;
+  const connection = /^#hospitals\/(organization|system)\/([^/]+)$/.exec(h);
+  if (connection) {
+    try { return { kind: connection[1], name: decodeURIComponent(connection[2]) }; }
+    catch (_) { return { site: null }; }
+  }
   const entity = /^#hospitals\/cms\/([0-9A-Z]{6})$/.exec(h);
   if (entity) return { ccn: entity[1] };
   const m = /^#hospitals\/site\/([0-9A-Za-z]{1,12})$/.exec(h);
   return { site: m ? m[1] : null };
+}
+
+function organizationRoute(kind, name) {
+  return ROUTE_PREFIX + '/' + kind + '/' + encodeURIComponent(name);
+}
+
+function hfisRoles(site, name) {
+  const roles = [];
+  if ((site.operators || []).some(operator => operator.name === name)) roles.push('Operator');
+  if ((site.cooperators || []).includes(name)) roles.push('Cooperator');
+  return roles;
+}
+
+function organizationSites(sites, kind, name) {
+  const matches = [];
+  for (const site of sites) {
+    const roles = kind === 'system'
+      ? (site.parent_system?.system === name ? ['Confirmed parent system'] : [])
+      : hfisRoles(site, name);
+    if (roles.length) matches.push({ site, roles });
+  }
+  return matches.sort((a, b) => a.site.name.localeCompare(b.site.name) || a.site.fac_id.localeCompare(b.site.fac_id));
+}
+
+function orgLinks(names) {
+  return [...new Set(names.filter(Boolean))].map(name =>
+    `<a href="${hEsc(organizationRoute('organization', name))}">${hEsc(name)}</a>`).join('<br>') || 'None listed by HFIS';
+}
+
+function parentHtml(site) {
+  const parent = site.parent_system;
+  if (!parent) return 'No parent system confirmed for this site in this release.';
+  const source = new URL(parent.url);
+  const citation = source.protocol === 'https:' && !source.username && !source.password
+    ? `<a href="${hEsc(source.href)}" target="_blank" rel="noopener noreferrer">${hEsc(parent.title)}</a>` : hEsc(parent.title);
+  return `<a href="${hEsc(organizationRoute('system', parent.system))}"><strong>${hEsc(parent.system)}</strong></a>` +
+    (parent.via ? ` via ${hEsc(parent.via)}` : '') +
+    `<br><span class="muted tiny">${hEsc(parent.basis)} ${hEsc(parent.year)} · ${citation}</span>`;
 }
 
 function hospitalRoute(facId) {
@@ -482,6 +525,13 @@ function createHospitalLayer() {
       await setOn(true);
     }
     if (!hs.reg || !hs.on || location.hash !== address) return;
+    if (route.kind) {
+      hs.pick = null; hs.pickCms = null;
+      hs.connection = route; hs.view = 'connections';
+      renderSection(); drawMarkers();
+      $h('hosp-org-title').focus();
+      return;
+    }
     if (route.ccn && hs.entsByCcn.has(route.ccn)) {
       openEntity(route.ccn, { focus: true, route: false });
       return;
@@ -590,6 +640,10 @@ function createHospitalLayer() {
     sizeMarkers();
     renderSummary();
     const warn = modeWarning(hs.reg);
+    if (hs.view === 'connections') {
+      $h('hosp-map-note').textContent = `${hs.filtered.length} hospital sites connected to ${hs.connection.name}. ${planSentence(plan)}`;
+      return;
+    }
     $h('hosp-map-note').textContent = (warn ? `${warn} ` : '') +
       `Of ${hs.filtered.length.toLocaleString('en-US')} filtered ${hs.f.hospitalsOnly ? 'hospitals (extension sites not included)' : 'sites (extension sites included)'}, ${planSentence(plan)} ` +
       'Circles are hospitals (a dashed ring marks a hospital division); squares are hospital extension sites (clinics, school-based ' +
@@ -634,6 +688,10 @@ function createHospitalLayer() {
       section.innerHTML = `<h2 id="hosp-title">Hospitals</h2><p class="blocked">${hEsc(hs.error)}</p>`;
       return;
     }
+    if (hs.view === 'connections') {
+      renderConnections(section);
+      return;
+    }
     const reg = hs.reg;
     applyFilters();
     const fc = facets(reg.sites);
@@ -668,6 +726,29 @@ function createHospitalLayer() {
     if (hs.view === 'sites') renderSitesView(fc, opt);
     else renderCmsView();
     renderDetail();
+  }
+
+  function renderConnections(section) {
+    const {kind, name} = hs.connection;
+    const rows = organizationSites(hs.reg.sites, kind, name);
+    const hospitals = rows.filter(r => r.site.type_group === 'hospital');
+    const extensions = rows.filter(r => r.site.type_group === 'extension');
+    hs.filtered = hospitals.map(r => r.site);
+    const list = records => `<ul class="hosp-children">${records.map(({site, roles}) =>
+      `<li><a href="${hEsc(hospitalRoute(site.fac_id))}">${hEsc(site.name)}</a>
+        <span class="muted tiny">PFI ${hEsc(site.fac_id)} · ${hEsc(site.city)} · ${hEsc(roles.join(' and '))}${kind === 'system' ? ' · ' + hEsc(site.parent_system.basis) + ' ' + hEsc(site.parent_system.year) : ''}</span></li>`
+    ).join('')}</ul>`;
+    const note = kind === 'system'
+      ? 'Each hospital profile links to the evidence for its system and the year it describes.'
+      : 'HFIS lists this exact organization name as operator, cooperator, or both at the sites below.';
+    section.innerHTML = `<div class="hosp-detail">
+      <p><a href="${ROUTE_PREFIX}">Hospital directory</a></p>
+      <h2 tabindex="-1" id="hosp-org-title">${hEsc(name)}</h2><p>${note}</p>
+      <h3>${hospitals.length} connected hospital site${hospitals.length === 1 ? '' : 's'}</h3>
+      ${hospitals.length ? list(hospitals) : '<p>No hospital site has this recorded relationship.</p>'}
+      ${extensions.length ? `<details><summary>${extensions.length} connected extension site${extensions.length === 1 ? '' : 's'}</summary>${list(extensions)}</details>` : ''}
+      ${kind === 'organization' ? `<p class="muted tiny">${link(hs.reg.sources.nys_general.landing_page,'NYSDOH Health Facility General Information')} · ${hEsc(hs.reg.dates.nys)}</p>` : ''}
+      </div>`;
   }
 
   function switchView(view) {
@@ -951,7 +1032,9 @@ function createHospitalLayer() {
           ? `Published point ${hEsc(s.lat)}, ${hEsc(s.lon)} (NYSDOH geocode of the mailing address). ` : ''}${hEsc(s.map_reason)}${s.map_status === 'mapped' ? '' : ' The site stays in the directory and the CSV.'}</dd>
         <dt>Main site</dt><dd>${main}</dd>
         <dt>Ownership</dt><dd>${hEsc(s.ownership)}${(s.ownership_types || []).length > 1 ? ` (${hEsc(s.ownership_types.join('; '))})` : ''}</dd>
-        <dt>Operator</dt><dd>${hEsc((s.operators || []).map((o) => o.name).join('; '))}</dd>
+        <dt>HFIS operator</dt><dd>${orgLinks((s.operators || []).map(o => o.name))}</dd>
+        <dt>HFIS cooperator</dt><dd>${orgLinks(s.cooperators || [])}</dd>
+        <dt>Confirmed parent system</dt><dd>${parentHtml(s)}</dd>
         <dt>Operating certificate</dt><dd>${hEsc(s.operating_certificate || 'not listed')}</dd>
       </dl>
       ${reg.peer_dashboard && s.type_group === 'hospital' ? `<p><a href="hospital-peers.html?dataset=safety&amp;id=${encodeURIComponent(s.fac_id)}">Compare this hospital with peers</a>${s.operating_certificate && !reg.reports.duplicates.field_conflicts.some(r=>
@@ -1127,6 +1210,7 @@ if (typeof module === 'object' && module.exports) {
     filterSites, facets, mapPlan, sitesCsv, hospCsvField, ratingSummary,
     safeOfficialUrl, careCompareUrl, hEsc, SITE_CSV_COLUMNS, checkPair, modeWarning,
     mapLabel, planSentence, candidateText, parseHospitalRoute, hospitalRoute, linkedSites,
+    organizationRoute, organizationSites, orgLinks, parentHtml,
     directorySentence, siteRole, ROLE_LABEL, reportForSite, qualityHtml, icrTimeline, icrMatches,
   };
 } else if (typeof window !== 'undefined') {
