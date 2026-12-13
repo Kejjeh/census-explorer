@@ -85,7 +85,7 @@ def verify(site, hcris, out, inputs=None, pins=None):
                   warehouse_manifest_sha256=sha(lake / 'manifest.json'),
                   cms_manifest_sha256=sha(cms / 'manifest.json'),
                   ui={p.name: sha(p) for p in sorted((ROOT / 'intelligence').iterdir())
-                      if p.suffix in {'.html', '.css', '.js'}})
+                      if p.suffix in {'.html', '.css', '.js', '.json'}})
     with (out / 'verified.json').open('x', encoding='utf8') as stream:
         json.dump(record, stream, indent=2, sort_keys=True)
     print('Offline checks passed. Inspect verified.json and the logs. No publication performed.')

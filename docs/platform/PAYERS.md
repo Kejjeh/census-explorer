@@ -28,7 +28,7 @@ The denominator is 127 currently linked, verified 2024 reporting certificates. F
 | Core | 0.2754 | +3.76 pp (+0.83 to +6.70) | −0.70 pp (−1.86 to +0.45) |
 | Expanded | 0.2078 | +2.60 pp (−0.06 to +5.25) | −0.74 pp (−2.36 to +0.88) |
 
-Cross-sectional ordinary least squares uses equal certificate weights and HC3 standard errors. Annual changes difference 1,547 consecutive filing pairs across 125 certificates in 2010–24, control for common year effects and cluster CR1 errors by certificate. Intervals use Student t quantiles. Estimates use unrounded measures. In a matched 2024 subset of 80 certificates, Pearson correlations were 0.062 for inpatient commercial discharge share, 0.243 for core revenue and 0.104 for expanded revenue. See the [discharge analysis](COMMERCIAL.md). Case mix, location, costs, reporting practices, common ownership, payer coding changes and selection into complete data may explain differences. The results are descriptive. Do not interpret the slope as the effect of gaining a commercial patient.
+Cross-sectional ordinary least squares uses equal certificate weights and HC3 standard errors. Annual changes difference 1,547 consecutive filing pairs across 125 certificates in 2010–24, control for common year effects and cluster CR1 errors by certificate. Intervals use Student t quantiles. Estimates use unrounded measures. In a matched 2024 subset of 80 certificates, Pearson correlations were 0.062 for inpatient commercial discharge share, 0.243 for core revenue and 0.104 for expanded revenue. See the [discharge analysis](COMMERCIAL.md). As a sensitivity check, removing one certificate at a time left the core slope between +3.11 and +4.18 points. Spearman correlations were 0.227 for core and 0.152 for expanded. Case mix, location, costs, reporting practices, common ownership, payer coding changes and selection into complete data may explain differences. The results are descriptive. Do not interpret the slope as the effect of gaining a commercial patient.
 
 ## Negotiated prices
 
@@ -38,7 +38,7 @@ The [NYC Health + Hospitals files](https://www.nychealthandhospitals.org/paying-
 
 ## Reproduce
 
-Use the [warehouse build](WAREHOUSE.md) and pinned analytics environment. Keep inputs and generated work files outside the checkout. Provide the archived ICR directory with the 15 annual ZIPs named in [the inventory](../../config/ny_icr_payers.json). Only the explicit fetch step downloads hospital files, approximately 6.3 GB. Source refreshes fail closed when checks change.
+Use the [warehouse build](WAREHOUSE.md) and pinned analytics environment. Keep inputs and generated work files outside the checkout. Provide the archived ICR directory with the 15 annual ZIPs named in [the inventory](../../config/ny_icr_payers.json). Only the explicit fetch step downloads hospital files, approximately 6.43 GB. Source refreshes fail closed when checks change.
 
 ```sh
 python -B -m census_explorer.payer_revenue "$WAREHOUSE" "$ICR" ../work/payers.json --metrics ../work/mix.json

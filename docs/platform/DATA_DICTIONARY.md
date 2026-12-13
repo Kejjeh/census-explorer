@@ -10,6 +10,8 @@
 | Clinical activity | PFI × code family × code × severity where applicable × year | CCSR diagnoses and APR-DRG severity groups are distinct. No implied joint distribution with ZIP or payer. |
 | Capacity | reporting facility × observation date × bed category | Distinguish staffed, occupied and certified beds. Do not add overlapping categories or mix dates as simultaneous observations. |
 | Forecast | target entity × outcome × origin × horizon × method × release | Include training cutoff, score population, test date, uncertainty method and missing observations. |
+| [Payer estimates](PAYERS.md) | certificate × filing year × payer definition | Rounded basis points after payer-specific allowances. Core and expanded definitions are alternatives. |
+| [Negotiated amounts](PAYERS.md) | location × effective date × plan × APR-DRG with severity | Integer cents per inpatient case. Do not multiply by unrelated patient counts. |
 | Scenario | entity × starting period × parameter set | Distinguish observed inputs, entered assumptions, computed effects and unallocated demand. |
 
 Preserve suppressed, invalid and missing status. The public SPARCS threshold is 11 with complementary masking. Derived outputs must not reconstruct hidden cells. Exact build field names and exclusions belong with the implementing schema.

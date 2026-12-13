@@ -27,6 +27,11 @@ const p=require('../intelligence/payers'),s=require('../intelligence/scenarios')
     }
   }
   assert.deepEqual([seen.size,core.size],[121,105]);
+  const sbh=data.icr[2024][data.sites['1176'].certificate];
+  const base=p.lookup(data,'1176');
+  assert.equal(s.finance(sbh,{...p.weights(base,'core'),commercial:5}).commercialImpact,647752);
+  assert.equal(s.finance(sbh,{...p.weights(base,'expanded'),commercial:5}).commercialImpact,905860);
+  assert.equal(s.finance(sbh,{...p.weights(base,'core'),volume:-4,medicaid:5,medicare:-2,wages:6,funding:-10}).balance,-115502240);
   const checks=require('../config/ny_rate_checks.json');
   for(const id of Object.keys(data.payerRates.sites)){
     assert.equal(data.sites[id].certificate,checks[id].certificate);
