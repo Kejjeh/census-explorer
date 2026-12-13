@@ -3,9 +3,9 @@
 | Phase | Deliverable | Acceptance criterion | Starting state |
 |---|---|---|---|
 | 0 | Baseline and handoff | Compare source and deployment refs, inventory available data, identify release risks | Reviewed |
-| 1 | Warehouse | Verified DuckDB build, Parquet round trip, key and total checks | Planned |
+| 1 | Warehouse | Verified DuckDB build, Parquet round trip, key and total checks | Passed for base release |
 | 2 | History | Extend finance, provider, utilization and service data with dates and provenance | Planned |
-| 3 | Data quality | Reject invalid inputs, count exclusions, reproduce independent benchmark | Planned |
+| 3 | Data quality | Reject invalid inputs, count exclusions, reproduce independent benchmark | Base release passed |
 | 4 | Vulnerability and anomalies | Distinguish observed pressures, unusual movements and validated probabilities | Planned |
 | 5 | Market intelligence | Area denominators, pair coverage, competitor overlap, concentration and maps | Planned |
 | 6 | Forecast uncertainty | Compare one to three year horizons with earlier-year-only calibration and coverage | Planned |

@@ -11,4 +11,6 @@ The December release and existing source have been reviewed. Development begins 
 - Preserve the 14 working pages and the existing Model Lab. Do not promote a model based on a single metric. Do not publish unreviewed data, overwrite the public root or run the unrelated Census Pages rebuild.
 - For rollback, revert only the affected reviewed commit on its own branch, check the parent and inventory, then rerun the release checks. Never force a branch or overwrite concurrent work.
 
-Next action after documentation is warehouse construction from verified annual sources. Reconcile against the independent checks before using derived results.
+## Warehouse checkpoint
+
+The [warehouse](WAREHOUSE.md) has been built and reconciled from the December release. In a separate environment with CPython 3.13, install the optional packages with `python -m pip install -r requirements-analytics.txt`. The existing standard library test path remains available. Never place release files or the warehouse under the public root. Independent review has verified the site and certificate joins, patient service results and full Parquet round trip. The annual CMS extension is separate.
