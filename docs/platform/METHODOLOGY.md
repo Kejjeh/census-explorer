@@ -23,3 +23,7 @@ Paired ZIP effects hold prior share fixed at final area volume, round once and b
 - [Origin markets](MARKETS.md) covers payer definitions, paired effects, geographic precision, overlap and uncertainty in concentration.
 - [Scenario assumptions](SCENARIOS.md) detail the financial ledger, 2,000 simulated draws, competitive allocation and unallocated stays.
 - [Executive outputs](BRIEF.md) record what goes into a brief. See [independent checks](VALIDATION.md) before making claims from the results.
+
+## Extension protocol
+
+Resolve overall income within the same filing first. A CMS minus ICR difference is a question to investigate, never a funding amount. Annotate positive support embedded in net revenue separately from other revenue. Preserve offsets and signed assessments. Do not treat authorized grants as cash received. Avoid adding pool lines a second time. For costs, use ratios of totals only with the corresponding expense or revenue base. Separate hospital scope, fiscal year and payer definition on charts. Normalize baskets only over matched services. Price is not negotiated leverage or realized collection. Label denominator changes, hypotheses and retrospective model evidence. Do not estimate causal responses from descriptive trends. Reconcile repeated simulation draws to the deterministic scenario definition. Bound and test inversion, including zero-exposure cases.

@@ -10,3 +10,7 @@ One source repository, an isolated analytical build and static browser tools. Th
 6. Release code through a tested review branch. Test against a local mirror. Verify the live parent SHA and changed-file allowlist before any additive release. Preserve unrelated Pages files. Never run a full Census rebuild as an Atlas shortcut.
 
 An interrupted build must leave the previous reviewed output usable. A new contributor can reproduce tests with the commands in [Validation](VALIDATION.md).
+
+## Phases 10–19
+
+Keep the verified legacy input layer. Read original archives locally or during explicit public-source review. Use Python to join and reconcile the warehouse by year and reporting unit. Ship small, versioned public summaries only after checks. Keep heavy tools outside browser startup. Use same-origin modules under `intelligence/` with the existing site selector and hash routes. Bind all displayed selections to explicit identifiers. Keep optional experiments and saved groups local. Financial, geographic, projection and evidence modules must degrade independently when data is absent. Never assume that a one-to-many directory link represents separate filings. Recompute derived outputs from the pinned releases. Protect Pages with an allowlist, matched parent and reviewed diff.
