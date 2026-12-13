@@ -385,9 +385,12 @@ def import_history(db, folder):
                 OR NOT regexp_full_match(report_id, '[0-9]+') OR NOT regexp_full_match(ccn, '[0-9A-Z]{6}')
                 OR fiscal_start IS NULL OR fiscal_end IS NULL OR period_days IS NULL OR period_days<=0
                 OR fiscal_end-fiscal_start+1<>period_days OR year(fiscal_start)>vintage_year
-                OR year(fiscal_end)<vintage_year OR irregular_period IS DISTINCT FROM (period_days NOT IN (365,366))
+                OR irregular_period IS DISTINCT FROM (period_days NOT IN (365,366))
                 OR publisher_modified IS NULL""").fetchone()[0] == 0, "CMS dates or ID")
 
+    earlier = db.execute("""SELECT vintage_year,report_id,ccn,fiscal_start,fiscal_end,source_sha256
+                          FROM cms_history WHERE year(fiscal_end)<vintage_year""").fetchall()
+    require(all(cms.prior_period(*r) for r in earlier), "Unexpected CMS prior-period report")
     counts = ",".join(f"count({k})" for k in cms.MEASURES)
     vintages = db.execute(f"""WITH reports AS (
                 SELECT *,count(*) OVER (PARTITION BY vintage_year,ccn) AS per_ccn FROM cms_history)

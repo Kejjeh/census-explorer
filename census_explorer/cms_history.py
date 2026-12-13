@@ -16,6 +16,18 @@ from .config import CONFIG_DIR
 
 
 SOURCES = CONFIG_DIR / 'cms_history_sources.json'
+REVIEW = json.loads((CONFIG_DIR / 'cms_review.json').read_bytes())
+# Two short periods in the original CMS files end just before the edition year.
+PRIOR_PERIODS = {
+    (2012, '7716', '330409', '2011-10-17', '2011-12-31'),
+    (2019, '671156', '331320', '2018-10-15', '2018-12-31'),
+}
+
+
+def prior_period(year, report, ccn, start, end, digest):
+    return ((year, report, ccn, start.isoformat(), end.isoformat()) in PRIOR_PERIODS
+            and REVIEW[str(year)]['sha256'] == digest)
+
 REVIEWED_2024 = {
     'sha256': HCRIS_SHA,
     'retrieved_utc': '2026-12-13T00:48:14.848859+00:00',
@@ -89,7 +101,8 @@ def parse(raw, year, meta):
         start, end = (dt.datetime.strptime(r['Fiscal Year '+k+' Date'], '%m/%d/%Y').date()
                       for k in ('Begin', 'End'))
         days = (end - start).days + 1
-        if not re.fullmatch('[0-9A-Z]{6}', ccn) or days < 1 or end < dt.date(year, 1, 1) or start > dt.date(year, 12, 31):
+        if (not re.fullmatch('[0-9A-Z]{6}', ccn) or days < 1 or start.year > year
+                or (end.year < year and not prior_period(year, report, ccn, start, end, digest))):
             raise ValueError(f'Invalid NY identifier or fiscal period in {year} report {report}')
         reports.append(dict(vintage_year=year, report_id=report, ccn=ccn,
                             provider_name=r['Hospital Name'], fiscal_start=start, fiscal_end=end,

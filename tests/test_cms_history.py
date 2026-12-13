@@ -36,11 +36,22 @@ class HistoryTests(unittest.TestCase):
     meta = catalog['sources']['2023']
 
     def test_catalog_is_annual_and_official(self):
+        self.assertEqual(set(self.catalog['sources']), set(cms.REVIEW))
+        self.assertEqual(sum(r['rows'] for r in cms.REVIEW.values()), 2853)
+        self.assertEqual(cms.REVIEW['2024']['sha256'], cms.HCRIS_SHA)
         self.assertEqual(set(self.catalog['sources']), {str(i) for i in range(2011, 2025)})
         for yr, item in self.catalog['sources'].items():
             self.assertTrue(item['url'].startswith('https://data.cms.gov/sites/default/files/'))
             self.assertTrue(item['url'].endswith('/CostReport_'+yr+'_Final.csv'))
         self.assertEqual(self.catalog['sources']['2024']['url'], cms.REVIEWED_2024['url'])
+
+    def test_only_exact_reviewed_prior_periods(self):
+        for y, rid, ccn, a, b in cms.PRIOR_PERIODS:
+            dates = [dt.date.fromisoformat(x) for x in [a,b]]
+            digest = cms.REVIEW[str(y)]['sha256']
+            self.assertTrue(cms.prior_period(y, rid, ccn, *dates, digest))
+            self.assertFalse(cms.prior_period(y, rid, ccn, *dates, '0'*64))
+            self.assertFalse(cms.prior_period(y, rid+'1', ccn, *dates, digest))
 
     def test_identity_dates_missingness_and_scope(self):
         raw = fixture(fields(), fields('18', **{'Fiscal Year End Date': '07/02/2023'}),
