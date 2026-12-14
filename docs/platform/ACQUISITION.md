@@ -1,5 +1,7 @@
 # Supplemental payment evidence intake
 
+[Subsequent XML verification and support ledger](LEDGER.md) supersedes the original direct XML access limitation for matched filings.
+
 Plan recorded 2026-12-13 before the acquisition run. Preserve the [current application](HANDOFF.md) without changing estimates. Work only with public organizational records, on the existing review branch.
 
 1. Collect legal-entity audits, IRS Form 990 filings, selected municipal bond disclosures, New York Comptroller payments, NYSDOH schedules and CMS directed payment decisions. Start with the 23 named recipients in [the comparison](SUPPORT_RESULTS.md), the existing case studies and relevant parents. Verify each entity separately.
