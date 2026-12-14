@@ -12,7 +12,7 @@
 <div class="controls" id="controls"></div><div class="muted" id="explain"></div></section>
 <div id="screen"><div class="stats" id="stats" aria-live="polite"></div><p class="muted" id="coverage"></p>
 <div class="two"><section class="panel" id="directory"><h3>Explore filings</h3>
-<select id="filter" aria-label="Cohort"></select><input id="query" type="search" placeholder="Search hospital or code" aria-label="Search filings"><select id="sort" aria-label="Sort"><option value="gap">Largest operating gap</option><option value="alpha">Hospital name</option><option value="bridge">Largest cash injection</option></select>
+<select id="filter" aria-label="Cohort"></select><input id="query" type="search" placeholder="Filer, site, county or code" aria-label="Search filings"><select id="sort" aria-label="Sort"><option value="gap">Largest operating gap</option><option value="alpha">Hospital name</option><option value="bridge">Largest cash injection</option></select>
 <div class="muted" id="count"></div><div id="list"></div></section>
 <section class="panel" id="focus"></section></div>
 </div>
@@ -39,7 +39,7 @@ const sets=[FiveYear.base,{...FiveYear.base,pay:2,cost:4},{...FiveYear.base,pay:
 let o={...sets[0]},selected='7003003',view=0,active=[];
 const options=[['pay','Reimbursement / yr',-10,10,.5],['cost','Expenses / yr',-10,10,.5],['cut','VAP + VAPAP cut',0,100,5],['capital','Capital spending',0,200,5],['reserve','Reserve days',0,90,5]];
 $('controls').innerHTML=options.map(([k,title,min,max,step])=>'<label id="lab'+k+'">'+title+' <output id="out'+k+'"></output><input type="range" aria-label="'+title+'" min="'+min+'" max="'+max+'" step="'+step+'" id="'+k+'"></label>').join('');
-const cohorts=[['Watchlist',r=>r.flags.length],['Financial signals',r=>r.flags.some(x=>!['Targeted grant','Rate schedule'].includes(x))],['2024 operating loss',r=>r.operating<0],['Repeated losses',r=>r.repeat],['Current ratio below 1',r=>r.ratio!=null&&r.ratio<1],['Targeted grants',r=>r.target!=null],['April 2026 rate schedule',r=>r.rate],['All filings',()=>true]];
+const cohorts=[['Watchlist',r=>r.flags.length],['Financial signals',r=>r.flags.some(x=>!['Targeted grant','Rate schedule'].includes(x))],['2024 operating loss',r=>r.operating<0],['Repeated losses',r=>r.repeat],['Current ratio below 1',r=>r.ratio!=null&&r.ratio<1],['Targeted grants',r=>r.target!=null],['April 2026 rate schedule',r=>r.rate],['All filings',()=>true],['Exact directory links',r=>r.link==='exact'],['Directory review',r=>r.link!=='exact'],['Loss even in recovery',r=>FiveYear.model(r,sets[2]).years[4].operating<0]];
 cohorts.forEach(([n,f],i)=>$('filter').add(new Option(n+' · '+rows.filter(f).length,i)));
 audits.forEach((a,i)=>$('issuer').add(new Option(a.entity,i)));
 function chart(steps){
@@ -58,6 +58,8 @@ function focusRow(){
  $('focus').innerHTML='<div class="stamp">ICR '+h.code+' · PERIOD ENDED '+h.end+'</div><h2>'+esc(h.filer)+'</h2>'+
  '<div class="tags">'+h.flags.map(x=>'<span>'+x+'</span>').join('')+'</div>'+
  '<p class="muted">'+(h.link==='exact'?h.sites+' linked site(s)':h.link==='suffix review'?'Certificate suffix differs. No campus assignment.':'No exact site match.')+' · Current ratio '+(h.ratio==null?'—':h.ratio.toFixed(2))+' · Targeted grants '+cash(h.target)+' · Reported cash '+cash(h.cash)+'</p>'+
+ (h.names.length?'<details><summary>Directory sites for '+esc(h.certificate)+'</summary>'+h.names.map(s=>'<div>'+esc(s)+'</div>').join('')+'<p class="muted">Sites can change between the filing and the directory. Totals belong to the filing.</p></details>':'')+
+ (h.code==='7002002'||h.code==='7001041'?'<div class="notice">Mount Sinai reporting boundaries changed. The historical filer name and current campus roster differ. Do not assign this trajectory to a current site.</div>':'')+
  '<h3>Operating result · '+loss+' loss year'+(loss===1?'':'s')+' in the scenario</h3>'+
  '<div class="muted">Reported &nbsp; '+h.history.map(([y,v,full])=>y+' '+colored(v)+(full?'':' (partial)')).join(' &nbsp; · &nbsp; ')+'</div>'+chart(p.years)+
  table(['FY','Revenue','Expenses','Result','Gap','Uplift¹'],p.years.map(t=>[t.year,cash(t.revenue),cash(t.expense),colored(t.operating),cash(t.gap),(t.uplift*100).toFixed(1)+'%']))+
@@ -69,14 +71,14 @@ function focusRow(){
 }
 function screen(){
  const q=$('query').value.trim().toLowerCase();
- active=rows.filter(h=>cohorts[+$('filter').value][1](h)&&(h.filer+' '+h.code+' '+h.certificate).toLowerCase().includes(q)).map(h=>({h,p:FiveYear.model(h,o)}));
+ active=rows.filter(h=>cohorts[+$('filter').value][1](h)&&(h.filer+' '+h.code+' '+h.certificate+' '+h.names.join(' ')).toLowerCase().includes(q)).map(h=>({h,p:FiveYear.model(h,o)}));
  const key=$('sort').value;
  if(key!=='alpha')active.sort((a,b)=>(b.p[key]??-1)-(a.p[key]??-1));
  if(!active.some(x=>x.h.code===selected))selected=active[0]?.h.code;
  const ready=active.filter(x=>x.p.ready),gap=active.reduce((t,x)=>t+x.p.gap,0),bridge=ready.reduce((t,x)=>t+x.p.bridge,0);
  $('stats').innerHTML=stat('Filings in view',active.length,'of '+rows.length+' modeled')+stat('Loss in 2030',active.filter(x=>x.p.years[4].operating<0).length,'under these assumptions')+
  stat('Five-year operating gap',active.length?cash(gap,1):'—','sum of annual shortfalls')+stat('Five-year cash injection',ready.length?cash(bridge,1):'—',ready.length+' complete cash paths');
- $('coverage').textContent='USD millions · Separate measures, never add them. '+(active.length-ready.length)+' cash paths withheld. '+active.filter(x=>x.h.target!=null).length+' filings have verified targeted grants.';
+ $('coverage').textContent='Historical filings · USD millions · Separate measures, never add them. '+(active.length-ready.length)+' cash paths withheld. '+active.filter(x=>x.h.target!=null).length+' filings have verified targeted grants.';
  $('count').textContent=active.length+' filings · 5-year operating gap';
  const offset=$('list').scrollTop;
  $('list').innerHTML=active.map(({h,p})=>'<button data-code="'+h.code+'" aria-pressed="'+(h.code===selected)+'">'+esc(h.filer)+'<small>'+h.code+' · '+cash(p.gap)+'M gap</small></button>').join('');
@@ -106,7 +108,7 @@ $('presets').onclick=e=>{if(e.target.dataset.i!=null){o={...sets[e.target.datase
 $('tab0').onclick=()=>{view=0;draw()};$('tab1').onclick=()=>{view=1;draw()};
 $('export').onclick=()=>{
  const list=view?audits.flatMap(h=>FiveYear.audit(h,o).map(t=>({entity:h.entity,source:h.url,scope:h.scope,cash:h.cash,cfo:h.cfo,capital_pct:o.capital,...t}))):
- active.flatMap(({h,p})=>p.years.map(t=>({filer:h.filer,code:h.code,certificate:h.certificate,base_end:h.end,flags:h.flags.join(' | '),...o,opening_proxy:p.open,target:h.target,principal_basis:'historic proxy',...t})));
+ active.flatMap(({h,p})=>p.years.map(t=>({filer:h.filer,link:h.link,sites:h.names.join(' | '),code:h.code,certificate:h.certificate,base_end:h.end,flags:h.flags.join(' | '),...o,opening_proxy:p.open,target:h.target,principal_basis:'historic proxy',...t})));
  if(!list.length)return;
  const cell=v=>v==null?'':typeof v==='number'?String(Math.round(v*1e6)/1e6):'"'+(typeof v==='string'&&/^[=+@-]/.test(v)?"'":'')+String(v).replaceAll('"','""')+'"';
  const csv=[Object.keys(list[0]),...list.map(x=>Object.values(x))].map(a=>a.map(cell).join(',')).join('\r\n');

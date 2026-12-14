@@ -28,6 +28,11 @@ def ingest(paths, warehouse):
     control = {(y,c[:7]):(c,n,*vs) for y,c,n,*vs in base}
     require(len(base)==len(control),'Duplicate numeric keys')
     r = json.loads((UI/'accounts.json').read_bytes())['byCert']
+    with duckdb.connect(str(warehouse), read_only=True) as db:
+        directory = db.execute('select certificate, pfi, name, county, release_id from sites order by certificate,pfi').fetchall()
+    require(len(directory)==218 and len(set(x[1] for x in directory))==218,'Review directory')
+    write('outlook_directory',[dict(certificate=c,pfi=p,name=n,county=k,release=release)
+                               for c,p,n,k,release in directory])
     panel = []
     require(sorted((x[1],x[2]) for x in data if x[0]=='exception')==
             [(y,'7002031') for y in range(2022,2025)],'Review exclusions')
@@ -71,6 +76,7 @@ def make_rows():
         years = panel.setdefault(r['code'],{})
         require(r['year'] not in years,'Duplicate')
         years[r['year']] = r
+    directory = read('outlook_directory')
     output = []
     for code,h in panel.items():
         if 2024 not in h:
@@ -89,6 +95,9 @@ def make_rows():
             (a['operating']<0,'Operating loss'),(a['repeat'],'Repeated loss'),
             (a['ratio'] is not None and a['ratio']<1,'Current ratio below 1'),
             (a['target'] is not None,'Targeted grant'),(a['rate'],'Rate schedule')] if flag]
+        a['names'] = [r['name']+' ('+r['county']+', PFI '+r['pfi']+')' for r in directory
+                      if r['certificate']==a['certificate']]
+        require(a['sites']==len(a['names']),'Site count')
         output.append(a)
     require(len(output)==164 and rates=={r['code'] for r in output if r['rate']},'Schedule coverage')
     return sorted(output,key=lambda r:r['filer'])
@@ -110,7 +119,7 @@ def audits():
 def render(items):
     page = Path(__file__).with_name('five_year.html.in').read_text('utf8')
     data = json.dumps(dict(rows=items,audits=audits()),separators=(',',':')).replace('<',r'\u003c')
-    return page.replace('__INPUT__',data).replace('__ENGINE__',(UI/'five_year.js').read_text('utf8'))
+    return page.replace('__INPUT__',data).replace('__ENGINE__',Path(__file__).with_name('five_year.js').read_text('utf8'))
 
 
 def backtest():

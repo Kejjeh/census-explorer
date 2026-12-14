@@ -22,7 +22,7 @@ class TestStatewide(unittest.TestCase):
 
     def test_recalculate(self):
         rows=make_rows()
-        script="""const f=require('./five_year');
+        script="""const f=require('../census_explorer/five_year');
         const rows=JSON.parse(require('fs').readFileSync(0,'utf8'));
         console.log(JSON.stringify(rows.map(r=>[f.model(r), f.model(r,{...f.base,pay:2,cost:4,cut:75,capital:120})])));"""
         values=json.loads(subprocess.check_output(['node','-e',script],cwd=UI,input=json.dumps(rows).encode()))
