@@ -28,6 +28,34 @@ def audits(root, fetch):
             raise ValueError('Changed report')
         pages = subprocess.check_output(['pdftotext','-layout',str(path),'-']).decode().split('\f')
         for i, p in enumerate(pages[:48], 1):
+            flat = ' '.join(p.split())
+            if i <= 11 and key.startswith(('2025','2023')):
+                for m in re.finditer(r'(?<!non)total operating (?:expenses|revenue)|net cash (?:from|provided)|'
+                                     r'(?:purchase|acquisition|additions?) (?:of|to) (?:fixed|property|equipment|capital)|'
+                                     r'current (?:portion|installments).*?long.term debt|operating (?:income|surplus)|'
+                                     r'deficiency of operating|excess of operating|discontinued operations', flat, re.I):
+                    emit('extra',key,i,flat[m.start():min(m.start()+155,m.end()+110)])
+            if key.startswith('2025'):
+                for m in re.finditer(r'\b2026\s+\$?\s*\d[\d,]{2,}\s+2027|'
+                                     r'(?:DPT|directed payment template)[^.$]{0,70}\s+\$?\s*\d[\d,]{2,}\s+\$?\s*\d[\d,]{2,}|'
+                                     r'(?:recogniz|record)[^.]{0,100}(?:DPT|directed payment)|'
+                                     r'(?:DPT|directed payment)[^.]{0,90}(?:recogniz|record)|'
+                                     r'(?:VAPAP|NYHER)[^.]{0,110}\
+            if i <= 12:
+                for line in p.splitlines():
+                    label = ' '.join(line.split())
+                    if re.search(r'\d', label) and re.search(
+                            r'operati.*(?:activit|revenue|expense|income|loss|gain|surplus|deficit)|'
+                            r'(?:loss|gain|income|surplus|defici\w+).*operati|long.term debt|'
+                            r'property.*equipment|capital expenditures|total (?:revenue|expense)|'
+                            r'directed payment|DPT|VAPAP|depreciation|interest paid|debt repayments?', label, re.I):
+                        emit('account', key, i, label[:190])
+            flat = ' '.join(p.split())
+            for m in re.finditer(r'\b(?:DPTs?|VAPAP|VAP|NYHER)\b|directed payments?|'
+                                 r'(?:principal|debt) (?:repayments|maturities)|maturities of long.term debt', flat, re.I):
+                s = flat[max(m.start()-120,0):m.end()+190]
+                if re.search(r'\$[0-9]|20[23]\d [\d$,]+', s):
+                    emit('note', key, i, s)
             if i <= 12:
                 for line in p.splitlines():
                     label = ' '.join(line.split())
@@ -77,7 +105,7 @@ def returns(root, fetch, year):
                 groups.setdefault(batch, {})[row['OBJECT_ID']] = row['EIN']
     emit('batches', [(k,len(v)) for k,v in groups.items()])
     for batch, objects in sorted(groups.items(), key=lambda t: -len(t[1])):
-        if not re.fullmatch(str(year)+r'_TEOS_XML_\d\d[A-Z]', batch):
+        if not re.fullmatch(str(year)+r'_TEOS_XML_\d\d[A-Za-z]', batch):
             raise ValueError('Check batch')
         try:
             path = download(root, str(year)+'/'+batch+'.zip', fetch)
