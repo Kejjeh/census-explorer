@@ -1,5 +1,7 @@
 # Handoff · New York Hospital Atlas
 
+[Statewide model and five-year review](FIVE_YEAR.md) · 164 historical filings, separate audit scopes and offline comparison export. Review branch only.
+
 [Support ledger](LEDGER.md) · Six audit groups and four fiscal years. Review only. Keep outstanding settlements and sustainable funding estimates unknown.
 
 [December 13 supplemental source inventory and replay](ACQUISITION.md) · Review only. Verify recipient and payment overlaps before using these data in the site.

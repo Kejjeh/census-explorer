@@ -48,6 +48,16 @@ class TestStatewide(unittest.TestCase):
             if shock['ready']:
                 self.assertAlmostEqual(required,shock['bridge'],delta=.01)
 
+    def test_comparison(self):
+        comparison = read('five_year_comparison')
+        self.assertEqual(len(comparison),164)
+        self.assertEqual(sum(int(r['flat_5y_operating_gap']) for r in comparison),9163670275)
+        self.assertEqual(sum(int(r['recovery_2030_operating'])<0 for r in comparison),26)
+        self.assertEqual(sum(int(r['withdrawal_2030_operating'])<0 for r in comparison),72)
+        self.assertEqual(sum(not r['pressure_5y_cash_injection'] for r in comparison),44)
+        export = subprocess.check_output(['node','census_explorer/outlook_export.cjs'],cwd=UI.parent)
+        self.assertEqual(export.decode(),(UI.parent/'docs/platform/evidence/five_year_comparison.csv').read_text('utf8'))
+
     def test_schedules(self):
         sources=audits()
         self.assertEqual(len(sources),13)
