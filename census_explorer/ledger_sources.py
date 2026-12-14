@@ -40,22 +40,8 @@ def audits(root, fetch):
                                      r'(?:DPT|directed payment template)[^.$]{0,70}\s+\$?\s*\d[\d,]{2,}\s+\$?\s*\d[\d,]{2,}|'
                                      r'(?:recogniz|record)[^.]{0,100}(?:DPT|directed payment)|'
                                      r'(?:DPT|directed payment)[^.]{0,90}(?:recogniz|record)|'
-                                     r'(?:VAPAP|NYHER)[^.]{0,110}\
-            if i <= 12:
-                for line in p.splitlines():
-                    label = ' '.join(line.split())
-                    if re.search(r'\d', label) and re.search(
-                            r'operati.*(?:activit|revenue|expense|income|loss|gain|surplus|deficit)|'
-                            r'(?:loss|gain|income|surplus|defici\w+).*operati|long.term debt|'
-                            r'property.*equipment|capital expenditures|total (?:revenue|expense)|'
-                            r'directed payment|DPT|VAPAP|depreciation|interest paid|debt repayments?', label, re.I):
-                        emit('account', key, i, label[:190])
-            flat = ' '.join(p.split())
-            for m in re.finditer(r'\b(?:DPTs?|VAPAP|VAP|NYHER)\b|directed payments?|'
-                                 r'(?:principal|debt) (?:repayments|maturities)|maturities of long.term debt', flat, re.I):
-                s = flat[max(m.start()-120,0):m.end()+190]
-                if re.search(r'\$[0-9]|20[23]\d [\d$,]+', s):
-                    emit('note', key, i, s)
+                                     r'(?:VAPAP|NYHER)[^.]{0,110}\$',flat,re.I):
+                    emit('detail',key,i,flat[max(0,m.start()-100):m.end()+210])
             if i <= 12:
                 for line in p.splitlines():
                     label = ' '.join(line.split())
