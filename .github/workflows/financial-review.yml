@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [review/atlas-workbench]
-    paths: ['.github/workflows/financial-review.yml','intelligence/**','tests/financial_browser.cjs','tests/financial_payer.cjs','tests/verify_financial.cjs']
+    paths: ['.github/workflows/financial-review.yml','intelligence/**','tests/ledger_browser.cjs','tests/financial_browser.cjs','tests/financial_payer.cjs','tests/verify_financial.cjs']
 permissions:
   contents: read
 jobs:
@@ -41,4 +41,5 @@ jobs:
           python -m http.server 8020 --bind 127.0.0.1 --directory stage > "$RUNNER_TEMP/http-log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
+          node tests/ledger_browser.cjs
           node tests/financial_browser.cjs
