@@ -1,0 +1,22 @@
+name: Statewide filing review
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/statewide.yml','census_explorer/statewide.py']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Check statewide archives')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2022, 2023, 2024]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python -B -m census_explorer.statewide "$RUNNER_TEMP/state" ${{ matrix.year }} --fetch
