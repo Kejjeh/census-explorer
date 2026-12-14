@@ -86,7 +86,14 @@ def returns(root, fetch, year):
                     number = Path(member.filename).name.split('_')[0]
                     if number not in objects or member.file_size > 20_000_000:
                         continue
-                    data = archive.read(member)
+                    if member.compress_type == 9:
+                        if not re.fullmatch(r'[\w./-]+', member.filename):
+                            raise ValueError('Unexpected name')
+                        data = subprocess.check_output(['unzip', '-p', str(path), member.filename], timeout=45)
+                        if len(data) != member.file_size or zipfile.crc32(data) != member.CRC:
+                            raise ValueError('Deflate64 integrity error')
+                    else:
+                        data = archive.read(member)
                     tree = fromstring(data)
                     for node in tree.iter():
                         node.tag = node.tag.split('}')[-1]
@@ -103,7 +110,7 @@ def returns(root, fetch, year):
                     del objects[number]
             if objects:
                 emit('unmatched', batch, list(objects))
-        except (OSError, zipfile.BadZipFile, ValueError) as exc:
+        except (OSError, zipfile.BadZipFile, ValueError, subprocess.SubprocessError, NotImplementedError) as exc:
             emit('failed', batch, type(exc).__name__, getattr(exc, 'code', None))
 
 
