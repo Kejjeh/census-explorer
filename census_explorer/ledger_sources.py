@@ -28,7 +28,21 @@ def audits(root, fetch):
             raise ValueError('Changed report')
         pages = subprocess.check_output(['pdftotext','-layout',str(path),'-']).decode().split('\f')
         for i, p in enumerate(pages[:48], 1):
+            if '429744' in key and 6 <= i <= 11:
+                png = subprocess.check_output(['pdftoppm','-f',str(i),'-l',str(i),'-singlefile','-scale-to','2250','-png',str(path)])
+                ocr = subprocess.check_output(['tesseract','stdin','stdout','--psm','6'],input=png).decode()
+                for line in ocr.splitlines():
+                    if re.search(r'operating|property|debt|revenues|expenses|surplus|activities|acquisitions|thousands', line,re.I):
+                        emit('ocr', key,i,line[:160])
             flat = ' '.join(p.split())
+            if i <= 3 and re.search(r'consolidated|financial statements',flat,re.I):
+                emit('cover',key,i,flat[:110])
+            if re.search('52164|52458|54861|29290|30514|24664|24316|29744|31830',key):
+                for m in re.finditer(r'DPT .?rate add|recorded \$249|cumulative advances to the Hospital|'
+                                     r'DPT program \(period from|VAPAP (?:grant|revenue)|recognized .*?under the DPT|'
+                                     r'(?:construction|capital) commitments|DPT revenue, which|'
+                                     r'(?:VAPAP|VAP) .{0,35}(?:recognized|grant revenue)',flat,re.I):
+                    emit('review',key,i,flat[max(0,m.start()-45):m.start()+550])
             if i <= 11 and key.startswith(('2025','2023')):
                 for m in re.finditer(r'(?<!non)total operating (?:expenses|revenue)|net cash (?:from|provided)|'
                                      r'(?:purchase|acquisition|additions?) (?:of|to) (?:fixed|property|equipment|capital)|'
@@ -87,18 +101,23 @@ def returns(root, fetch, year):
         groups = {}
         for row in reader:
             if row['EIN'] in EINS and row['RETURN_TYPE'] == '990':
-                batch = row['XML_BATCH_ID']
+                batch = row.get('XML_BATCH_ID', '').upper()
                 groups.setdefault(batch, {})[row['OBJECT_ID']] = row['EIN']
+    if year == 2023 and '' in groups:
+        pending = groups.pop('')
+        groups = {f'2023_TEOS_XML_{m:02d}A': pending for m in [11,5,12,10,6,4,7,9,8,3,2,1]}
     emit('batches', [(k,len(v)) for k,v in groups.items()])
     for batch, objects in sorted(groups.items(), key=lambda t: -len(t[1])):
+        if not objects:
+            continue
         if not re.fullmatch(str(year)+r'_TEOS_XML_\d\d[A-Za-z]', batch):
             raise ValueError('Check batch')
         try:
             path = download(root, str(year)+'/'+batch+'.zip', fetch)
             with zipfile.ZipFile(path) as archive:
                 for member in archive.infolist():
-                    number = Path(member.filename).name.split('_')[0]
-                    if number not in objects or member.file_size > 20_000_000:
+                    number = Path(member.filename).name[:18]
+                    if number not in objects or member.file_size > 80_000_000 or not member.filename.lower().endswith('.xml'):
                         continue
                     if member.compress_type == 9:
                         if not re.fullmatch(r'[\w./-]+', member.filename):
@@ -122,7 +141,7 @@ def returns(root, fetch, year):
                     emit('xml', batch, number, ein, tree.findtext('ReturnHeader/TaxPeriodEndDt'),
                          hashlib.sha256(data).hexdigest(), values)
                     del objects[number]
-            if objects:
+            if objects and (year != 2023 or batch.endswith('01A')):
                 emit('unmatched', batch, list(objects))
         except (OSError, zipfile.BadZipFile, ValueError, subprocess.SubprocessError, NotImplementedError) as exc:
             emit('failed', batch, type(exc).__name__, getattr(exc, 'code', None))
