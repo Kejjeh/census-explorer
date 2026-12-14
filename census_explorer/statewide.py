@@ -84,9 +84,17 @@ def maturities(folder, fetch):
             txt = ' '.join(page.split())
             for m in re.finditer(r'2026\s+\$?\s*[\d,]+\s+2027\s+\$?\s*[\d,]+',txt):
                 emit('due',key,i,txt[max(0,m.start()-145):m.end()+130])
-            if i<13:
+            if '429744' in key and i==6:
+                png = subprocess.check_output(['pdftoppm','-f','6','-l','6','-singlefile','-scale-to','2250','-png',str(p)])
+                for line in subprocess.check_output(['tesseract','stdin','stdout','--psm','6'],input=png).decode().splitlines():
+                    if 'cash' in line.lower():
+                        emit('ocr',key,i,line)
+            if re.search('31364|28515|18725|31619|29954',key):
+                for m in re.finditer(r'principal (?:repayments|payments|maturities)|aggregate (?:annual )?maturities|maturities of (?:long.term|debt)|scheduled (?:payments|maturities)|(?:payments|maturities) on long.term debt',txt,re.I):
+                    emit('check',key,i,txt[max(0,m.start()-45):m.end()+380])
+            if i<13 or '31619' in key and i<29:
                 for line in page.splitlines():
-                    if re.search(r'cash (?:and|&|equivalents)|net cash .*operating|depreciation .*amortization|net patient (?:service|revenue)|total operating (?:expense|revenue)|total (?:expenses|revenues)|(?:purchases|acquisitions|additions).*property|(?:loss|income|gain) from operations',line,re.I) and re.search(r'\d,\d{3}',line):
+                    if re.search(r'^\s*cash (?:and|&|equivalents|\$)|net cash .*operating|depreciation .*amortization|net patient (?:service|revenue)|total operating (?:expense|revenue)|total (?:expenses|revenues)|(?:purchases|acquisitions|additions).*property|(?:loss|income|gain) from operations',line,re.I) and re.search(r'\d,\d{3}',line):
                         emit('item',key,i,' '.join(line.split())[:150])
 
 
