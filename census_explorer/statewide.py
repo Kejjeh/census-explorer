@@ -91,7 +91,11 @@ def maturities(folder, fetch):
                         emit('ocr',key,i,line)
             if re.search('31364|28515|18725|31619|29954',key):
                 for m in re.finditer(r'principal (?:repayments|payments|maturities)|aggregate (?:annual )?maturities|maturities of (?:long.term|debt)|scheduled (?:payments|maturities)|(?:payments|maturities) on long.term debt',txt,re.I):
-                    emit('check',key,i,txt[max(0,m.start()-45):m.end()+380])
+                    emit('check',key,i,txt[max(0,m.start()-45):m.end()+700])
+            if '431619' in key and i==19 or '431364' in key and i<=35 or '428515' in key and i==30:
+                for line in page.splitlines():
+                    if re.search('2030|2029|2027|2026|[Cc]apital [Ee]xpenditures|property|[Pp]urchases|[Ff]ixed assets|[Aa]dditions|[Tt]hereafter',line) and re.search(r'\d,\d{3}',line):
+                        emit('schedule',key,i,' '.join(line.split())[:170])
             if i<13 or '31619' in key and i<29:
                 for line in page.splitlines():
                     if re.search(r'^\s*cash (?:and|&|equivalents|\$)|net cash .*operating|depreciation .*amortization|net patient (?:service|revenue)|total operating (?:expense|revenue)|total (?:expenses|revenues)|(?:purchases|acquisitions|additions).*property|(?:loss|income|gain) from operations',line,re.I) and re.search(r'\d,\d{3}',line):
