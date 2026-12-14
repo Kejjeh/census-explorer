@@ -35,6 +35,12 @@ def audits(root, fetch):
                     if re.search(r'operating|property|debt|revenues|expenses|surplus|activities|acquisitions|thousands', line,re.I):
                         emit('ocr', key,i,line[:160])
             flat = ' '.join(p.split())
+            if any(n in key for n in ['52164','54861','31830','29744','29290','24316','24664','30514']):
+                for m in re.finditer(r'charity care subsidies|recognized (?:as )?(?:DPT )?revenue of approximately|'
+                                     r'(?:60\.3 million|50\.1 million|32,639,000|17,400|NYHER|VAPAP funds|'
+                                     r'capital (?:expenditure|project)|commitments for construction|'
+                                     r'from (?:the )?Medicaid managed care (?:organizations|plans) (?:of|totaling))',flat,re.I):
+                    emit('check',key,i,flat[max(0,m.start()-200):m.end()+280])
             if i <= 3 and re.search(r'consolidated|financial statements',flat,re.I):
                 emit('cover',key,i,flat[:110])
             if re.search('52164|52458|54861|29290|30514|24664|24316|29744|31830',key):
@@ -107,7 +113,9 @@ def returns(root, fetch, year):
         pending = groups.pop('')
         groups = {f'2023_TEOS_XML_{m:02d}A': pending for m in [11,5,12,10,6,4,7,9,8,3,2,1]}
     emit('batches', [(k,len(v)) for k,v in groups.items()])
-    for batch, objects in sorted(groups.items(), key=lambda t: -len(t[1])):
+    queue = sorted(groups, key=lambda k: -len(groups[k]))
+    for batch in queue:
+        objects = groups[batch]
         if not objects:
             continue
         if not re.fullmatch(str(year)+r'_TEOS_XML_\d\d[A-Za-z]', batch):
@@ -141,6 +149,12 @@ def returns(root, fetch, year):
                     emit('xml', batch, number, ein, tree.findtext('ReturnHeader/TaxPeriodEndDt'),
                          hashlib.sha256(data).hexdigest(), values)
                     del objects[number]
+            if objects and batch.endswith('05A') and year in (2025, 2026):
+                for suffix in ('06A','04A','07A'):
+                    adjacent = str(year)+'_TEOS_XML_'+suffix
+                    if adjacent not in groups:
+                        groups[adjacent] = objects
+                        queue.append(adjacent)
             if objects and (year != 2023 or batch.endswith('01A')):
                 emit('unmatched', batch, list(objects))
         except (OSError, zipfile.BadZipFile, ValueError, subprocess.SubprocessError, NotImplementedError) as exc:
