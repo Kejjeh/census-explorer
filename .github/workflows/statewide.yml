@@ -14,9 +14,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        year: [2022, 2023, 2024]
+        year: [2022, 2023, 2024, 2025]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - if: matrix.year == 2025
+        run: |
+          if ! command -v pdftotext >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils; fi
       - run: python -B -m census_explorer.statewide "$RUNNER_TEMP/state" ${{ matrix.year }} --fetch

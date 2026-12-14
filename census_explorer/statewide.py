@@ -1,5 +1,9 @@
 """Explicit statewide ICR source review. Only financial summaries leave the cache."""
 import argparse
+import csv
+import hashlib
+import subprocess
+from .acquire_support import get
 import json
 from pathlib import Path
 import re
@@ -33,6 +37,9 @@ def review(folder, year, fetch):
         funding.check_dictionary(z,year)
     with funding.checked_archive(folder,pins[1]) as z:
         names = z.namelist()
+        for line in z.read('Hospital_Names.csv').decode('cp1252').splitlines():
+            if '6027' in line or 'WYOMING' in line.upper():
+                emit('identity',line[:160])
         if len(names)!=len(set(names)):
             raise ValueError('Duplicate ZIP member')
         for name in sorted(names):
@@ -57,9 +64,39 @@ def review(folder, year, fetch):
                  [fund.get(k) for k in (90,193,196,370,'scope')],a['assets'],a['liabilities'])
 
 
+def maturities(folder, fetch):
+    if folder.resolve().is_relative_to(aa.ROOT):
+        raise ValueError('Use external cache')
+    folder.mkdir(exist_ok=True,parents=True)
+    root = aa.ROOT/'docs/platform/evidence'
+    with (root/'retrievals.csv').open() as f:
+        pins = {r['source']:r['sha256'] for r in csv.DictReader(f)}
+    with (root/'audit_index.csv').open() as f:
+        reports = [r for r in csv.DictReader(f) if r['source'].startswith('2025-')]
+    for r in reports:
+        key = r['source']
+        p = get(folder,key,r['url'],'pdf',fetch)
+        if hashlib.sha256(p.read_bytes()).hexdigest()!=pins[key]:
+            raise ValueError('Changed audit')
+        pages = subprocess.check_output(['pdftotext','-layout',str(p),'-']).decode().split('\f')
+        emit('issuer',key,r['listing_ein'],' '.join(pages[0].split())[:120])
+        for i,page in enumerate(pages[:80],1):
+            txt = ' '.join(page.split())
+            for m in re.finditer(r'2026\s+\$?\s*[\d,]+\s+2027\s+\$?\s*[\d,]+',txt):
+                emit('due',key,i,txt[max(0,m.start()-145):m.end()+130])
+            if i<13:
+                for line in page.splitlines():
+                    if re.search(r'cash (?:and|&|equivalents)|net cash .*operating|depreciation .*amortization|net patient (?:service|revenue)|total operating (?:expense|revenue)|total (?:expenses|revenues)|(?:purchases|acquisitions|additions).*property|(?:loss|income|gain) from operations',line,re.I) and re.search(r'\d,\d{3}',line):
+                        emit('item',key,i,' '.join(line.split())[:150])
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('folder',type=Path)
     parser.add_argument('year',type=int)
     parser.add_argument('--fetch',action='store_true')
-    review(**vars(parser.parse_args()))
+    a = parser.parse_args()
+    if a.year==2025:
+        maturities(a.folder,a.fetch)
+    else:
+        review(**vars(a))
