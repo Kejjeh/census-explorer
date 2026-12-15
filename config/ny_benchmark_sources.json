@@ -1,0 +1,26 @@
+{
+  "medicare_ip": {
+    "bytes": 37976130,
+    "retrieved_utc": "2026-12-13T00:48:15.994486+00:00",
+    "sha256": "2ab6da15be4cd47c4ecc05e0f54545e4493ee4eea58df626d1aa2e6b19b65e0d",
+    "url": "https://data.cms.gov/sites/default/files/2026-04/828defb5-c9e6-4442-8c1b-f27bc0799daf/MUP_INP_RY26_P03_V10_DY24_PrvSvc.CSV"
+  },
+  "prices": {
+    "bytes": 7129093,
+    "retrieved_utc": "2026-12-13T00:49:20.054710+00:00",
+    "sha256": "2a20c2bcfc8e03ab09c1350aae4fd5b8bc77e633a8d5a611a951815901c4582b",
+    "url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/952453295c1ee89ee3ba06e6e42496e5/charges/mrf"
+  },
+  "prices_eastern": {
+    "bytes": 98034060,
+    "retrieved_utc": "2026-12-13T01:00:35.793676+00:00",
+    "sha256": "f5c17fa506922749236f730f1c7795b8a5867d1c14e9ef0cc3f0828277cc8734",
+    "url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/93bb56a81bfc952f8c2de3e8563fd16e/charges/mrf"
+  },
+  "prices_southampton": {
+    "bytes": 5317237,
+    "retrieved_utc": "2026-12-13T01:00:32.873912+00:00",
+    "sha256": "6cd041f71629fd9cacd37bae89580dacc34a8727210e4c89e43557d68dc02067",
+    "url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/99bf3fd5e16310e2b005ea59575278d6/charges/mrf"
+  }
+}

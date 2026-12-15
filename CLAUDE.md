@@ -4,30 +4,30 @@
 
 `AGENTS.md` (imported above) holds the review rules for census data here. They apply in full and win over anything below.
 
-## What this is
+## Hospital Intelligence
 
-A local, offline-first tool that turns a question about a place into a print-ready brief from
-official census data: 2019-2023 ACS five-year, every New York State county and census tract
-(New York City is the default five-borough view), with definitions, denominators, margins of
-error and provenance attached. Python 3.11+, **standard library only** (no third-party packages,
-no CDN); the browser UI is plain HTML/CSS/JS in `web/`. **Current state: working.** The census-only
-explorer is published on GitHub Pages (`gh-pages` `eb96a10`, built from `efc9ea1`). Hospital
-Explorer phase 1 is built and checked locally but **not published**; it waits for independent
-acceptance (`docs/HOSPITALS.md`, `docs/RELEASE_CHECKLIST.md`). There is no HANDOFF.md or glossary;
-`docs/DATA_HANDLING.md` is the record of data decisions.
+Start with [the shared development guide](docs/platform/DEVELOPMENT.md) and [handoff](docs/platform/HANDOFF.md).
+Use a dedicated task branch from `review/atlas-workbench`. Run `python -B -m census_explorer.hospital_preview`
+in a normal clone. The ledger and five-year model are review pages. Protect private inputs and leave
+production alone during development. The Census-only publishing instructions below cannot deploy the hospital application.
+
+## Census Explorer
+
+The original Census workflow builds briefs from 2019-2023 ACS five-year county and tract data.
+It uses Python 3.11+ and plain HTML, CSS and JS in `web/`. Hospital analytics have separate
+optional dependencies. See [data handling](docs/DATA_HANDLING.md).
 
 ## Commands (verified from repo root, Windows)
 
 ```bash
-python -m pytest -q                                   # ~50s. Expect: 517 passed, 6 skipped, 48 subtests passed
-python -B -m unittest discover -s tests -t .          # what CI runs. Expect: Ran 523 tests ... OK (skipped=6)
+python -m pytest -q
+python -B -m unittest discover -s tests -t .
 python -m census_explorer.cli fixtures build          # offline; writes data/fixture-processed/
 python -m census_explorer.cli serve --data-dir data/fixture-processed   # fixture mode at http://127.0.0.1:8765/
 ```
 
-- CI (`.github/workflows/tests.yml`) runs the unittest command above, with Node, on every push to `main` and every PR. On Linux only the 3 live smoke tests skip.
-- The 6 skips on Windows: 3 symlink tests (platform cannot create symlinks) and 3 live smoke
-  tests (need `CENSUS_EXPLORER_LIVE=1`, one also `CENSUS_API_KEY`).
+- CI (`.github/workflows/tests.yml`) runs the unittest command above, with Node, on every push to `main` and every PR.
+- Check the actual skip reasons for platform, optional dependency and live integration tests.
 - **Run the Node tests through pytest/unittest, not by hand.** `tests/js/*.test.js` are launched by
   `test_ui_core.py`, `test_hospitals.py` and `test_site_build.py`; the round-trip test needs
   `CENSUS_EXPLORER_ROUNDTRIP`, which `test_site_build.py` builds and sets. They skip if `node` is missing.
@@ -43,7 +43,7 @@ python -m census_explorer.cli serve --data-dir data/fixture-processed   # fixtur
 | Path | Role |
 |---|---|
 | `census_explorer/cli.py` | CLI entry point (`python -m census_explorer.cli <command>`) |
-| `census_explorer/retrieve/` | the **only** modules that touch the network (Summary File, API, boundaries, roster, hospitals) |
+| `census_explorer/retrieve/` | Census retrieval modules (Summary File, API, boundaries, roster, hospitals) |
 | `pipeline.py`, `dataset.py`, `measures.py`, `metadata.py` | build the analysis dataset from the cache; resolve cells from official metadata |
 | `sentinels.py`, `reference/` | Census annotation codes as meanings, never numbers |
 | `geography.py`, `shapefile.py`, `scope.py`, `selection.py` | string GEOIDs, join accounting, scope, one validated selection |
@@ -79,7 +79,7 @@ python -m census_explorer.cli serve --data-dir data/fixture-processed   # fixtur
 
 ## Skills for this repo
 
-Load these with the Skill tool when the situation comes up; the user does not need to ask.
+Use these optional helpers when installed. The repository instructions and tests work without them.
 
 | Situation in this repo | Skill |
 |---|---|

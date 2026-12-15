@@ -2,7 +2,13 @@
 
 ## What this project uses
 
-Nothing outside the Python standard library and the browser's own platform.
+The core Census build uses the Python standard library and the browser's own platform.
+The Hospital Atlas has a separate, optional [analytics environment](../requirements-analytics.txt).
+Use `python -m pip install -r requirements-analytics.txt` with CPython 3.13 for that path.
+DuckDB writes the local analytical store. PyArrow checks the dated CMS panel.
+NumPy and SciPy provide an independent reproduction of the browser calculations.
+The user approved these open-source packages for the hospital workbench.
+The deployed pages require none of these packages.
 
 | Need | Chosen | Instead of |
 | --- | --- | --- |
@@ -17,8 +23,7 @@ Nothing outside the Python standard library and the browser's own platform.
 
 | Browser-logic tests | Node's built-in `node --test`, skipped when Node is absent | Jest, Vitest, Mocha, jsdom |
 
-The repository rule is to ask before adding a dependency. Nothing was added, so
-nothing was asked for.
+Additional dependencies still require review.
 
 Node is worth naming explicitly, because it is the one tool mentioned above
 that is not already on every machine. It is **not** a dependency: nothing in
@@ -34,9 +39,9 @@ been online.
 ## The open decision
 
 `docs/SOCIAL_EXPLORER_RESEARCH.md` recommended DuckDB with Parquet for
-analytical storage and MapLibre GL JS for the map. Both remain sensible and
-both remain **unrequested and uninstalled**. If you want them, these are the
-exact packages, what they would buy, and what they would cost.
+analytical storage and MapLibre GL JS for the map. This section concerns the
+core Census build only. The Atlas uses DuckDB in its optional warehouse and
+native SVG in the browser.
 
 ### DuckDB + Parquet
 

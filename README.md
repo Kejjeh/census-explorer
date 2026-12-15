@@ -1,5 +1,22 @@
 # Census Explorer
 
+## New York Hospital Atlas
+
+**Start here for Codex and Claude Code** · [Clone, preview, rebuild and test](docs/platform/DEVELOPMENT.md).
+Use `review/atlas-workbench` for the hospital application. Run `python -B -m census_explorer.hospital_preview`
+from a normal clone with Git, Python 3.11+ and Node 24. The ledger and five-year pages are in review.
+
+For the hospital project, start with the [development handoff](docs/platform/HANDOFF.md),
+[validation register](docs/platform/VALIDATION.md) and [roadmap](docs/platform/ROADMAP.md).
+Open [Hospital Intelligence](https://kejjeh.github.io/census-explorer/intelligence/)
+for hospital profiles, financial and volume changes, service histories, market share,
+scenarios and executive briefs. The [Atlas](https://kejjeh.github.io/census-explorer/atlas.html)
+and [Model Lab](https://kejjeh.github.io/census-explorer/models/) retain their own release checks.
+The [warehouse](docs/platform/WAREHOUSE.md) runs locally on reviewed inputs.
+Keep source archives and analytical databases outside the public site.
+
+## Census project
+
 **Turn a question about a place into a defensible brief someone can
 understand, check and reuse.**
 

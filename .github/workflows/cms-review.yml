@@ -1,0 +1,59 @@
+name: Review CMS cost report sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/cms-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Review official CMS cost reports for 2011 through 2023'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Build and reconcile the pinned public CMS panel without publishing files
+        run: |
+          python -m pip install --only-binary=:all: duckdb==1.5.2 pyarrow==23.0.1
+          python -B -m unittest tests.test_cms_history tests.test_cms_acquire tests.test_warehouse
+          python -B -m census_explorer.cms_backfill --fetch --out "$RUNNER_TEMP/review"
+          python -B - <<'PY'
+          import duckdb, os
+          from pathlib import Path
+          from census_explorer.warehouse import import_history
+          p = Path(os.environ['RUNNER_TEMP']) / 'review'
+          db = duckdb.connect()
+          db.execute("""CREATE TABLE cms_fy24 AS SELECT rpt_rec_num report_id, "Provider CCN" ccn,
+              strptime("Fiscal Year Begin Date",'%m/%d/%Y')::DATE fiscal_start,
+              strptime("Fiscal Year End Date",'%m/%d/%Y')::DATE fiscal_end,
+              try_cast("Net Patient Revenue" AS DECIMAL(24,4)) npr,try_cast("Net Income" AS DECIMAL(24,4)) income
+              FROM read_csv(?,all_varchar=true) WHERE "State Code"='NY'""",[str(p/'originals/CostReport_2024_Final.csv')])
+          checked = import_history(db, p/'panel')
+          assert checked['rows']==2853 and not checked['omitted_editions']
+          print('CMS_FINAL',db.execute('''SELECT count(*),count(distinct ccn),count(distinct vintage_year),
+              count(distinct report_id),sum(irregular_period),sum(year(fiscal_end)<vintage_year)
+              FROM cms_history''').fetchone())
+          for year in range(2011,2025):
+              source=p/f'originals/CostReport_{year}_Final.csv'
+              problems=db.execute("""SELECT count(*) FROM (SELECT * FROM read_csv(?,all_varchar=true)
+                  WHERE "State Code"='NY') r FULL JOIN (SELECT * FROM cms_history WHERE vintage_year=?) h
+                  ON r.rpt_rec_num=h.report_id WHERE h.ccn IS DISTINCT FROM r."Provider CCN"
+                  OR h.npr IS DISTINCT FROM try_cast(r."Net Patient Revenue" as DECIMAL(24,4))
+                  OR h.income IS DISTINCT FROM try_cast(r."Net Income" as DECIMAL(24,4))
+                  OR h.cash IS DISTINCT FROM try_cast(r."Cash on Hand and in Banks" as DECIMAL(24,4))
+                  OR h.fiscal_end IS DISTINCT FROM strptime(r."Fiscal Year End Date",'%m/%d/%Y')::DATE
+                  OR h.fiscal_start IS DISTINCT FROM strptime(r."Fiscal Year Begin Date",'%m/%d/%Y')::DATE""",[str(source),year]).fetchone()[0]
+              assert not problems,(year,problems)
+          print('All 14 independent CSV comparisons passed')
+          PY
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify all vintage checks with the browser parser
+        run: CMS_REVIEW_INPUT="$RUNNER_TEMP/review/originals" node --test tests/js/hospital-intel-cms.test.js

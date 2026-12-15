@@ -1,0 +1,68 @@
+.wshead,#workspaces,.slicers,.examples{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.wshead{justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line)}
+#workspaces{gap:4px}
+#workspaces button{background:transparent;border-color:transparent}
+#workspaces button:hover{background:#ddf2ee}
+#workspaces button[aria-current]{background:var(--ink);color:white}
+#bookmark{font-size:22px;line-height:1;padding:8px;color:var(--teal)}
+.jump{position:relative;max-width:100%;width:285px}
+#jump{width:100%}
+#matches{position:absolute;right:0;top:calc(100% + 5px);width:min(400px,90vw);box-shadow:0 15px 45px #17394e24;z-index:9;max-height:50vh;overflow:auto;border:1px solid var(--line);background:white;padding:6px;border-radius:10px}
+#matches button{border:0;text-align:left;width:100%}
+#matches small{color:var(--teal);padding-right:8px}
+.studio label{font-size:13px;font-weight:660;color:var(--muted);display:block}
+.studio label select,.studio label input{margin-top:4px;display:block;font-size:14px;color:var(--ink);width:100%;font-weight:500;accent-color:var(--teal)}
+.studio #yr{float:right;color:var(--teal);font-size:15px}
+.slicers{align-items:flex-end;gap:16px;margin:10px 0 16px}
+.scope .slicers{margin-top:0}
+.slicers label{flex:1 1 160px;min-width:0}
+.slicers form{flex:2 1 280px;min-width:0}
+.studio input[type=search],.askbox input{flex:1 1 145px}
+.studio summary{color:var(--teal);font-weight:640;cursor:pointer}
+.studio .stats .stat:first-child,.narrative{background:#103345;color:white;border-color:var(--ink)}
+.studio .stat:first-child strong,.narrative h2{color:white}
+.studio .stat:first-child small,.studio .stat:first-child .statlabel,.narrative .link,.narrative .eyebrow{color:#93e4ce}
+.narrative{overflow-wrap:anywhere}
+.narrative .link:hover{background:#184358}
+.cloud{width:100%;margin-top:15px}
+.cloud a:is(:hover,:focus) circle{stroke:#072230;stroke-width:3;fill:#ffbf4e}
+.spark{display:flex;align-items:stretch;height:122px;margin:16px 0 28px;background:linear-gradient(transparent 49.5%,#9ab1b9 49.5% 50.5%,transparent 50.5%)}
+.spark button{flex:1;min-width:0;position:relative;padding:0;border:0;background:transparent}
+.spark button[aria-pressed=true],.spark button:hover{background:#19767615}
+.spark i{position:absolute;left:16%;right:16%;border-radius:2px;background:#007268}
+.spark span{position:absolute;top:100%;left:0;width:100%;font-size:11px}
+.studio .filings{max-height:640px}
+.filings th[scope=row]{text-align:left;white-space:normal;min-width:235px;max-width:340px;background:white;position:static}
+.filings th small{display:block;font-weight:400;margin-top:5px}
+.filings td.neg{color:#9b3720}
+.filings thead th{position:sticky;top:0;background:#eef5f4;z-index:1}
+.filings thead button{font-size:12px;border:0;background:transparent;max-width:105px;white-space:normal;text-align:right;padding:3px 0}
+.filings td button{font-size:18px;min-width:40px;padding:3px}
+.studio .examples{gap:7px;margin:12px 0}
+.examples button{min-height:34px;font-size:13px;background:#edf7f4;border-color:#c7e3dc;color:#00564f}
+.askbox label{margin-bottom:6px}
+#answer:not(:empty){margin-top:10px;font-weight:600}
+@media(max-width:1060px){.jump{width:100%}#matches{left:0}}
+@media(max-width:700px){
+ #workspaces{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ #workspaces button,#tabs button{font-size:13px;padding:6px 5px}
+ .slicers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .slicers form{grid-column:1/-1}
+ .studio .widegrid{display:block}
+ .studio .widegrid>.card{margin-bottom:16px}
+ .wshead{padding:10px 0}
+ .studio .stats{gap:9px}
+ .studio .stat{padding:12px 15px}
+ .studio .spark span{font-size:10px}
+}
+@media print{
+ .wshead,.studio .slicers,.studio .askbox,.studio .scope,.studio button:not([data-year]),.studio .filings tr>:first-child{display:none!important}
+ .studio .filings{max-height:none;overflow:visible}
+ .studio table,.studio .filings small{font-size:8px}
+ .studio .filings th button{display:inline!important;font-size:9px}
+ .studio .filings th[scope=row]{min-width:120px}
+ .studio .filings td{padding:5px}
+ .studio .card:last-child{break-inside:auto}
+ .studio tr{break-inside:avoid}
+ .studio{print-color-adjust:exact}
+}

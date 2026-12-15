@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hospital support ledger · NY</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#133633;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}header{background:#073b38;color:white;padding:34px 0 32px}main,.wrap{max-width:1120px;width:92%;margin:auto}h1,h2,h3,p{margin:0 0 12px}h1{font:normal clamp(32px,5vw,62px)/1.07 Georgia;letter-spacing:-1px}h2{font:normal 26px Georgia}h3{font-size:17px}small,label{font-weight:600;font-size:13px}header small{color:#b7dfbf;letter-spacing:.14em}header p{color:#dbede2}section{padding:22px;background:white;border:1px solid #d7dfd8;border-radius:12px;margin:18px 0;min-width:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0}.controls{display:flex;gap:16px;flex-wrap:wrap}select{display:block;padding:10px;font:inherit;color:#163537;background:white;border:1px solid #97b6ac;border-radius:6px;width:100%;margin-top:4px}label{min-width:0}input{width:100%;accent-color:#087467}.num{font:36px Georgia;display:block;margin:6px 0 12px}.negative{color:#a73e29}.positive,a{color:#00695c}.note{font-size:14px;color:#475f5c}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 5px;text-align:right;border-bottom:1px solid #dbe3df;white-space:nowrap}td:first-child,th:first-child{text-align:left;white-space:normal}th{font-size:12px;color:#49645f}tr.active{background:#e5f4e9}.scroll{overflow:auto}footer{padding:16px 0 50px}.bar{background:#90c5b5;height:5px;margin:4px 0}.pair{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #e2e9e5}.pair b{white-space:nowrap}summary{cursor:pointer;font-weight:600}a{overflow-wrap:anywhere}
+@media(max-width:760px){.grid{grid-template-columns:1fr}section{padding:15px}.controls{gap:8px}body{font-size:15px}.num{font-size:32px}}
+</style>
+<header><div class="wrap"><small>NEW YORK &nbsp; / &nbsp; FINANCIAL INTELLIGENCE &nbsp; / &nbsp; REVIEW</small><h1>Hospital support ledger</h1><p>Six audit groups · December fiscal years · USD millions</p>
+<div class="controls"><label>Reporting organization<select id="org"></select></label><label>Fiscal year<select id="year"><option>2025</option><option>2024</option><option>2023</option><option>2022</option></select></label></div></div></header>
+<main>
+<section><h2 id="entity"></h2><p id="scope" class="note"></p><div class="scroll" id="trend"></div><p class="note" id="bridge"></p></section>
+<div class="grid">
+<section><h2>Operating sensitivity</h2><label>Remove one recognized line<select id="program"><option value="vapap_recognized">VAPAP · targeted operating grants</option><option value="dpt_recognized">DPT · Medicaid reimbursement</option><option value="vap_recognized">VAP · access program</option><option value="nyher_recognized">NYHER · waiver program</option><option value="waiver_recognized">NYS 1115 waiver grants</option></select></label><p></p>
+<label>Withdrawal <span id="percent"></span><input type="range" id="cut" min="0" max="100" step="5" value="100"></label><div id="scenario" aria-live="polite"></div>
+<p class="note">Fixed expense and volume. All other revenue stays in place. DPT is reimbursement and can recur. A gap measures the dollars to break even under this assumption.</p></section>
+<section><h2>Cash after investment</h2><div id="cash"></div><p class="note">Before other financing and capital grants. Purchases can be grant-funded. Principal includes finance leases where combined. Operating cash can reflect temporary advances.</p><h3>Annual sustainable requirement</h3><p class="note">Withheld pending final payment settlements, recurring costs, available capital funding and repayment plans.</p></section></div>
+<section><h2>Program evidence</h2><p class="note">Amounts may overlap. Each page link opens the source audit. Blank evidence is unknown. Figures marked ≈ come from rounded disclosures.</p><div class="scroll" id="events"></div></section>
+<section><h2>Obligations at December 2025</h2><p class="note">Selected schedules from the latest statement. Keep leases and debt separate. Later includes the issuer’s entire “thereafter” bucket. A dash means no separate figure.</p><div class="scroll" id="debt"></div></section>
+<footer class="note"><a href="https://github.com/Kejjeh/census-explorer/blob/review/atlas-workbench/docs/platform/LEDGER.md">Methods and exceptions</a> · <a href="https://github.com/Kejjeh/census-explorer/tree/review/atlas-workbench/docs/platform/evidence">CSV tables</a> · Review only. No campus allocations.</footer></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), d=JSON.parse($('data').textContent);
+const money=n=>n==null||n===''?'—':(n<0?'−':'')+'$'+(Math.abs(n)/1e6).toFixed(3);
+const measureName=s=>s.replaceAll('_',' ').replace(/^(vapap|dpt|mco|icp|vap|nyher)\b/,x=>x.toUpperCase());
+const figure=n=>'<strong class="num '+(n<0?'negative':'positive')+'">'+money(n)+'</strong>';
+const pair=(s,n)=>'<div class="pair"><span>'+s+'</span><b>'+money(n)+'</b></div>';
+const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+'</a>';
+function table(id,cols,rows,active=-1){
+ $(id).innerHTML='<table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===active?'active':'')+'">'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+for(const e of d.entities)$('org').add(new Option(e.entity,e.id));
+function draw(){
+ const id=$('org').value,y=+$('year').value,e=d.entities.find(e=>e.id===id);
+ const series=d.rows.filter(r=>r.id===id),r=series.find(r=>r.fy===y),icr=series.find(r=>r.fy===2024);
+ $('entity').textContent=e.entity+' · FY'+y;
+ $('scope').textContent=e.scope+' Certificate '+e.certificate+' · '+e.sites;
+ table('trend',['Year','Revenue','Expenses','Operating result','VAPAP recognized','DPT recognized','Cash flow'],series.map(t=>[link(t.operations_source,t.fy),money(t.revenue),money(t.expense),money(t.result),money(t.vapap_recognized),money(t.dpt_recognized),link(t.cash_source,money(t.cfo))]),series.indexOf(r));
+ $('bridge').textContent='FY2024 only · Certificate operating result '+money(icr.icr_operating)+'M. Audit minus certificate '+money(icr.audit_minus_icr)+'M. Scope and classification differences remain unresolved. Selected statement check · '+r.statement_check+'.';
+ const m=$('program').value,v=r[m],pct=+$('cut').value;
+ $('cut').disabled=v==null||v===0;
+ $('percent').textContent=$('cut').disabled?'unavailable':pct+'%';
+ $('scenario').innerHTML=v==null?'<p>No verified amount recognized separately for this line and year. Receipts alone cannot establish income.</p>':pair('Reported result',r.result)+pair('Amount removed',v*pct/100)+'<p></p>Adjusted operating result'+figure(r.result-v*pct/100)+pair('Break-even gap',Math.max(0,v*pct/100-r.result))+(v===0?'<p>The audit shows zero for this line.</p>':'');
+ $('cash').innerHTML=pair('Operating cash flow',r.cfo)+pair('Less purchases',r.capex)+pair('Less principal',r.principal)+figure(r.cash_after_purchases_principal)+link(r.cash_source,'Cash flow statement');
+ const ev=d.events.filter(t=>t.id===id&&t.fy===y);
+ if(ev.length)table('events',['Measure','USD millions','Audit'],ev.map(t=>[measureName(t.measure),(t.precision==='rounded'?'≈ ':'')+money(r[t.measure]),link(t.url,'p. '+t.page)]));
+ else $('events').textContent='No verified program entries for this period.';
+ table('debt',['Schedule','2026','2027','2028','2029','2030','Later','Total'],d.debt.filter(t=>t.id===id).map(t=>[link(t.url,t.obligation),...[2026,2027,2028,2029,2030,'later','total'].map(k=>money(t[k]))]));
+}
+for(const id of ['org','year','program','cut'])$(id).oninput=draw;
+draw();
+</script></html>

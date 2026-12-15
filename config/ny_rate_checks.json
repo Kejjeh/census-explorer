@@ -1,0 +1,101 @@
+{
+  "1165": {
+    "as_of": "2026-05-01",
+    "bytes": 140144640,
+    "certificate": "7000002H",
+    "retrieved_utc": "2026-12-13T19:46:32+00:00",
+    "rows": 459404,
+    "sha256": "e9318dd8e4f3f7c22e20fa0e9e6619b40859855cbbebd9c7f4cb78bf9ca152d3",
+    "updated": "2026-09-05"
+  },
+  "1172": {
+    "as_of": "2026-05-01",
+    "bytes": 586817557,
+    "certificate": "7000008H",
+    "retrieved_utc": "2026-12-13T19:46:59+00:00",
+    "rows": 1792588,
+    "sha256": "b19501c0f0b21883e2bea1a965ce5d395823cd8c989ede89eab1ea9b357307e8",
+    "updated": "2026-09-05"
+  },
+  "1186": {
+    "as_of": "2026-05-01",
+    "bytes": 573219919,
+    "certificate": "7000002H",
+    "retrieved_utc": "2026-12-13T19:46:55+00:00",
+    "rows": 1757712,
+    "sha256": "0d0ed0397e712d21b0ac3601fa457983de0c9bac6ac7d306f3b8fdbc78f75498",
+    "updated": "2026-09-05"
+  },
+  "1294": {
+    "as_of": "2026-05-01",
+    "bytes": 580075234,
+    "certificate": "7001009H",
+    "retrieved_utc": "2026-12-13T19:46:45+00:00",
+    "rows": 1770149,
+    "sha256": "e9b2b4a3c1fae4de93fe7514fa8be294b815b498592bc53d2d7f09fc893c9b6d",
+    "updated": "2026-09-05"
+  },
+  "1301": {
+    "as_of": "2026-05-01",
+    "bytes": 702465391,
+    "certificate": "7001016H",
+    "retrieved_utc": "2026-12-13T19:47:13+00:00",
+    "rows": 2036047,
+    "sha256": "28fb32f05d511763970fca15d796c6401c9b834d48f1a1719988e6cd2af5da43",
+    "updated": "2026-09-05"
+  },
+  "1438": {
+    "as_of": "2026-05-01",
+    "bytes": 698961531,
+    "certificate": "7002001H",
+    "retrieved_utc": "2026-12-13T19:47:27+00:00",
+    "rows": 2038613,
+    "sha256": "79d3625dad7f8776daa57c16071c3a48d16c3715d07b43698058b8e560062e22",
+    "updated": "2026-09-05"
+  },
+  "1445": {
+    "as_of": "2026-05-01",
+    "bytes": 579962207,
+    "certificate": "7002009H",
+    "retrieved_utc": "2026-12-13T19:47:23+00:00",
+    "rows": 1771375,
+    "sha256": "60ad0a9f5013a866354005eff643a967e10fa2a854f5c901ccabbc8d57d2eb32",
+    "updated": "2026-09-05"
+  },
+  "1454": {
+    "as_of": "2026-05-01",
+    "bytes": 588202984,
+    "certificate": "7002021H",
+    "retrieved_utc": "2026-12-13T19:47:42+00:00",
+    "rows": 1798495,
+    "sha256": "83ca8501467dd5ff41fc708a88ab7ef9cc6f6b59d2b7e10ad0f229beb17f4965",
+    "updated": "2026-09-05"
+  },
+  "1626": {
+    "as_of": "2026-05-01",
+    "bytes": 589735866,
+    "certificate": "7003000H",
+    "retrieved_utc": "2026-12-13T19:47:49+00:00",
+    "rows": 1803517,
+    "sha256": "0ac14348d6e02918e1ab9c38a81b342cb7fcb5a27fe480f8bfdf25793bb01c84",
+    "updated": "2026-09-05"
+  },
+  "1633": {
+    "as_of": "2026-05-01",
+    "bytes": 690697638,
+    "certificate": "7003007H",
+    "retrieved_utc": "2026-12-13T19:47:56+00:00",
+    "rows": 2012928,
+    "sha256": "f8b5269d09cde45c014227234a667f217af0c2da7a76e2efa3cc2e77604888a4",
+    "updated": "2026-09-05"
+  },
+  "1692": {
+    "as_of": "2026-05-01",
+    "bytes": 699062529,
+    "certificate": "7001045H",
+    "retrieved_utc": "2026-12-13T19:48:07+00:00",
+    "rows": 2024826,
+    "sha256": "9297a4c6fcbdf79edd4ae8a8d8d8161902cb250933673ea1db3a52caf03d4f61",
+    "updated": "2026-09-05"
+  }
+}

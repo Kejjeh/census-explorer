@@ -1,0 +1,27 @@
+name: Atlas public source review
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 13 * * 1"
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Retrieve public metadata and a dated capacity candidate
+        run: python -B -m census_explorer.atlas_refresh --fetch --out atlas-review
+      - name: Present coverage for review
+        run: cat atlas-review/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-source-review
+          path: atlas-review/
+          retention-days: 28

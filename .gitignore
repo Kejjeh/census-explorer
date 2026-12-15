@@ -16,3 +16,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 /site/
+*.duckdb
+*.duckdb.wal
+*.parquet
+CostReport_*_Final.csv

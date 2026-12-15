@@ -1,0 +1,43 @@
+name: Financial browser review
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['census_explorer/hospital_preview.py','.github/workflows/financial-review.yml','intelligence/**','tests/outlook_browser.cjs','tests/ledger_browser.cjs','tests/financial_browser.cjs','tests/financial_payer.cjs','tests/verify_financial.cjs']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Verify financial workspaces')
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: f14778b0fc83c0294f7f52538ded038a501c2909
+          path: pages-input
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Check the public summary bytes and all linked county totals
+        run: |
+          python -B -m census_explorer.ledger
+          python -B -m census_explorer.five_year
+          git diff --exit-code -- intelligence docs/platform/evidence
+          python -B -m census_explorer.hospital_preview --pages-repo pages-input --out stage
+          node tests/verify_funding.cjs
+          node --test tests/verify_benchmarks.cjs
+      - name: Check the staged application in Chromium
+        run: |
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/web" playwright-core@1.55.1
+          export NODE_PATH="$RUNNER_TEMP/web/node_modules"
+          python -m http.server 8020 --bind 127.0.0.1 --directory stage > "$RUNNER_TEMP/http-log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node tests/outlook_browser.cjs
+          node tests/ledger_browser.cjs
+          node tests/financial_browser.cjs

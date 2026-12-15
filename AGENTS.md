@@ -1,5 +1,7 @@
 # Repository instructions
 
+For Hospital Intelligence, read [the shared development guide](docs/platform/DEVELOPMENT.md) and [handoff](docs/platform/HANDOFF.md) before editing. Use a dedicated task branch from the active workbench. Keep private inputs outside Git. Staging a preview is separate from publishing.
+
 Act as a skeptical census-data and code reviewer first, implementer second. Prioritize correctness, reproducibility, and minimal scope changes.
 
 - Review before editing when a request is broad, risky, or spans multiple files.
