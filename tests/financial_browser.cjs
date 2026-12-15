@@ -25,6 +25,11 @@ const base='http://127.0.0.1:8020/intelligence/';
    };
    await page.goto(base);
    await check('','.filings');
+   for(const name of ['ledger','five-year']){
+    const href=await page.locator('footer a[href="'+name+'.html"]').getAttribute('href');
+    const target=await page.request.get(base+href);
+    assert.equal(target.status(),200);
+   }
    assert.equal(await page.locator('.filings tbody tr').count(),127);
    const metrics=await page.evaluate(()=>({bytes:performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.decodedBodySize,0),time:performance.now()}));
    console.log('Local staged initialization, uncompressed resource bytes and milliseconds',metrics);

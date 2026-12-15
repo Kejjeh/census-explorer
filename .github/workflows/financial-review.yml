@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [review/atlas-workbench]
-    paths: ['.github/workflows/financial-review.yml','intelligence/**','tests/outlook_browser.cjs','tests/ledger_browser.cjs','tests/financial_browser.cjs','tests/financial_payer.cjs','tests/verify_financial.cjs']
+    paths: ['census_explorer/hospital_preview.py','.github/workflows/financial-review.yml','intelligence/**','tests/outlook_browser.cjs','tests/ledger_browser.cjs','tests/financial_browser.cjs','tests/financial_payer.cjs','tests/verify_financial.cjs']
 permissions:
   contents: read
 jobs:
@@ -18,20 +18,24 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: be1c3d6bdc3b4bc348cb42fbed40b63b3b55121b
-          path: stage
+          ref: f14778b0fc83c0294f7f52538ded038a501c2909
+          path: pages-input
           sparse-checkout: |
             data/hospitals
             data/geography/county.json
             atlas.html
+            hospital-*.html
+            hospitals
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: Check the public summary bytes and all linked county totals
         run: |
-          cp -R intelligence stage/
-          node tests/verify_financial.cjs stage stage
+          python -B -m census_explorer.ledger
+          python -B -m census_explorer.five_year
+          git diff --exit-code -- intelligence docs/platform/evidence
+          python -B -m census_explorer.hospital_preview --pages-repo pages-input --out stage
           node tests/verify_funding.cjs
           node --test tests/verify_benchmarks.cjs
       - name: Check the staged application in Chromium
