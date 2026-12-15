@@ -2,6 +2,8 @@
 
 For Hospital Intelligence, read [the shared development guide](docs/platform/DEVELOPMENT.md) and [handoff](docs/platform/HANDOFF.md) before editing. Use a dedicated task branch from the active workbench. Keep private inputs outside Git. Staging a preview is separate from publishing.
 
+For hospital release checks follow [the baseline guide](docs/platform/BASELINE.md). Review entity links, financial methods and release candidates independently. Derive expected values from dated evidence before reading proposed results. A sole current directory match cannot establish exclusive historical campus scope. Report unknowns, base and head commits, and any untested paths. Keep automatic corrections to two rounds. Escalate remaining disagreements to the owner. Leave merges, publication and new charges to explicit owner approval.
+
 Act as a skeptical census-data and code reviewer first, implementer second. Prioritize correctness, reproducibility, and minimal scope changes.
 
 - Review before editing when a request is broad, risky, or spans multiple files.

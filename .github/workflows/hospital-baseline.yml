@@ -1,0 +1,42 @@
+name: Hospital source replay
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [review/atlas-workbench, main]
+    paths:
+      - '.github/workflows/hospital-baseline.yml'
+      - 'census_explorer/hospital_baseline.py'
+      - 'census_explorer/hospital_handoff.py'
+      - 'tests/test_hospital_baseline.py'
+      - 'tests/test_hospital_handoff.py'
+permissions:
+  contents: read
+concurrency:
+  group: hospital-replay-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Reconstruct pinned public files and verify Git blobs
+        run: |
+          python -B -m unittest tests.test_hospital_baseline tests.test_hospital_handoff
+          python -B -m census_explorer.hospital_baseline
+      - name: Independently rebuild workbench review outputs
+        run: |
+          python -B -m census_explorer.ledger
+          python -B -m census_explorer.five_year
+          node census_explorer/outlook_export.cjs > "$RUNNER_TEMP/comparison.csv"
+          cmp docs/platform/evidence/five_year_comparison.csv "$RUNNER_TEMP/comparison.csv"
+          git diff --exit-code -- intelligence docs/platform/evidence
