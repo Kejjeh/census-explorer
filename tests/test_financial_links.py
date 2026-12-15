@@ -62,6 +62,34 @@ class CommittedReview(unittest.TestCase):
                 expect.setdefault(p, []).append(y)
         self.assertEqual(table['years'], {p: sorted(v) for p, v in expect.items()})
 
+    def test_browser_site_counts_are_per_filing_year(self):
+        # Each covered certificate-year carries its own count of covered current sites.
+        text = fl.BROWSER.read_text('utf8')
+        table = json.loads(text.split(' const table=', 1)[1].split(';\n', 1)[0])
+        expect = {}
+        for (p, y), r in self.rows.items():
+            if r['status'] == 'covered':
+                expect.setdefault(r['certificate'], {})[str(y)] = int(r['covered_sites'])
+        self.assertEqual(table['sites'], expect)
+        self.assertEqual(table['sites']['5151001H']['2015'], 1)     # Stony Brook alone
+        self.assertEqual(table['sites']['5151001H']['2024'], 3)
+        self.assertEqual(table['sites']['0701000H']['2019'], 1)     # Arnot Ogden; St Joseph's filed separately
+        self.assertEqual(table['sites']['0701000H']['2024'], 2)
+
+    def test_current_count_misstates_history(self):
+        # Codex's 15 Dec review (#9 at 1a65af6): the 2024 count differs from the year's own count in
+        # 281 covered site-years, 35 sites and 21 certificates; 127 flip between one and several sites.
+        # The app now labels each year from its own count. This pins the size of what it would misstate.
+        now = {}
+        for (p, y), r in self.rows.items():
+            if y == 2024 and r['status'] == 'covered':
+                now[r['certificate']] = int(r['covered_sites'])
+        diff = [r for (p, y), r in self.rows.items()
+                if r['status'] == 'covered' and int(r['covered_sites']) != now.get(r['certificate'], 0)]
+        flips = [r for r in diff if (int(r['covered_sites']) == 1) != (now.get(r['certificate'], 0) == 1)]
+        self.assertEqual((len(diff), len({r['pfi'] for r in diff}), len({r['certificate'] for r in diff}), len(flips)),
+                         (281, 35, 21, 127))
+
     def test_five_year_names_only_covered_sites(self):
         rows = {r['code']: r for r in make_rows()}
         self.assertEqual(rows['7002002']['names'], [])

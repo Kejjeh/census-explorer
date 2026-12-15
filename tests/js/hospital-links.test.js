@@ -18,3 +18,21 @@ test('sites with their own filing lose the current-certificate join',()=>{
   assert.match(links.note('1324'),/7001041H/);
   assert.equal(links.apply(data),data);
 });
+
+test('scope is labelled from each filing year, not from the current site count',()=>{
+  assert.equal(links.describe('245','5151001H',2015),'2015 filing linked to this site only among current directory sites');
+  assert.equal(links.describe('245','5151001H',2024),'2024 filing linked to 3 current directory sites');
+  assert.equal(links.changes('5151001H',2010,2024),'2010–2017: 1 site; 2018–2019: 2 sites; 2020–2024: 3 sites');
+  // St Joseph's filed separately until 2019: its history never borrows Arnot Ogden's count.
+  assert.equal(links.describe('118','0701000H',2015),'2015 filing withheld for this site');
+  assert.equal(links.describe('116','0701000H',2015),'2015 filing linked to this site only among current directory sites');
+  assert.equal(links.describe('116','0701000H',2024),'2024 filing linked to 2 current directory sites');
+  assert.equal(links.linked('0701000H',2019).n,1);
+  assert.equal(links.linked(null,2024).n,0);
+  // A constant history needs no change note. Unreviewed (synthetic) certificates say "currently linked".
+  const constant=Object.keys(links.table.sites).find(c=>new Set(Object.values(links.table.sites[c])).size===1&&Object.keys(links.table.sites[c]).length===15);
+  assert.equal(links.changes(constant,2010,2024),'');
+  const fake={sites:{a:{certificate:'X1'},b:{certificate:'X1'}}};
+  assert.deepEqual(links.linked('X1',2015,fake),{n:2,current:true});
+  assert.match(links.describe('a','X1',2015,fake),/2 currently linked sites/);
+});

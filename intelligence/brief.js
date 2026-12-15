@@ -21,7 +21,6 @@ const hospitalName=d=>d.name+' · PFI '+d.id;
 const sourceURL=v=>/^https:\/\/health\.data\.ny\.gov\/d\/[a-z0-9-]+$/.test(v)?v:'';
 function snapshot(data,id,m={},scenario={}){
   const site=data.sites[id],cert=site.certificate;
-  const linked=cert?Object.values(data.sites).filter(s=>s.certificate===cert).length:0;
   const activity=dateList(2009,2024).map(year=>{
     const raw=data.mix?.[year]?.[id],n=raw?.[0];
     const k=data.groups.indexOf('Medicaid'),value=raw?.[1]?.[k];
@@ -33,7 +32,9 @@ function snapshot(data,id,m={},scenario={}){
   const finance=dateList(2010,2024).map(year=>{
     const filing=(cert&&AtlasLinks.covers(id,year)&&data.icr?.[year]?.[cert])||{};
     const margin=num(filing.result)&&filing.net>0?filing.result/filing.net:null;
-    return {...filing,year,margin,source:sourceURL(data.icrSources?.[year])};
+    // Linked sites only where this site's filing exists for the year.
+    const sites=filing.name!==undefined||num(filing.net)?AtlasLinks.linked(cert,year,data).n||null:null;
+    return {...filing,year,margin,sites,source:sourceURL(data.icrSources?.[year])};
   });
   const a=activity.at(-1),b=activity.at(-2),y=finance.at(-1),x=finance.at(-2);
   const diff=a.stays&&b.stays?a.stays-b.stays:null;
@@ -42,7 +43,9 @@ function snapshot(data,id,m={},scenario={}){
     'Inpatient stays '+direction(diff)+(diff?' by '+f(Math.abs(diff))+' ('+pct(Math.abs(diff/b.stays))+')':'')+' from 2023 to 2024.';
   const marginText=!num(gap)?'A two-year margin comparison requires two verified filings with positive net revenue.':
     'The patient service margin '+direction(gap)+(gap?' by '+precise(Math.abs(gap),2)+' percentage points':'')+' from 2023 to 2024.';
-  const scope=(cert?'Certificate '+cert+' · '+(linked===1?'campus-level filing for this site only':'consolidated filing across '+linked+' currently linked sites')+'. Amounts cover the entire filing.':'No period-valid certificate filing for this hospital.')+(AtlasLinks.note(id)?' '+AtlasLinks.note(id):'');
+  // Scope is stated for the 2024 filing. Earlier filings carry their own linked-site count.
+  const changes=cert?AtlasLinks.changes(cert,2010,2024,data):'';
+  const scope=(cert?'Certificate '+cert+' · '+AtlasLinks.describe(id,cert,2024,data)+'. Amounts cover the entire filing.'+(changes?' Linked sites change by filing year ('+changes+').':''):'No period-valid certificate filing for this hospital.')+(AtlasLinks.note(id)?' '+AtlasLinks.note(id):'');
   const payer=globalThis.AtlasPayers,mode=payer?.mode(data);
   const v=payer?.lookup(data,id),share=payer?.share(v,mode);
   const commercial=(payer?.label(mode)||'Commercial')+' · 2024 revenue share '+(num(share)?f(share*100,2)+'%':'unavailable')+'.';
@@ -74,8 +77,8 @@ function workbook(d){
       ['2024 SPARCS',a.source],['2024 ICR',y.source]]},
     Activity:{percents:[4],counts:[2,3],rows:[['Year','Site PFI','Inpatient stays','Medicaid stays','Medicaid share','NYSDOH SPARCS'],
       ...d.activity.map(r=>[r.year,d.id,r.stays,r.mcd,r.share,r.source])]},
-    Filings:{percents:[6,11],counts:[3,4,5,7,8],rows:[['Year','Certificate','Filer','Net patient revenue','Expenses','Patient service result','Service margin','Assets','Liabilities','NYSDOH ICR','Source file',d.commercialLabel+' share (2024 only)'],
-      ...d.finance.map(r=>[r.year,d.cert,r.name,r.net,r.expense,r.result,r.margin,r.assets,r.liabilities,r.source,r.file,r.year===2024?d.commercialShare:null])]},
+    Filings:{percents:[7,12],counts:[2,4,5,6,8,9],rows:[['Year','Certificate','Linked current sites','Filer','Net patient revenue','Expenses','Patient service result','Service margin','Assets','Liabilities','NYSDOH ICR','Source file',d.commercialLabel+' share (2024 only)'],
+      ...d.finance.map(r=>[r.year,d.cert,r.sites,r.name,r.net,r.expense,r.result,r.margin,r.assets,r.liabilities,r.source,r.file,r.year===2024?d.commercialShare:null])]},
     Forecasts:{percents:[4,7],counts:[3,5,6,8,9,10],rows:[['Site PFI','Target year','Horizon (years)','Estimated stays','Nominal coverage','Low','High','Empirical coverage','Test site-years','MAE (stays)','Baseline MAE (stays)','Method'],
       ...d.forecasts.flatMap(r=>r.intervals.map(b=>[d.id,r.year,r.horizon,r.estimate,b.level,b.lo,b.hi,b.coverage,r.n,r.mae,r.baselineMae,r.method]))]},
     Pressure:{percents:[2,3],rows:[['Certificate','Target year','Filing probability','Baseline probability','Outcome'],

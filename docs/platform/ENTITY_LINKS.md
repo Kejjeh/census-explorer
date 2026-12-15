@@ -31,7 +31,7 @@ The generator fails if any filing outside the directory, in any year, is not exp
 
 It also fails if a reviewed filer name or year span changes. The review accounts for 95 certificates that have no exact directory match.
 
-Every ICR filing is at certificate level. "Campus-level" means the certificate covered only this site in that year. "Consolidated" means the same filing also covers other current sites, so the amounts are never split between sites. Audited financial statements and CMS cost reports have their own scopes. See [ACCOUNTS.md](ACCOUNTS.md) and [CMS_HISTORY.md](CMS_HISTORY.md).
+Every ICR filing is at certificate level. In the CSV, `scope` is `campus` when the filing covers exactly one current directory site in that year and `consolidated` when it covers several, so the amounts are never split between sites. `campus` is a directory match, not proof that the amounts belong to one campus: a filing can also cover closed sites or units outside the directory. Historical ownership needs separate confirmation before a filing is assigned to a campus. Audited financial statements and CMS cost reports have their own scopes. See [ACCOUNTS.md](ACCOUNTS.md) and [CMS_HISTORY.md](CMS_HISTORY.md).
 
 ## 2024 substitutions now withheld
 
@@ -53,9 +53,24 @@ Separate filings in earlier years affect another 20 sites. Examples: NewYork-Pre
 
 ## What changed
 
-- **Intelligence app.** The new `intelligence/links.js` is generated. `source.js` applies it once after the hash checks. For a site withheld in 2024, `certificate` becomes `null` and `hfisCertificate` keeps the HFIS value. Every financial view then takes its existing "no verified filing" path. For withheld earlier years, Overview, Finance, Services, Brief, Funding history, the margin-history callout and Studio cohorts skip only those years. The scope line now reads "Campus-level filing for this site only" or "Consolidated certificate filing across N current sites" and gives the reason for any withheld year.
+- **Intelligence app.** The new `intelligence/links.js` is generated. `source.js` applies it once after the hash checks. For a site withheld in 2024, `certificate` becomes `null` and `hfisCertificate` keeps the HFIS value. Every financial view then takes its existing "no verified filing" path. For withheld earlier years, Overview, Finance, Services, Brief, Funding history, the margin-history callout and Studio cohorts skip only those years. The scope line describes the 2024 filing, for example "2024 filing linked to 3 current directory sites", and gives the reason for any withheld year. See "Scope by filing year" below.
 - **Five-year outlook.** Directory names now include only covered sites. Each row has `scope` (campus or consolidated) and `withheld`. The downloaded CSV adds `site_scope` and `withheld_sites`. The financial universe, models and the 127 exact certificate matches are unchanged. Exact matches that cover a site: 126. The 7002002 filing stays in the outlook as Mount Sinai Beth Israel with no assigned site.
 - **Statewide Studio figures for 2024.** Linked certificates fall from 127 to 126. Net patient revenue goes from $101,159,603,588 to $100,613,471,241, and the service balance from −$18,230,185,576 to −$17,932,851,522. Service losses with known income go from 115 to 114, operating losses from 51 to 50, and net losses from 46 to 45. All of this is the 7002002H filing leaving the linked set. Across 2010 to 2024 the certificate-years fall from 1,881 to 1,866 (7002002H in each of 15 years). County cohorts can now include certificates whose out-of-county site had not yet opened, or had filed separately, in that year. The named directed-rate views fall from 42 to 41, because PFI 15897 no longer inherits Montefiore's schedule. [STUDIO.md](STUDIO.md) and [ROADMAP.md](ROADMAP.md) still quote the earlier figures, and `accounts.json` still counts 127 certificate matches.
+
+## Scope by filing year
+
+The first version of this change (`1a65af6`) labelled every year of a site's history with the 2024 count of sites on its certificate. Codex's review found that count differs from the year's own coverage in 281 covered site-years, across 35 sites and 21 certificates. In 127 of them the label changed between one site and several. An independent recount from `financial_links.csv` gives the same four numbers. These are scope labels, not dollar errors: the filings and amounts shown were already the period-valid ones.
+
+Examples: Stony Brook (5151001H) covered one current site to 2017, two in 2018 and 2019, and three from 2020. Arnot Ogden (0701000H) was the only covered site to 2019, because St. Joseph's (PFI 118) filed separately.
+
+The fix:
+
+- `links.js` now carries `sites[certificate][year]`, the count of covered current sites for each filing year, generated from the CSV. `AtlasLinks.describe(site, certificate, year)` labels one year, and `AtlasLinks.changes(certificate, 2010, 2024)` lists the runs when the count changes.
+- Overview, Finance, Services and the brief describe the 2024 filing and, where the count changed, list the runs by year. The Finance history, the annual chart table and the Services history have a "Linked sites" column for each year, or "Withheld". The brief's Filings sheet has a "Linked current sites" column.
+- Margin alerts on the Signals tab list only the sites the alert year's filing covered.
+- The five-year page is 2024 only. Its wording now says "2024 filing linked to 1 current directory site (a directory match, not proof of campus-only amounts)".
+
+Regression tests: `test_browser_site_counts_are_per_filing_year`, `test_current_count_misstates_history` (281, 35, 21, 127) and the year-labelling test in `tests/js/hospital-links.test.js`.
 
 ## Limits and open questions
 
