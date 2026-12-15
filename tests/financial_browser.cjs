@@ -30,7 +30,8 @@ const base='http://127.0.0.1:8020/intelligence/';
     const target=await page.request.get(base+href);
     assert.equal(target.status(),200);
    }
-   assert.equal(await page.locator('.filings tbody tr').count(),127);
+   // 127 before the link review: 7002002H (Mount Sinai Beth Israel) no longer counts as a linked filing.
+   assert.equal(await page.locator('.filings tbody tr').count(),126);
    const metrics=await page.evaluate(()=>({bytes:performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.decodedBodySize,0),time:performance.now()}));
    console.log('Local staged initialization, uncompressed resource bytes and milliseconds',metrics);
    await page.keyboard.press('/');
@@ -106,13 +107,13 @@ const base='http://127.0.0.1:8020/intelligence/';
    await page.reload();await page.selectOption('#st-group','1');
    assert.equal(await page.locator('.filings tbody tr').count(),1);
    await page.click('#clear');await page.selectOption('#st-x','commercial');
-   assert.equal(await page.locator('.cloud circle').count(),121);
+   assert.equal(await page.locator('.cloud circle').count(),120); // 121, 47, 105 and 38 before the link review (7002002H left the linked set)
    await page.selectOption('#st-metric','op');
-   assert.equal(await page.locator('.cloud circle[fill="#ab431f"]').count(),47);
+   assert.equal(await page.locator('.cloud circle[fill="#ab431f"]').count(),46);
    await page.selectOption('#commercial-basis','core');
    await page.locator('.cloud circle').first().waitFor();
-   assert.equal(await page.locator('.cloud circle').count(),105);
-   assert.equal(await page.locator('.cloud circle[fill="#ab431f"]').count(),38);
+   assert.equal(await page.locator('.cloud circle').count(),104);
+   assert.equal(await page.locator('.cloud circle[fill="#ab431f"]').count(),37);
    await page.click('[data-year="2015"]');
    assert.equal(await page.locator('#st-year').inputValue(),'2015');
    await check('outlook','#level');

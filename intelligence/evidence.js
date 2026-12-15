@@ -1,5 +1,6 @@
 'use strict';
 (function(scope){
+const AtlasLinks=typeof module!=='undefined'?require('./links.js'):globalThis.AtlasLinks;
   const names={transition:'Prior loss status',logit:'Logistic regression',tree:'Decision tree',
     forest:'Random forest',boost:'Gradient boosting',knn:'50 nearest neighbors',
     pooled:'Partially pooled filing history',blend:'Five-model average'};
@@ -110,7 +111,7 @@
       ${stat('Broad commercial proxy',signed(expanded.pp)+' pp','95% interval '+range(expanded.ci)+' pp')}
       ${stat('Matched certificate-years',core.n.toLocaleString('en-US'),core.certificates+' current reporting certificates')}</div>
       <p class="muted">Each estimate shows the associated change in patient service margin per 10 percentage points of estimated revenue share. Both use the same filings with identifiable narrow shares. The broader definition adds a mixed category. Intervals allow for repeated filings. Coding shifts, patient mix and changing costs could affect both measures.</p>
-      <div class="hint"><strong>Selected certificate · Margin history</strong><p>${history(shifts,data.sites[id]?.certificate)}</p>
+      <div class="hint"><strong>Selected certificate · Margin history</strong><p>${AtlasLinks.withheld(id).length?'A financial filing for this site is withheld in at least one year, so no margin history assessment is shown. '+esc(AtlasLinks.note(id)):history(shifts,data.sites[id]?.certificate)}</p>
       <small>We screened ${Object.keys(shifts).length} certificates. A split needs three years on each side, at least five points between averages and at least a 50% reduction in squared error. This descriptive check cannot establish a lasting change or its cause. Several sites may share one filing.</small></div>
       </section>
       <section class="card"><div class="eyebrow">Rolling tests · 2019–24</div><h2>Can we anticipate a five-point decline?</h2>

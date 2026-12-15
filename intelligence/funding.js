@@ -1,5 +1,6 @@
 'use strict';
 (function(scope){
+const AtlasLinks=typeof module!=='undefined'?require('./links.js'):globalThis.AtlasLinks;
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const cash=v=>Number.isFinite(v)?v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}):'—';
   const pct=v=>Number.isFinite(v)?(100*v).toFixed(2)+'%':'—';
@@ -141,7 +142,7 @@
   function mount(root,data,id){
     const cert=data.sites[id].certificate, pack=data.funding;
     if(pack?.version!==1||pack.release!==data.release)throw Error('Incompatible funding release');
-    const history=pack.history[cert]||[];
+    const history=(pack.history[cert]||[]).filter(r=>AtlasLinks.covers(id,r[0]));
     const count=Object.values(data.sites).filter(s=>s.certificate===cert).length;
     if(!history.length){
       root.innerHTML='<section class="card"><h2>No matching NY funding filing</h2><p>Missing disclosures do not imply zero funding. The provider and project checks below use separate identifiers.</p></section>'+rateView(data,id)+separate(data,id);

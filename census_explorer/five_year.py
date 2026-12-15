@@ -77,6 +77,7 @@ def make_rows():
         require(r['year'] not in years,'Duplicate')
         years[r['year']] = r
     directory = read('outlook_directory')
+    links = [r for r in read('financial_links') if r['year']=='2024']
     output = []
     for code,h in panel.items():
         if 2024 not in h:
@@ -95,9 +96,16 @@ def make_rows():
             (a['operating']<0,'Operating loss'),(a['repeat'],'Repeated loss'),
             (a['ratio'] is not None and a['ratio']<1,'Current ratio below 1'),
             (a['target'] is not None,'Targeted grant'),(a['rate'],'Rate schedule')] if flag]
-        a['names'] = [r['name']+' ('+r['county']+', PFI '+r['pfi']+')' for r in directory
-                      if r['certificate']==a['certificate']]
-        require(a['sites']==len(a['names']),'Site count')
+        listed = [r for r in directory if r['certificate']==a['certificate']]
+        require(a['sites']==len(listed),'Site count')
+        label = lambda r: r['name']+' ('+r['county']+', PFI '+r['pfi']+')'
+        review = {r['pfi']:r for r in links if r['certificate']==a['certificate']}
+        require(set(review)=={r['pfi'] for r in listed},'Link review coverage')
+        a['names'] = [label(r) for r in listed if review[r['pfi']]['status']=='covered']
+        a['withheld'] = [label(r)+' · '+review[r['pfi']]['status'].split(': ')[1] for r in listed
+                         if review[r['pfi']]['status']!='covered']
+        a['sites'] = len(a['names'])
+        a['scope'] = {0:'',1:'campus'}.get(a['sites'],'consolidated')
         output.append(a)
     require(len(output)==164 and rates=={r['code'] for r in output if r['rate']},'Schedule coverage')
     return sorted(output,key=lambda r:r['filer'])
