@@ -29,11 +29,12 @@ const spaces=[
 ];
 const extended={support:['history','quality','funding','accounts'],mix:['quality'],disclosures:[],accounts:['accounts'],funding:['funding'],projection:['accounts'],benchmarks:['benchmarks','contracts'],evidence:['evidence'],executive:['accounts','history','quality'],studio:['accounts','history','quality']};
 let data,m,id,view,choices,serviceList,serviceID='',sigYear=2024,sigKind='all',sigOnly=true,level=.8,seq=0;
-const site=()=>data.sites[id],cert=()=>site().certificate,filing=y=>data.icr[y]?.[cert()],total=y=>data.mix[y]?.[id]?.[0];
+const site=()=>data.sites[id],cert=()=>site().certificate,covered=y=>AtlasLinks.covers(id,y),filing=y=>covered(y)?data.icr[y]?.[cert()]:undefined,total=y=>data.mix[y]?.[id]?.[0];
 const count=(k,v)=>v?Object.values(data.sites).filter(r=>r[k]===v).length:0;
 const yrLink=(y,k='icrSources')=>`<a href="${esc(data[k][y])}">${y}</a>`;
 const siteLabel=(n,modifier='')=>n+' '+modifier+(n===1?'site':'sites');
-const scope=()=>`<p class="muted">NY ICR · Certificate ${esc(cert()||'unlinked')} · ${siteLabel(count('certificate',cert()),'current ')}. Each filing covers the entire certificate. Links reflect the current directory.</p>`;
+const linkScope=()=>{const n=count('certificate',cert());return !cert()?'No period-valid certificate filing':n===1?'Campus-level filing for this site only':'Consolidated certificate filing across '+siteLabel(n,'current ')};
+const scope=()=>`<p class="muted">NY ICR · Certificate ${esc(cert()||'withheld')} · ${linkScope()}. Each filing covers the entire certificate. Links reflect the current directory.${AtlasLinks.note(id)?' '+esc(AtlasLinks.note(id)):''}</p>`;
 function plot(label,rows,fmt,refLabel){
  const vals=rows.flatMap(r=>r.slice(1)).filter(finite);
  if(!vals.length)return '<p>No reportable history.</p>';
@@ -72,7 +73,7 @@ function overview(){
    pair(card('Site · 2009–24','Inpatient activity',plot('Discharges',rows,num)+link('outlook','View projection ranges')),
      card('Certificate · 2010–24','Patient service margin',plot('Filing',margins,pct,'NY median filing')+link('finance','Explore financial pressure')))+
    `<div class="widegrid">${card('2024 · Reporting scope','One hospital, three reporting levels',
-     line('Hospital site',esc(site().name)+' · '+id)+line('NY operating certificate',esc(cert()||'Missing')+' · '+siteLabel(count('certificate',cert())))+
+     line('Hospital site',esc(site().name)+' · '+id)+line('NY operating certificate',esc(cert()||site().hfisCertificate&&site().hfisCertificate+' · financial link withheld'||'Missing')+' · '+(cert()?linkScope():esc(AtlasLinks.note(id))))+
      line('CMS provider',esc(site().ccn||'Missing')+' · '+siteLabel(count('ccn',site().ccn)))+
      '<p class="muted">A multi-site filing cannot be assigned in full to one campus. The annual median uses one observation per verified filing with positive revenue.</p>'+
      `<div class="profileline"><a href="../atlas.html#profile/${id}">Hospital profile ↗</a>${link('services','Service history')}${link('brief','Executive brief')}</div>`)}
@@ -166,7 +167,7 @@ function outlook(){
  `<a href="../models/#site=${id}&amp;view=volume">Compare regression, trees and nearest neighbors ↗</a>`);
 }
 function serviceView(raw,ref){
- const series=yrs().map(y=>[y,raw[y]?.[cert()]]),now=series.at(-1)[1],prev=series.at(-2)[1];
+ const series=yrs().map(y=>[y,covered(y)?raw[y]?.[cert()]:undefined]),now=series.at(-1)[1],prev=series.at(-2)[1];
  const records=Object.values(raw[2024]||{}).filter(r=>finite(r[0]));
  const share=(v,i)=>ratio(v?.[1]?.[i],v?.[0]);
  const payers=data.groups,med=payers.indexOf('Medicaid');

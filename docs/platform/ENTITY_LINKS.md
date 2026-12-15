@@ -1,0 +1,67 @@
+# Site-to-filing financial links
+
+Review checkpoint · 2026-12-15 · base `review/atlas-workbench` 3d0b4c8. This note covers the NY ICR certificate filings that the Intelligence app and the five-year outlook attach to directory sites. Production and the published Atlas pages are unchanged.
+
+## Root cause
+
+The app joins each directory site to `data.icr[year][site.certificate]` for every year from 2010 to 2024. `site.certificate` is the site's **current** HFIS operating certificate (directory release `hospitals-20261212T234725+0000`). Mergers move sites onto other certificates, so a current certificate says nothing about which hospital a 2010 to 2024 filing covered.
+
+Mount Sinai Brooklyn (PFI 1324, 3201 Kings Highway) is now listed under 7002002H. Every 7002002H filing from 2010 to 2024 is Mount Sinai Beth Israel, a Manhattan hospital that is not a current directory site. Brooklyn filed its own ICR every year as 7001041H. In 2010 to 2012 that filing was named "Beth Israel Medical Ctr - Kings Highway Div", in 2013 and 2014 "Beth Israel Medical Center/Beth Israel Brooklyn", in 2015 "Mount Sinai Beth Israel Brooklyn", and from 2016 "Mount Sinai Brooklyn". So the Brooklyn page showed Beth Israel's $546.1M 2024 net patient revenue. Brooklyn's own 2024 figure is $192.4M. The five-year outlook listed Brooklyn and the Behavioral Health Center under Beth Israel's filing as an "exact" link. Its hard-coded warning covered only that one case.
+
+## Method
+
+`python -B -m census_explorer.financial_links` reads the pinned Pages commit f14778b through Git, with no network access. It takes the sites from the `records` block in `atlas.html` and the verified ICR rows for 2010 to 2024 from the hashed finance parts, using the same uniqueness rule as `intelligence/source.js`. It applies [reviewed evidence](../../config/financial_links.json) and classifies every site and year (218 × 15 = 3,270 rows) in [financial_links.csv](evidence/financial_links.csv).
+
+| Status | Rule | Site-years |
+|---|---|---:|
+| campus | The filing's certificate covers only this site that year | 1,380 |
+| consolidated | The filing covers two or more current sites that year | 1,122 |
+| no filing | No unique verified filing under the current certificate | 381 |
+| withheld: separate filing | The site filed its own ICR under another certificate that year | 269 |
+| withheld: site not open | The HFIS opening year is later than the filing year. The 1901-01-01 placeholder is ignored. | 89 |
+| withheld: filer is another hospital | The filer is not a current site on the certificate | 29 |
+
+The generator fails if any filing outside the directory, in any year, is not explained. A filing can be explained as one of these:
+
+- a site's own separate filing, with its exact year span checked
+- an earlier certificate of the same site, with no overlap with the current certificate's filings
+- a filer outside the directory
+- a hospital with no current site
+- a suffix sibling of a directory certificate
+
+It also fails if a reviewed filer name or year span changes. The review accounts for 95 certificates that have no exact directory match.
+
+Every ICR filing is at certificate level. "Campus-level" means the certificate covered only this site in that year. "Consolidated" means the same filing also covers other current sites, so the amounts are never split between sites. Audited financial statements and CMS cost reports have their own scopes. See [ACCOUNTS.md](ACCOUNTS.md) and [CMS_HISTORY.md](CMS_HISTORY.md).
+
+## 2024 substitutions now withheld
+
+| PFI | Site | Was shown (current certificate, 2024 net patient revenue) | Own 2024 filing | Reason |
+|---|---|---|---|---|
+| 208 | Golisano Children's Hospital of Buffalo | 1401014H Kaleida Health Systems $1,412.2M | 1401002H John R Oishei Children's Hospital $322.9M | separate filing |
+| 704 | St. Anthony Community Hospital | 5957001H Westchester Medical Center $1,896.8M | 3529000H St Anthony Community Hospital $83.5M | separate filing |
+| 708 | Port Jervis Community Hospital | 5957001H Westchester Medical Center $1,896.8M | 3535001H Bon Secours Community Hospital $73.1M | separate filing |
+| 779 | Good Samaritan Hospital (Suffern) | 5957001H Westchester Medical Center $1,896.8M | 4329000H Good Samaritan Hospital of Suffern $361.7M | separate filing |
+| 885 | NYU Langone Hospital - Suffolk | 7002053H NYU Langone Hospitals $8,131.2M | 5123000H Long Island Community Hospital $360.2M | separate filing |
+| 896 | Good Samaritan University Hospital St. Charles Campus | 5154001H Good Samaritan Hospital Medical Center $861.0M | 5149001H St Charles Hospital $252.7M | separate filing |
+| 989 | HealthAlliance Hospital | 5957001H Westchester Medical Center $1,896.8M | 5501000H HealthAlliance Mary's Avenue Campus $155.9M | separate filing |
+| 1324 | Mount Sinai Brooklyn | 7002002H Mount Sinai Beth Israel $546.1M | 7001041H Mount Sinai Brooklyn $192.4M | separate filing |
+| 15437 | Mount Sinai Behavioral Health Center | 7002002H Mount Sinai Beth Israel $546.1M | none | filer is another hospital |
+| 15684 | Claxton-Hepburn Medical Campus | 2238700C Carthage Area Hospital $99.1M | 4401000H Claxton-Hepburn Medical Center $96.9M | separate filing |
+| 15897 | Montefiore Einstein Children's Center for Mental Health | 7000006H Montefiore Medical Center $3,916.9M | none | site not open (2025-12-18) |
+
+Separate filings in earlier years affect another 20 sites. Examples: NewYork-Presbyterian Brooklyn Methodist to 2022, Interfaith and Kingsbrook to 2020, North Central Bronx to 2021, Stony Brook Southampton to 2017, and Eastern Long Island to 2019. See the [review file](../../config/financial_links.json). Ten more sites that opened after 2010 lose the years before they opened.
+
+## What changed
+
+- **Intelligence app.** The new `intelligence/links.js` is generated. `source.js` applies it once after the hash checks. For a site withheld in 2024, `certificate` becomes `null` and `hfisCertificate` keeps the HFIS value. Every financial view then takes its existing "no verified filing" path. For withheld earlier years, Overview, Finance, Services, Brief, Funding history, the margin-history callout and Studio cohorts skip only those years. The scope line now reads "Campus-level filing for this site only" or "Consolidated certificate filing across N current sites" and gives the reason for any withheld year.
+- **Five-year outlook.** Directory names now include only covered sites. Each row has `scope` (campus or consolidated) and `withheld`. The downloaded CSV adds `site_scope` and `withheld_sites`. The financial universe, models and the 127 exact certificate matches are unchanged. Exact matches that cover a site: 126. The 7002002 filing stays in the outlook as Mount Sinai Beth Israel with no assigned site.
+- **Statewide Studio figures for 2024.** Linked certificates fall from 127 to 126. Net patient revenue goes from $101,159,603,588 to $100,613,471,241, and the service balance from −$18,230,185,576 to −$17,932,851,522. Service losses with known income go from 115 to 114, operating losses from 51 to 50, and net losses from 46 to 45. All of this is the 7002002H filing leaving the linked set. Across 2010 to 2024 the certificate-years fall from 1,881 to 1,866 (7002002H in each of 15 years). County cohorts can now include certificates whose out-of-county site had not yet opened, or had filed separately, in that year. The named directed-rate views fall from 42 to 41, because PFI 15897 no longer inherits Montefiore's schedule. [STUDIO.md](STUDIO.md) and [ROADMAP.md](ROADMAP.md) still quote the earlier figures, and `accounts.json` still counts 127 certificate matches.
+
+## Limits and open questions
+
+- Brooklyn's own 7001041H filings, and the other separate filings, are **not** attached to the sites. Attaching them needs a dated HFIS certificate history or another period-valid identity record, as the project rules require. This is an owner decision.
+- Evidence for 208 uses the NY Medicaid rate schedule name for code 1401002 ("Golisano Childrens Hospital of Buffalo", rate00 and rate01). Evidence for 989 (HealthAlliance) uses two predecessor certificates. Both deserve independent confirmation against HFIS history.
+- The Behavioral Health Center is withheld, not shown with a disclosure. In 2023 and 2024 it was part of the Beth Israel certificate, but it is a small part of that filing.
+- Fiscal years are approximated by filing year for the opening-date rule. Sites that opened during a filing year are treated as covered for that year.
+- The published `atlas.html`, `hospitals/` and peer pages embed the same current-certificate join. They need a rebuild from the private December export, followed by a release decision. `web/atlas.js` is not changed here.
+- CMS cost reports join by CCN. Mount Sinai Brooklyn and the Behavioral Health Center carry CCN 330169, whose 2024 report is filed as "Mount Sinai Health System-Beth Israe". That join was not changed. It needs a separate review of Medicare provider scope.

@@ -1,5 +1,6 @@
 'use strict';
 (function(){
+const AtlasLinks=typeof module!=='undefined'?require('./links.js'):globalThis.AtlasLinks;
 const files=typeof module!=='undefined'?require('./brief-files.js'):globalThis.AtlasBriefFiles;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=Number.isFinite;
@@ -30,7 +31,7 @@ function snapshot(data,id,m={},scenario={}){
     return {year,stays,mcd,share:mcd?mcd/stays:null,source:sourceURL(data.sparcsSources?.[year])};
   });
   const finance=dateList(2010,2024).map(year=>{
-    const filing=(cert&&data.icr?.[year]?.[cert])||{};
+    const filing=(cert&&AtlasLinks.covers(id,year)&&data.icr?.[year]?.[cert])||{};
     const margin=num(filing.result)&&filing.net>0?filing.result/filing.net:null;
     return {...filing,year,margin,source:sourceURL(data.icrSources?.[year])};
   });
@@ -41,7 +42,7 @@ function snapshot(data,id,m={},scenario={}){
     'Inpatient stays '+direction(diff)+(diff?' by '+f(Math.abs(diff))+' ('+pct(Math.abs(diff/b.stays))+')':'')+' from 2023 to 2024.';
   const marginText=!num(gap)?'A two-year margin comparison requires two verified filings with positive net revenue.':
     'The patient service margin '+direction(gap)+(gap?' by '+precise(Math.abs(gap),2)+' percentage points':'')+' from 2023 to 2024.';
-  const scope=cert?'Certificate '+cert+' · '+linked+' currently linked '+(linked===1?'site':'sites')+'. Amounts cover the entire filing.':'No verified certificate link for this hospital.';
+  const scope=(cert?'Certificate '+cert+' · '+(linked===1?'campus-level filing for this site only':'consolidated filing across '+linked+' currently linked sites')+'. Amounts cover the entire filing.':'No period-valid certificate filing for this hospital.')+(AtlasLinks.note(id)?' '+AtlasLinks.note(id):'');
   const payer=globalThis.AtlasPayers,mode=payer?.mode(data);
   const v=payer?.lookup(data,id),share=payer?.share(v,mode);
   const commercial=(payer?.label(mode)||'Commercial')+' · 2024 revenue share '+(num(share)?f(share*100,2)+'%':'unavailable')+'.';

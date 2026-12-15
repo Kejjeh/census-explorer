@@ -1,5 +1,6 @@
 'use strict';
 globalThis.AtlasStudio=(()=>{
+const AtlasLinks=typeof module!=='undefined'?require('./links.js'):globalThis.AtlasLinks;
  const $=id=>document.getElementById(id);
  const text=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const num=Number.isFinite, dollars=n=>!num(n)?'—':(n<0?'−':'')+'$'+(Math.abs(n)>=1e9?(Math.abs(n)/1e9).toFixed(2)+'B':Math.abs(n)>=1e6?(Math.abs(n)/1e6).toFixed(1)+'M':Math.abs(n).toLocaleString('en-US'));
@@ -27,7 +28,9 @@ globalThis.AtlasStudio=(()=>{
  function cohort(d,c,ids=null){
    const rows=[],refs=index(d),rejected={ambiguous:0,unavailable:0,invalid:0,unlinked:0};
    const filings=d.icr[c.year]||{};
-   for(const [cert,links] of refs){
+   for(const [cert,all] of refs){
+     const links=all.filter(id=>AtlasLinks.covers(id,c.year));
+     if(!links.length)continue;
      if(ids&&!links.some(id=>ids.includes(id)))continue;
      const counties=once(links.map(id=>d.sites[id].county));
      if(c.county&&!counties.includes(c.county))continue;
@@ -45,7 +48,7 @@ globalThis.AtlasStudio=(()=>{
      if(c.limit==='loss'&&row.result>=0||c.limit==='surplus'&&row.result<=0||c.limit==='reversal'&&!(row.result<0&&row.income>0))continue;
      rows.push(row);
    }
-   rejected.unlinked=Object.keys(filings).filter(k=>!refs.has(k)).length;
+   rejected.unlinked=Object.keys(filings).filter(k=>!refs.get(k)?.some(id=>AtlasLinks.covers(id,c.year))).length;
    const k=c.sort;
    rows.sort((a,b)=>Number(num(b[k]))-Number(num(a[k]))||(num(a[k])?(c.desc?b[k]-a[k]:a[k]-b[k]):0)||a.cert.localeCompare(b.cert));
    return {rows,rejected};
