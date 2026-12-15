@@ -1,0 +1,118 @@
+{
+  "owners": [
+    "Hospital All Owners : 2026-11-01",
+    "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv"
+  ],
+  "changes": [
+    "Hospital Change of Ownership : 2026-09-01",
+    "https://data.cms.gov/sites/default/files/2026-10/f94c78c7-c3b0-4935-bc54-a1f4126703c0/Hospital_CHOW_2026.09.29.csv"
+  ],
+  "hcris": [
+    "Hospital Provider Cost Report : 2024-01-02",
+    "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+  ],
+  "medicare_ip": [
+    "Medicare Inpatient Hospitals - by Provider and Service : 2024-01-01",
+    "https://data.cms.gov/sites/default/files/2026-04/828defb5-c9e6-4442-8c1b-f27bc0799daf/MUP_INP_RY26_P03_V10_DY24_PrvSvc.CSV"
+  ],
+  "medicare_op": [
+    "Medicare Outpatient Hospitals - by Provider and Service : 2024-01-01",
+    "https://data.cms.gov/sites/default/files/2026-06/794975f5-e335-4cbf-8e87-982c834a9639/MUP_OUT_RY26_P04_V10_DY24_Prov_Svc.csv"
+  ],
+  "hcahps": [
+    "Patient survey (HCAHPS) - Hospital \u00b7 2026-10-19",
+    "https://data.cms.gov/provider-data/sites/default/files/resources/78a50346fbe828ea0ce2837847af6a7c_1792599592/HCAHPS-Hospital.csv"
+  ],
+  "timely": [
+    "Timely and Effective Care - Hospital \u00b7 2026-10-19",
+    "https://data.cms.gov/provider-data/sites/default/files/resources/0437b5494ac61507ad90f2af6b8085a7_1792599910/Timely_and_Effective_Care-Hospital.csv"
+  ],
+  "cms_hai": [
+    "Healthcare Associated Infections - Hospital \u00b7 2026-10-19",
+    "https://data.cms.gov/provider-data/sites/default/files/resources/43825e12dc0c923df9ba5cbdf473c9d5_1792599610/Healthcare_Associated_Infections-Hospital.csv"
+  ],
+  "affiliations": [
+    "Facility Affiliation Data \u00b7 2026-10-30",
+    "https://data.cms.gov/provider-data/sites/default/files/resources/b7c4080ae144663e43353a9c35cd3f53_1793398546/Facility_Affiliation.csv"
+  ],
+  "safety": [
+    "72ts-vhkq",
+    "https://health.data.ny.gov/api/views/72ts-vhkq/rows.csv?accessType=DOWNLOAD"
+  ],
+  "infection": [
+    "utrt-zdsi",
+    "https://health.data.ny.gov/api/views/utrt-zdsi/rows.csv?accessType=DOWNLOAD"
+  ],
+  "maternity": [
+    "net3-iygw",
+    "https://health.data.ny.gov/api/views/net3-iygw/rows.csv?accessType=DOWNLOAD"
+  ],
+  "cardiac": [
+    "jtip-2ccj",
+    "https://health.data.ny.gov/api/views/jtip-2ccj/rows.csv?accessType=DOWNLOAD"
+  ],
+  "readmissions": [
+    "amqp-cz9w",
+    "https://health.data.ny.gov/api/views/amqp-cz9w/rows.csv?accessType=DOWNLOAD"
+  ],
+  "projects": [
+    "h343-jwie",
+    "https://health.data.ny.gov/api/views/h343-jwie/rows.csv?accessType=DOWNLOAD"
+  ],
+  "costs": [
+    "7dtz-qxmr",
+    "https://health.data.ny.gov/api/views/7dtz-qxmr/rows.csv?accessType=DOWNLOAD"
+  ],
+  "medicaid_rates": [
+    "Selected CAH and sole-community outpatient add-ons \u00b7 April 2024\u2013March 2025",
+    "https://healthweb-back.health.ny.gov/health_care/medicaid/rates/updates/2024/4-24_3-25_cah_sch_rate_add-ons.htm"
+  ],
+  "inpatient_rates": [
+    "Medicaid fee-for-service \u00b7 effective April 1, 2026",
+    "https://healthweb-back.health.ny.gov/facilities/hospital/reimbursement/apr-drg/rates/ffs/2026/04-01-2026/docs/pub_ip_ffs_apr26.pdf"
+  ],
+  "spending": [
+    "Medicaid HCPCS 2018\u20132024",
+    "https://stopendataprod.blob.core.windows.net/datasets/medicaid-provider-spending/2026-02-09/dataset/medicaid-provider-spending.parquet"
+  ],
+  "prices": [
+    "Stony Brook University Hospital published standard charges",
+    "https://apim.services.craneware.com/api-pricing-transparency/api/public/952453295c1ee89ee3ba06e6e42496e5/charges/mrf"
+  ],
+  "sparcs": [
+    "2024 SPARCS discharges by primary payer",
+    "https://health.data.ny.gov/resource/sf4k-39ay.json?%24select=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1%2Ccount%28%2A%29+AS+discharges&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000"
+  ],
+  "safety_volume": [
+    "ge6u-uxxf",
+    "https://health.data.ny.gov/api/views/ge6u-uxxf/rows.csv?accessType=DOWNLOAD"
+  ],
+  "prices_southampton": [
+    "Stony Brook Southampton Hospital",
+    "https://apim.services.craneware.com/api-pricing-transparency/api/public/99bf3fd5e16310e2b005ea59575278d6/charges/mrf"
+  ],
+  "prices_eastern": [
+    "Stony Brook Eastern Long Island Hospital",
+    "https://apim.services.craneware.com/api-pricing-transparency/api/public/93bb56a81bfc952f8c2de3e8563fd16e/charges/mrf"
+  ],
+  "hai_2024": [
+    "Hospital-acquired infections 2024 technical report",
+    "https://healthweb-back.health.ny.gov/statistics/facilities/hospital/hospital_acquired_infections/docs/2024_hospital_acquired_infection_p2.pdf"
+  ],
+  "hai_2007": [
+    "Hospital-acquired infection reporting system 2007 pilot report",
+    "https://healthweb-back.health.ny.gov/statistics/facilities/hospital/hospital_acquired_infections/2007/docs/hospital-acquired_infection-full_report.pdf"
+  ],
+  "safety_composite": [
+    "jjir-cuty",
+    "https://health.data.ny.gov/api/views/jjir-cuty/rows.csv?accessType=DOWNLOAD"
+  ],
+  "sparcs_diagnosis": [
+    "2024 SPARCS discharges by ccsr_diagnosis_code,ccsr_diagnosis_description",
+    "https://health.data.ny.gov/resource/sf4k-39ay.json?%24select=permanent_facility_id%2Cfacility_name%2Cccsr_diagnosis_code%2Cccsr_diagnosis_description%2Ccount%28%2A%29+AS+discharges&%24group=permanent_facility_id%2Cfacility_name%2Cccsr_diagnosis_code%2Cccsr_diagnosis_description&%24order=permanent_facility_id%2Cfacility_name%2Cccsr_diagnosis_code%2Cccsr_diagnosis_description&%24limit=200000"
+  ],
+  "sparcs_los": [
+    "2024 SPARCS discharges by length_of_stay",
+    "https://health.data.ny.gov/resource/sf4k-39ay.json?%24select=permanent_facility_id%2Cfacility_name%2Clength_of_stay%2Ccount%28%2A%29+AS+discharges&%24group=permanent_facility_id%2Cfacility_name%2Clength_of_stay&%24order=permanent_facility_id%2Cfacility_name%2Clength_of_stay&%24limit=200000"
+  ]
+}

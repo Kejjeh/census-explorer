@@ -1,0 +1,1126 @@
+{
+  "review_date": "2026-12-12",
+  "sources": [
+    {
+      "system": "Northwell Health",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/northwell-health/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "490": {
+          "name": "Glen Cove Hospital",
+          "certificate": "2901000H",
+          "address": "101 St Andrews Lane"
+        },
+        "913": {
+          "name": "Huntington Hospital",
+          "certificate": "5153000H",
+          "address": "270 Park Avenue"
+        },
+        "1450": {
+          "name": "Lenox Hill Hospital",
+          "certificate": "7002017H",
+          "address": "100 East 77th Street"
+        },
+        "1638": {
+          "name": "Long Island Jewish Forest Hills",
+          "certificate": "7003004H",
+          "address": "102-01 66th Road"
+        },
+        "1630": {
+          "name": "Long Island Jewish Medical Center",
+          "certificate": "7003004H",
+          "address": "270-05 76th Avenue"
+        },
+        "518": {
+          "name": "Long Island Jewish Valley Stream",
+          "certificate": "7003004H",
+          "address": "900 Franklin Avenue"
+        },
+        "895": {
+          "name": "John T Mather Memorial Hospital of Port Jefferson New York Inc",
+          "certificate": "5149000H",
+          "address": "75 North Country Road"
+        },
+        "541": {
+          "name": "North Shore University Hospital",
+          "certificate": "2951001H",
+          "address": "300 Community Drive"
+        }
+      }
+    },
+    {
+      "system": "Northwell Health",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/northwell-health/page/2/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "192": {
+          "name": "Northern Dutchess Hospital",
+          "certificate": "1327000H",
+          "address": "6511 Springbrook Avenue"
+        },
+        "1117": {
+          "name": "Northern Westchester Hospital",
+          "certificate": "5920000H",
+          "address": "400 East Main Street"
+        },
+        "9700": {
+          "name": "Northwell Greenwich Village Hospital",
+          "certificate": "7002017H",
+          "address": "30 Seventh Avenue"
+        },
+        "938": {
+          "name": "Peconic Bay Medical Center",
+          "certificate": "5155000H",
+          "address": "1 Heroes Way"
+        },
+        "1129": {
+          "name": "Phelps Hospital",
+          "certificate": "5932000H",
+          "address": "701 North Broadway"
+        },
+        "552": {
+          "name": "Plainview Hospital",
+          "certificate": "2952005H",
+          "address": "888 Old Country Road"
+        },
+        "752": {
+          "name": "Putnam Hospital",
+          "certificate": "3950000H",
+          "address": "670 Stoneleigh Avenue"
+        }
+      }
+    },
+    {
+      "system": "Northwell Health",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/northwell-health/page/3/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "924": {
+          "name": "South Shore University Hospital",
+          "certificate": "5154000H",
+          "address": "301 East Main Street"
+        },
+        "1740": {
+          "name": "Staten Island University Hosp-North",
+          "certificate": "7004003H",
+          "address": "475 Seaview Avenue"
+        },
+        "1737": {
+          "name": "Staten Island University Hospital Prince's Bay",
+          "certificate": "7004003H",
+          "address": "375 Seguine Avenue"
+        },
+        "550": {
+          "name": "Syosset Hospital",
+          "certificate": "2951001H",
+          "address": "221 Jericho Turnpike"
+        },
+        "181": {
+          "name": "Vassar Brothers Medical Center",
+          "certificate": "1302001H",
+          "address": "45 Reade Place"
+        }
+      }
+    },
+    {
+      "system": "Montefiore Health System",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/montefiore-health-system/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "1046": {
+          "name": "Winifred Masterson Burke Rehabilitation Hospital",
+          "certificate": "5902002H",
+          "address": "785 Mamaroneck Avenue"
+        },
+        "3058": {
+          "name": "Montefiore Med Center - Jack D Weiler Hosp of A Einstein College Div",
+          "certificate": "7000006H",
+          "address": "1825 Eastchester Road"
+        },
+        "1169": {
+          "name": "Montefiore Medical Center - Henry & Lucy Moses Div",
+          "certificate": "7000006H",
+          "address": "111 East 210th Street"
+        },
+        "1168": {
+          "name": "Montefiore Medical Center-Wakefield Hospital",
+          "certificate": "7000006H",
+          "address": "600 East 233rd Street"
+        },
+        "1061": {
+          "name": "Montefiore Mount Vernon Hospital",
+          "certificate": "5903001H",
+          "address": "12 North 7th Avenue"
+        },
+        "1072": {
+          "name": "Montefiore New Rochelle Hospital",
+          "certificate": "5904001H",
+          "address": "16 Guion Place"
+        },
+        "776": {
+          "name": "Montefiore Nyack",
+          "certificate": "4324000H",
+          "address": "160 North Midland Avenue"
+        },
+        "694": {
+          "name": "St Luke's Cornwall Hospital/Newburgh",
+          "certificate": "3522000H",
+          "address": "70 Dubois Street"
+        }
+      }
+    },
+    {
+      "system": "Montefiore Health System",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/montefiore-health-system/page/2/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "1045": {
+          "name": "White Plains Hospital Center",
+          "certificate": "5902001H",
+          "address": "41 East Post Road"
+        }
+      }
+    },
+    {
+      "system": "NYC Health + Hospitals",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/nyc-health-hospitals/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "1438": {
+          "name": "Bellevue Hospital Center",
+          "certificate": "7002001H",
+          "address": "462 First Avenue"
+        },
+        "1486": {
+          "name": "Henry J. Carter Specialty Hospital",
+          "certificate": "7002050H",
+          "address": "1752 Park Avenue"
+        },
+        "1626": {
+          "name": "Elmhurst Hospital Center",
+          "certificate": "7003000H",
+          "address": "79-01 Broadway"
+        },
+        "1445": {
+          "name": "Harlem Hospital Center",
+          "certificate": "7002009H",
+          "address": "506 Lenox Avenue"
+        },
+        "1165": {
+          "name": "Jacobi Medical Center",
+          "certificate": "7000002H",
+          "address": "1400 Pelham Parkway"
+        },
+        "1301": {
+          "name": "Kings County Hospital Center",
+          "certificate": "7001016H",
+          "address": "451 Clarkson Avenue"
+        },
+        "1172": {
+          "name": "Lincoln Medical & Mental Health Center",
+          "certificate": "7000008H",
+          "address": "234 East 149th Street"
+        },
+        "1454": {
+          "name": "Metropolitan Hospital Center",
+          "certificate": "7002021H",
+          "address": "1901 First Avenue"
+        }
+      }
+    },
+    {
+      "system": "NYC Health + Hospitals",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/nyc-health-hospitals/page/2/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "1186": {
+          "name": "North Central Bronx Hospital",
+          "certificate": "7000002H",
+          "address": "3424 Kossuth Avenue & 210th Street"
+        },
+        "1633": {
+          "name": "Queens Hospital Center",
+          "certificate": "7003007H",
+          "address": "82-68 164th Street"
+        },
+        "1294": {
+          "name": "South Brooklyn Health",
+          "certificate": "7001009H",
+          "address": "2601 Ocean Parkway"
+        },
+        "1692": {
+          "name": "Woodhull Medical & Mental Health Center",
+          "certificate": "7001045H",
+          "address": "760 Broadway"
+        }
+      }
+    },
+    {
+      "system": "NewYork-Presbyterian",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/newyork-presbyterian/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "3975": {
+          "name": "New York-Presbyterian Hospital - Allen Hospital",
+          "certificate": "7002054H",
+          "address": "5141 Broadway"
+        },
+        "1306": {
+          "name": "NewYork-Presbyterian Brooklyn Methodist Hospital",
+          "certificate": "7002054H",
+          "address": "506 Sixth Street"
+        },
+        "1039": {
+          "name": "NewYork-Presbyterian/Hudson Valley Hospital",
+          "certificate": "5901000H",
+          "address": "1980 Crompond Road"
+        },
+        "1437": {
+          "name": "New York-Presbyterian/Lower Manhattan Hospital",
+          "certificate": "7002054H",
+          "address": "170 William Street"
+        },
+        "1637": {
+          "name": "NewYork-Presbyterian/Queens",
+          "certificate": "7003010H",
+          "address": "56-45 Main Street"
+        },
+        "1122": {
+          "name": "New York-Presbyterian Westchester",
+          "certificate": "7002054H",
+          "address": "55 Palmer Avenue"
+        },
+        "1047": {
+          "name": "New York-Presbyterian Westchester Behavioral Health Center",
+          "certificate": "7002054H",
+          "address": "21 Bloomingdale Road"
+        },
+        "1464": {
+          "name": "New York-Presbyterian Hospital - Columbia Presbyterian Center",
+          "certificate": "7002054H",
+          "address": "622 West 168th Street"
+        },
+        "1458": {
+          "name": "New York-Presbyterian Hospital - New York Weill Cornell Center",
+          "certificate": "7002054H",
+          "address": "525 East 68th Street"
+        }
+      }
+    },
+    {
+      "system": "NYU Langone Health",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/nyu-langone-health/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "1304": {
+          "name": "NYU Langone Hospital-Brooklyn",
+          "certificate": "7002053H",
+          "address": "150 55th Street"
+        },
+        "511": {
+          "name": "NYU Langone Hospital-Long Island",
+          "certificate": "7002053H",
+          "address": "259 First Street"
+        },
+        "885": {
+          "name": "NYU Langone Hospital - Suffolk",
+          "certificate": "7002053H",
+          "address": "101 Hospital Road"
+        },
+        "1463": {
+          "name": "NYU Langone Hospitals",
+          "certificate": "7002053H",
+          "address": "550 First Avenue"
+        },
+        "1446": {
+          "name": "NYU Langone Orthopedic Hospital",
+          "certificate": "7002053H",
+          "address": "301 East 17th Street"
+        },
+        "9753": {
+          "name": "NYU Langone Hospital - Joseph S. and Diane H. Steinberg Ambulatory Care Center",
+          "certificate": "7002053H",
+          "address": "70 Atlantic Avenue"
+        }
+      }
+    },
+    {
+      "system": "Mount Sinai Health System",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/mount-sinai-health-system/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "1324": {
+          "name": "Mount Sinai Brooklyn",
+          "certificate": "7002002H",
+          "address": "3201 Kings Highway"
+        },
+        "1469": {
+          "name": "Mount Sinai Morningside",
+          "certificate": "7002032H",
+          "address": "1111 Amsterdam Avenue"
+        },
+        "1639": {
+          "name": "Mount Sinai Hospital - Mount Sinai Hospital of Queens",
+          "certificate": "7002024H",
+          "address": "25-10 30th Avenue"
+        },
+        "527": {
+          "name": "Mount Sinai South Nassau",
+          "certificate": "2950001H",
+          "address": "One Healthy Way"
+        },
+        "1466": {
+          "name": "Mount Sinai West",
+          "certificate": "7002032H",
+          "address": "1000 10th Avenue"
+        },
+        "1456": {
+          "name": "Mount Sinai Hospital",
+          "certificate": "7002024H",
+          "address": "One Gustave L Levy Place"
+        },
+        "1460": {
+          "name": "New York Eye and Ear Infirmary of Mount Sinai",
+          "certificate": "7002026H",
+          "address": "310 East 14th Street"
+        }
+      }
+    },
+    {
+      "system": "Stony Brook Medicine",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/stony-brook-medicine/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "891": {
+          "name": "Stony Brook Eastern Long Island Hospital",
+          "certificate": "5151001H",
+          "address": "201 Manor Place"
+        },
+        "889": {
+          "name": "Stony Brook Southampton Hospital",
+          "certificate": "5151001H",
+          "address": "240 Meeting House Lane"
+        },
+        "245": {
+          "name": "Stony Brook University Hospital",
+          "certificate": "5151001H",
+          "address": "Health Sciences Center SUNY"
+        }
+      }
+    },
+    {
+      "system": "WMCHealth",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/wmchealth/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "708": {
+          "name": "Port Jervis Community Hospital, a member of WMCHealth",
+          "certificate": "5957001H",
+          "address": "160 East Main Street"
+        },
+        "779": {
+          "name": "Good Samaritan Hospital, a member of WMCHealth",
+          "certificate": "5957001H",
+          "address": "255 Lafayette Avenue"
+        },
+        "989": {
+          "name": "HealthAlliance Hospital, a member of WMCHealth",
+          "certificate": "5957001H",
+          "address": "105 Marys Avenue"
+        },
+        "170": {
+          "name": "Margaretville Hospital",
+          "certificate": "1226701C",
+          "address": "42084 State Highway 28"
+        },
+        "180": {
+          "name": "Mid-Hudson Valley Division of Westchester Medical Center",
+          "certificate": "5957001H",
+          "address": "241 North Road"
+        },
+        "704": {
+          "name": "St. Anthony Community Hospital, a member of WMCHealth",
+          "certificate": "5957001H",
+          "address": "15 Maple Avenue"
+        },
+        "1139": {
+          "name": "Westchester Medical Center",
+          "certificate": "5957001H",
+          "address": "100 Woods Road"
+        }
+      }
+    },
+    {
+      "system": "Catholic Health (Long Island)",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/catholic-health/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "925": {
+          "name": "Good Samaritan University Hospital",
+          "certificate": "5154001H",
+          "address": "1000 Montauk Highway"
+        },
+        "513": {
+          "name": "Mercy Hospital",
+          "certificate": "2909000H",
+          "address": "1000 North Village Avenue"
+        },
+        "943": {
+          "name": "St Catherine of Siena Hospital",
+          "certificate": "5157003H",
+          "address": "50 Route 25A"
+        },
+        "896": {
+          "name": "Good Samaritan University Hospital St. Charles Campus",
+          "certificate": "5154001H",
+          "address": "200 Belle Terre Road"
+        },
+        "563": {
+          "name": "St. Francis Hospital & Heart Center",
+          "certificate": "2953000H",
+          "address": "100 Port Washington Boulevard"
+        },
+        "551": {
+          "name": "St. Joseph Hospital",
+          "certificate": "2952006H",
+          "address": "4295 Hempstead Turnpike"
+        }
+      }
+    },
+    {
+      "system": "Kaleida Health",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/kaleida-health/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "207": {
+          "name": "Buffalo General Medical Center",
+          "certificate": "1401014H",
+          "address": "100 High Street"
+        },
+        "208": {
+          "name": "Golisano Children's Hospital of Buffalo",
+          "certificate": "1401014H",
+          "address": "818 Ellicott Street"
+        },
+        "3067": {
+          "name": "Millard Fillmore Suburban Hospital",
+          "certificate": "1401014H",
+          "address": "1540 Maple Road"
+        },
+        "66": {
+          "name": "Olean General Hospital",
+          "certificate": "0401001H",
+          "address": "515 Main Street"
+        }
+      }
+    },
+    {
+      "system": "MediSys Health Network",
+      "title": "Greater New York Hospital Association member directory",
+      "url": "https://www.gnyha.org/network/medisys-health-network/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "1628": {
+          "name": "Flushing Hospital Medical Center",
+          "certificate": "7003001H",
+          "address": "45th Avenue & Parsons Blvd"
+        },
+        "1629": {
+          "name": "Jamaica Hospital Medical Center",
+          "certificate": "7003003H",
+          "address": "89th Avenue & Van Wyck Expressway"
+        }
+      }
+    },
+    {
+      "system": "Albany Med Health System",
+      "title": "Organizational chart and facility schedule, pages 8–9",
+      "url": "https://www.albanymed.org/wp-content/uploads/sites/2/2025/05/CMH-Greene-Medical-Arts-ASC-CON-REDACTED-4.28.25_REDUCED.pdf#page=8",
+      "year": 2024,
+      "basis": "Organization chart",
+      "sites": {
+        "1": {
+          "name": "Albany Medical Center Hospital",
+          "certificate": "0101000H",
+          "address": "43 New Scotland Avenue"
+        },
+        "146": {
+          "name": "Columbia Memorial Hospital",
+          "certificate": "1001000H",
+          "address": "71 Prospect Ave"
+        },
+        "818": {
+          "name": "Saratoga Hospital",
+          "certificate": "4501000H",
+          "address": "211 Church Street"
+        },
+        "1005": {
+          "name": "Glens Falls Hospital",
+          "certificate": "5601000H",
+          "address": "100 Park Street"
+        }
+      }
+    },
+    {
+      "system": "Albany Med Health System",
+      "title": "Albany Med Health System, South Clinical Campus at 25 Hackett Blvd.",
+      "url": "https://www.albanymed.org/location/surgery-center-south-clinical-campus/",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "2": {
+          "name": "Albany Medical Center - South Clinical Campus",
+          "certificate": "0101000H",
+          "address": "25 Hackett Boulevard"
+        }
+      }
+    },
+    {
+      "system": "Trinity Health",
+      "title": "Samaritan Hospital board-adopted implementation strategy, page 2",
+      "url": "https://www.sphp.com/sites/default/files/CHNA-reports/2026Files/SAM_CHNA_Implementation_Strategy_Final_2026.pdf#page=2",
+      "year": 2026,
+      "basis": "Hospital report",
+      "via": "St. Peter’s Health Partners",
+      "sites": {
+        "756": {
+          "name": "Samaritan Hospital",
+          "certificate": "4102002H",
+          "address": "2215 Burdett Avenue"
+        }
+      }
+    },
+    {
+      "system": "Trinity Health",
+      "title": "St. Peter’s Hospital board-adopted implementation strategy",
+      "url": "https://www.sphp.com/sites/default/files/CHNA-reports/SPH-CHNA_Implementation_Strategy_FY26.pdf#page=2",
+      "year": 2025,
+      "basis": "Hospital report",
+      "via": "St. Peter’s Health Partners",
+      "sites": {
+        "5": {
+          "name": "St. Peter's Hospital",
+          "certificate": "0101004H",
+          "address": "315 South Manning Boulevard"
+        }
+      }
+    },
+    {
+      "system": "Trinity Health",
+      "title": "Sunnyview Rehabilitation Hospital board-adopted implementation strategy",
+      "url": "https://www.sphp.com/sites/default/files/CHNA-reports/SV-CHNA_Implementation_Strategy_FY26.pdf#page=2",
+      "year": 2025,
+      "basis": "Hospital report",
+      "via": "St. Peter’s Health Partners",
+      "sites": {
+        "831": {
+          "name": "Sunnyview Hospital and Rehabilitation Center",
+          "certificate": "4601004H",
+          "address": "1270 Belmont Avenue"
+        }
+      }
+    },
+    {
+      "system": "University of Vermont Health Network",
+      "title": "Consolidated financial statements, fiscal year 2025, Note 1",
+      "url": "https://www.uvmhealth.org/sites/default/files/2026-03/2507-11308-CS_UVMHN_25_24_VFINAL_%28Unsecured%29.pdf#page=10",
+      "year": 2025,
+      "basis": "Fiscal year",
+      "sites": {
+        "135": {
+          "name": "The University of Vermont Health Network - Champlain Valley Physicians Hospital",
+          "certificate": "0901001H",
+          "address": "75 Beekman St"
+        },
+        "303": {
+          "name": "The University of Vermont Health Network - Elizabethtown Community Hospital",
+          "certificate": "1552701C",
+          "address": "75 Park Street"
+        },
+        "15485": {
+          "name": "The University of Vermont Health Network - Alice Hyde Medical Center",
+          "certificate": "1624700C",
+          "address": "133 Park Street"
+        }
+      }
+    },
+    {
+      "system": "Centralus Health",
+      "title": "Centralus Health System financial assistance policy",
+      "url": "https://centralushealth.org/wp-content/uploads/Centralus-Health-System-Financial-Assistance-Policy-Plain-Language-Summary-revised-6.2026.pdf",
+      "year": 2026,
+      "basis": "System policy",
+      "sites": {
+        "977": {
+          "name": "Cayuga Medical Center at Ithaca",
+          "certificate": "5401001H",
+          "address": "101 Dates Drive"
+        },
+        "116": {
+          "name": "Arnot Ogden Medical Center",
+          "certificate": "0701000H",
+          "address": "600 Roe Avenue"
+        },
+        "118": {
+          "name": "St. Joseph's Hospital",
+          "certificate": "0701000H",
+          "address": "555 St. Joseph's Boulevard"
+        },
+        "858": {
+          "name": "Schuyler Hospital",
+          "certificate": "4823700C",
+          "address": "220 Steuben Street"
+        },
+        "873": {
+          "name": "Ira Davenport Memorial Hospital",
+          "certificate": "5022001E",
+          "address": "7571 State Route 54"
+        }
+      }
+    },
+    {
+      "system": "United Health Services",
+      "title": "United Health Services list of system member hospitals",
+      "url": "https://www.nyuhs.org/why-choose-us/hospital-accreditation-oversight",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "42": {
+          "name": "United Health Services Hospitals Inc. - Binghamton General Hospital",
+          "certificate": "0303001H",
+          "address": "10-42 Mitchell Avenue"
+        },
+        "58": {
+          "name": "United Health Services Hospitals Inc. - Wilson Medical Center",
+          "certificate": "0303001H",
+          "address": "33-57 Harrison Street"
+        },
+        "128": {
+          "name": "Chenango Memorial Hospital Inc",
+          "certificate": "0824000H",
+          "address": "179 North Broad St"
+        },
+        "174": {
+          "name": "Delaware Valley Hospital Inc",
+          "certificate": "1229700C",
+          "address": "1 Titus Place"
+        }
+      }
+    },
+    {
+      "system": "The Guthrie Clinic",
+      "title": "Guthrie system hospital profiles",
+      "url": "https://www.guthrie.org/about-us",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "43": {
+          "name": "Guthrie Lourdes Hospital",
+          "certificate": "0301001H",
+          "address": "169 Riverside Drive"
+        },
+        "158": {
+          "name": "Guthrie Cortland Medical Center",
+          "certificate": "1101000H",
+          "address": "134 Homer Avenue"
+        },
+        "866": {
+          "name": "Corning Hospital",
+          "certificate": "5001000H",
+          "address": "1 Guthrie Drive"
+        }
+      }
+    },
+    {
+      "system": "Bassett Healthcare Network",
+      "title": "Bassett Healthcare Network list of hospitals and campuses",
+      "url": "https://www.bassett.org/about-us",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "746": {
+          "name": "Mary Imogene Bassett Hospital",
+          "certificate": "3824000H",
+          "address": "One Atwell Road"
+        },
+        "165": {
+          "name": "O'Connor Hospital",
+          "certificate": "1254700C",
+          "address": "460 Andes Road"
+        },
+        "362": {
+          "name": "Little Falls Hospital",
+          "certificate": "2129700C",
+          "address": "140 Burwell Street"
+        },
+        "739": {
+          "name": "A.O. Fox Memorial Hospital",
+          "certificate": "3801000H",
+          "address": "One Norton Avenue"
+        },
+        "8554": {
+          "name": "A.O. Fox Memorial Hospital - Tri-Town Campus",
+          "certificate": "3801000H",
+          "address": "43 Pearl Street West"
+        },
+        "10216": {
+          "name": "Cobleskill Regional Hospital",
+          "certificate": "4720700C",
+          "address": "178 Grandview Drive"
+        }
+      }
+    },
+    {
+      "system": "Garnet Health",
+      "title": "Garnet Health system campus list",
+      "url": "https://www.garnethealth.org/about-us",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "699": {
+          "name": "Garnet Health Medical Center",
+          "certificate": "3523000H",
+          "address": "707 East Main Street"
+        },
+        "968": {
+          "name": "Garnet Health Medical Center - Catskills - G. Hermann Site",
+          "certificate": "5263700C",
+          "address": "8881 State Route 97"
+        },
+        "971": {
+          "name": "Garnet Health Medical Center - Catskills",
+          "certificate": "5263000H",
+          "address": "68 Harris-Bushville Road P.O. Box 800"
+        }
+      }
+    },
+    {
+      "system": "Rochester Regional Health",
+      "title": "Rochester Regional Health hospital directory",
+      "url": "https://www.rochesterregional.org/contact-us",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "411": {
+          "name": "Rochester General Hospital",
+          "certificate": "2701003H",
+          "address": "1425 Portland Avenue"
+        },
+        "412": {
+          "name": "Unity Specialty Hospital",
+          "certificate": "2754001H",
+          "address": "89 Genesee Street"
+        },
+        "471": {
+          "name": "The Unity Hospital of Rochester",
+          "certificate": "2754001H",
+          "address": "1555 Long Pond Road"
+        },
+        "676": {
+          "name": "Clifton Springs Hospital and Clinic",
+          "certificate": "3421000H",
+          "address": "2 Coulter Road"
+        },
+        "1028": {
+          "name": "Newark-Wayne Community Hospital",
+          "certificate": "5820000H",
+          "address": "1200 Driving Park Avenue, Box 111"
+        },
+        "804": {
+          "name": "Massena Hospital",
+          "certificate": "4402701C",
+          "address": "1 Hospital Drive"
+        },
+        "812": {
+          "name": "Gouverneur Hospital",
+          "certificate": "4423701C",
+          "address": "77 West Barney Street"
+        },
+        "815": {
+          "name": "Canton-Potsdam Hospital",
+          "certificate": "4429000H",
+          "address": "50 Leroy Street"
+        },
+        "339": {
+          "name": "United Memorial Medical Center North Street Campus",
+          "certificate": "1801000H",
+          "address": "127 North St"
+        }
+      }
+    },
+    {
+      "system": "University of Rochester Medicine",
+      "title": "University of Rochester Medicine system hospital list",
+      "url": "https://www.urmc.rochester.edu/About-Us",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "413": {
+          "name": "Strong Memorial Hospital",
+          "certificate": "2701005H",
+          "address": "601 Elmwood Avenue"
+        },
+        "39": {
+          "name": "Memorial Hosp of Wm F & Gertrude F Jones A/K/A Jones Memorial Hosp",
+          "certificate": "0228000H",
+          "address": "191 North Main Street"
+        },
+        "393": {
+          "name": "Nicholas H. Noyes Memorial Hospital",
+          "certificate": "2527000H",
+          "address": "111 Clara Barton Street"
+        },
+        "409": {
+          "name": "Highland Hospital",
+          "certificate": "2701001H",
+          "address": "1000 South Avenue"
+        },
+        "671": {
+          "name": "Geneva General Hospital",
+          "certificate": "3402000H",
+          "address": "196-198 North Street"
+        },
+        "678": {
+          "name": "F.F. Thompson Hospital",
+          "certificate": "3429000H",
+          "address": "350 Parrish Street"
+        },
+        "870": {
+          "name": "St. James Hospital",
+          "certificate": "5002001H",
+          "address": "7329 Seneca Road North"
+        },
+        "1158": {
+          "name": "Soldiers and Sailors Memorial Hospital of Yates County",
+          "certificate": "6120700C",
+          "address": "418 North Main Street"
+        }
+      }
+    },
+    {
+      "system": "Catholic Health (Western New York)",
+      "title": "Sisters of Charity Hospital patient guide, system campus list, page 35",
+      "url": "https://www.chsbuffalo.org/wp-content/uploads/2024/06/23220-Patient-Guide_SOCH_2024rev_FINAL-1.pdf#page=35",
+      "year": 2024,
+      "basis": "Hospital guide",
+      "sites": {
+        "267": {
+          "name": "Kenmore Mercy Hospital",
+          "certificate": "1404000H",
+          "address": "2950 Elmwood Avenue"
+        },
+        "15464": {
+          "name": "Lockport Memorial Hospital, a Campus of Mount St Mary's",
+          "certificate": "3121001H",
+          "address": "6001 Shimer Drive"
+        },
+        "213": {
+          "name": "Mercy Hospital of Buffalo",
+          "certificate": "1401008H",
+          "address": "565 Abbott Road"
+        },
+        "583": {
+          "name": "Mount St. Mary's Hospital and Health Center",
+          "certificate": "3121001H",
+          "address": "5300 Military Road"
+        },
+        "218": {
+          "name": "Sisters of Charity Hospital",
+          "certificate": "1401013H",
+          "address": "2157 Main Street"
+        },
+        "292": {
+          "name": "Sisters of Charity Hospital - St. Joseph Campus",
+          "certificate": "1401013H",
+          "address": "2605 Harlem Road"
+        }
+      }
+    },
+    {
+      "system": "One Brooklyn Health",
+      "title": "One Brooklyn Health hospital network directory",
+      "url": "https://onebrooklynhealth.org/about-obh",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "1286": {
+          "name": "Brookdale Hospital Medical Center",
+          "certificate": "7001002H",
+          "address": "1 Brookdale Plaza"
+        },
+        "1309": {
+          "name": "Interfaith Medical Center",
+          "certificate": "7001002H",
+          "address": "1545 Atlantic Avenue"
+        },
+        "1315": {
+          "name": "Kingsbrook Jewish Medical Village",
+          "certificate": "7001002H",
+          "address": "585 Schenectady Avenue"
+        }
+      }
+    },
+    {
+      "system": "University of Vermont Health Network",
+      "title": "University of Vermont Health, Ticonderoga campus directory",
+      "url": "https://www.uvmhealth.org/locations/elizabethtown-community-hospital-ticonderoga-university-of-vermont-health",
+      "year": 2026,
+      "basis": "Directory checked",
+      "sites": {
+        "309": {
+          "name": "The University of Vermont Health Network - Elizabethtown Community Hospital Moses Ludington",
+          "certificate": "1552701C",
+          "address": "101 Adirondack Drive, Suite 1"
+        }
+      }
+    },
+    {
+      "system": "Memorial Sloan Kettering Cancer Center",
+      "title": "MSK hospital at 1275 York Avenue",
+      "basis": "Directory checked",
+      "year": 2026,
+      "url": "https://www.mskcc.org/locations/directory/memorial-hospital",
+      "sites": {
+        "1453": {
+          "name": "Memorial Hospital for Cancer and Allied Diseases",
+          "certificate": "7002020H",
+          "address": "1275 York Avenue"
+        }
+      }
+    },
+    {
+      "system": "Memorial Sloan Kettering Cancer Center",
+      "title": "MSK David H. Koch Center for Cancer Care",
+      "basis": "Directory checked",
+      "year": 2026,
+      "url": "https://www.mskcc.org/locations/directory/david-koch-center-cancer-care-at-msk",
+      "sites": {
+        "10355": {
+          "name": "David H. Koch Center For Cancer Care",
+          "certificate": "7002020H",
+          "address": "530 East 74th Street"
+        }
+      }
+    },
+    {
+      "system": "NewYork-Presbyterian",
+      "title": "NewYork-Presbyterian David H. Koch Center",
+      "basis": "Directory checked",
+      "year": 2026,
+      "url": "https://www.nyp.org/locations/manhattan/nyp-david-h-koch-center",
+      "sites": {
+        "10139": {
+          "name": "New York-Presbyterian David H. Koch Center",
+          "certificate": "7002054H",
+          "address": "1283 York Avenue"
+        }
+      }
+    },
+    {
+      "system": "Mount Sinai Health System",
+      "title": "Mount Sinai Behavioral Health Center",
+      "basis": "Directory checked",
+      "year": 2026,
+      "url": "https://www.mountsinai.org/locations/behavioral-health-center/visit",
+      "sites": {
+        "15437": {
+          "name": "Mount Sinai -  Behavioral Health Center",
+          "certificate": "7002002H",
+          "address": "45 Rivington Street"
+        }
+      }
+    },
+    {
+      "system": "Mount Sinai Health System",
+      "title": "Mount Sinai South Nassau emergency locations",
+      "basis": "Directory checked",
+      "year": 2026,
+      "url": "https://www.mountsinai.org/locations/south-nassau/patient-care/emergency",
+      "sites": {
+        "9691": {
+          "name": "South Nassau Communities Hospital Off-Campus Emergency Department",
+          "certificate": "2950001H",
+          "address": "325 East Bay Drive"
+        }
+      }
+    },
+    {
+      "system": "UPMC",
+      "title": "UPMC Chautauqua hospital and behavioral health locations",
+      "basis": "Directory checked",
+      "year": 2026,
+      "url": "https://www.upmc.com/locations/hospitals/chautauqua/services/behavioral-health",
+      "sites": {
+        "102": {
+          "name": "UPMC Chautauqua at WCA",
+          "certificate": "0602001H",
+          "address": "51 Glasgow Avenue"
+        },
+        "103": {
+          "name": "UPMC Chautauqua at WCA",
+          "certificate": "0602001H",
+          "address": "207 Foote Avenue"
+        }
+      }
+    },
+    {
+      "system": "Trinity Health",
+      "title": "St. Peter's Health Partners: Samaritan Hospital, Albany Memorial Campus",
+      "basis": "Directory checked",
+      "year": 2026,
+      "url": "https://www.sphp.com/location/samaritan-hospital-albany-memorial-campus",
+      "sites": {
+        "4": {
+          "name": "Samaritan Hospital - Albany Memorial Campus",
+          "certificate": "4102002H",
+          "address": "600 Northern Boulevard"
+        }
+      },
+      "via": "St. Peter's Health Partners"
+    },
+    {
+      "system": "Trinity Health",
+      "via": "St. Joseph's Health",
+      "title": "St. Joseph's Health regional fact sheet, fiscal year 2024",
+      "basis": "Fiscal year",
+      "year": 2024,
+      "url": "https://www.sjhsyr.org/sites/default/files/2025-05/NYR_Regional_Fact_Sheet-FY23.pdf#page=2",
+      "sites": {
+        "630": {
+          "name": "St. Joseph's Hospital Health Center",
+          "certificate": "3301003H",
+          "address": "301 Prospect Avenue"
+        }
+      }
+    }
+  ]
+}

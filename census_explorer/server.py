@@ -159,7 +159,14 @@ class ServiceState:
             _index, registry, cert = hospitals_mod.read_outputs(out)
         except hospitals_mod.RegistryError as exc:
             raise ValueError(str(exc)) from None
-        return registry if name == "registry" else cert
+        if name == "certification":
+            return cert
+        if _index["data_mode"] == "live":
+            from .hospital_systems import attach_parent_systems
+            payload = json.loads(registry)
+            attach_parent_systems(payload)
+            return json.dumps(payload, separators=(",", ":")).encode()
+        return registry
 
     def available_releases(self) -> list[str]:
         root = self.repo_root / self.data_dir

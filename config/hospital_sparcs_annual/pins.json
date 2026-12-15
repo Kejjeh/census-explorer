@@ -1,0 +1,226 @@
+{
+  "2009": {
+    "dataset": "q6hk-esrj",
+    "source": "https://health.data.ny.gov/d/q6hk-esrj",
+    "payer": {
+      "file": "2009-payer.json",
+      "url": "https://health.data.ny.gov/resource/q6hk-esrj.json?%24select=facility_id+as+pfi%2Cfacility_name%2Csource_of_payment_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272009%27&%24group=facility_id%2Cfacility_name%2Csource_of_payment_1&%24order=facility_id%2Cfacility_name%2Csource_of_payment_1&%24limit=50000",
+      "sha256": "0fdd8bf51f051855c4a55628facf7f66a677af8830422ec0cd27d31f27b2eecc"
+    },
+    "total": {
+      "file": "2009-total.json",
+      "url": "https://health.data.ny.gov/resource/q6hk-esrj.json?%24select=facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272009%27&%24group=facility_id&%24order=facility_id&%24limit=50000",
+      "sha256": "387810ee1832ceb7c88ea3a852e9a154f51bcf1fb4670557ac077e47f025e0c8"
+    }
+  },
+  "2010": {
+    "dataset": "mtfm-rxf4",
+    "source": "https://health.data.ny.gov/d/mtfm-rxf4",
+    "payer": {
+      "file": "2010-payer.json",
+      "url": "https://health.data.ny.gov/resource/mtfm-rxf4.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Csource_of_payment_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272010%27&%24group=permanent_facility_id%2Cfacility_name%2Csource_of_payment_1&%24order=permanent_facility_id%2Cfacility_name%2Csource_of_payment_1&%24limit=50000",
+      "sha256": "7346a86c37fde147ba4c292ee2a12e4dac363bfc9d4abd41143871ead8b8b8d1"
+    },
+    "total": {
+      "file": "2010-total.json",
+      "url": "https://health.data.ny.gov/resource/mtfm-rxf4.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272010%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "4ac09ebde7bd29dd402f0f7f49c9f0bb48c7c8c19fea45418e6222ebc8316a61"
+    }
+  },
+  "2011": {
+    "dataset": "pyhr-5eas",
+    "source": "https://health.data.ny.gov/d/pyhr-5eas",
+    "payer": {
+      "file": "2011-payer.json",
+      "url": "https://health.data.ny.gov/resource/pyhr-5eas.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Csource_of_payment_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272011%27&%24group=permanent_facility_id%2Cfacility_name%2Csource_of_payment_1&%24order=permanent_facility_id%2Cfacility_name%2Csource_of_payment_1&%24limit=50000",
+      "sha256": "50f8419b7b4a0d28dc2ed886eaad386fdf57b63be934c26fd2133081efbc6de7"
+    },
+    "total": {
+      "file": "2011-total.json",
+      "url": "https://health.data.ny.gov/resource/pyhr-5eas.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272011%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "c70cd422fdca8cfa7f00d50cdc324b1bfe5f851f0a2046d59f856417b2d856cb"
+    }
+  },
+  "2012": {
+    "dataset": "u4ud-w55t",
+    "source": "https://health.data.ny.gov/d/u4ud-w55t",
+    "payer": {
+      "file": "2012-payer.json",
+      "url": "https://health.data.ny.gov/resource/u4ud-w55t.json?%24select=facility_id+as+pfi%2Cfacility_name%2Csource_of_payment_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272012%27&%24group=facility_id%2Cfacility_name%2Csource_of_payment_1&%24order=facility_id%2Cfacility_name%2Csource_of_payment_1&%24limit=50000",
+      "sha256": "ae354c654f81529ac8f63ebbea2ce422eef3eecb2766d8cf5548161d4019069a"
+    },
+    "total": {
+      "file": "2012-total.json",
+      "url": "https://health.data.ny.gov/resource/u4ud-w55t.json?%24select=facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272012%27&%24group=facility_id&%24order=facility_id&%24limit=50000",
+      "sha256": "0568b3c68f739cd8126f326148d566d32e4027bda03a767466877267251e8ecd"
+    }
+  },
+  "2013": {
+    "dataset": "npsr-cm47",
+    "source": "https://health.data.ny.gov/d/npsr-cm47",
+    "payer": {
+      "file": "2013-payer.json",
+      "url": "https://health.data.ny.gov/resource/npsr-cm47.json?%24select=facility_id+as+pfi%2Cfacility_name%2Csource_of_payment_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272013%27&%24group=facility_id%2Cfacility_name%2Csource_of_payment_1&%24order=facility_id%2Cfacility_name%2Csource_of_payment_1&%24limit=50000",
+      "sha256": "4f5aa43f4e8a4bced914e0132bd08f718653bf0993d965377ef90a78545e5097"
+    },
+    "total": {
+      "file": "2013-total.json",
+      "url": "https://health.data.ny.gov/resource/npsr-cm47.json?%24select=facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272013%27&%24group=facility_id&%24order=facility_id&%24limit=50000",
+      "sha256": "66e9a6238ab2986f5a32cde24127fce36aa2ac1801d2483c367e0ec1a15f91c5"
+    }
+  },
+  "2014": {
+    "dataset": "rmwa-zns4",
+    "source": "https://health.data.ny.gov/d/rmwa-zns4",
+    "payer": {
+      "file": "2014-payer.json",
+      "url": "https://health.data.ny.gov/resource/rmwa-zns4.json?%24select=facility_id+as+pfi%2Cfacility_name%2Csource_of_payment_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272014%27&%24group=facility_id%2Cfacility_name%2Csource_of_payment_1&%24order=facility_id%2Cfacility_name%2Csource_of_payment_1&%24limit=50000",
+      "sha256": "685dee5a7ba2df027be1338ab0054aa77c921279680b5ba8f930677e171a5115"
+    },
+    "total": {
+      "file": "2014-total.json",
+      "url": "https://health.data.ny.gov/resource/rmwa-zns4.json?%24select=facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272014%27&%24group=facility_id&%24order=facility_id&%24limit=50000",
+      "sha256": "693d9e52133133d480e9024037ddb9c6290ce4729bd12ddf1da4e8b73c756d81"
+    }
+  },
+  "2015": {
+    "dataset": "82xm-y6g8",
+    "source": "https://health.data.ny.gov/d/82xm-y6g8",
+    "payer": {
+      "file": "2015-payer.json",
+      "url": "https://health.data.ny.gov/resource/82xm-y6g8.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D2015&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "7988f517a7a1c3e8cc2a11ebd02267c9b07b1b961b2b3d2939e61fc0c2b64cc1"
+    },
+    "total": {
+      "file": "2015-total.json",
+      "url": "https://health.data.ny.gov/resource/82xm-y6g8.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D2015&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "8dc8a7aba6e6e452578381b21c2978f01aafa8d1d3b0d5239ac825e9a7339a32"
+    }
+  },
+  "2016": {
+    "dataset": "gnzp-ekau",
+    "source": "https://health.data.ny.gov/d/gnzp-ekau",
+    "payer": {
+      "file": "2016-payer.json",
+      "url": "https://health.data.ny.gov/resource/gnzp-ekau.json?%24select=facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D2016&%24group=facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "d45ef259e46a6d8bd3b2751b2f7c8c900387eeebcc3d8b963d2faee2689bdea2"
+    },
+    "total": {
+      "file": "2016-total.json",
+      "url": "https://health.data.ny.gov/resource/gnzp-ekau.json?%24select=facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D2016&%24group=facility_id&%24order=facility_id&%24limit=50000",
+      "sha256": "3950f193de8f0a5cb0c153b19cfe0b718055c203329a428bcbecd50b03d70cce"
+    }
+  },
+  "2017": {
+    "dataset": "22g3-z7e7",
+    "source": "https://health.data.ny.gov/d/22g3-z7e7",
+    "payer": {
+      "file": "2017-payer.json",
+      "url": "https://health.data.ny.gov/resource/22g3-z7e7.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272017%27&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "3882c3959efc9f0108f60f0de74d0d4b2be7d044f5d2ef3a77cda2099f3d5eea"
+    },
+    "total": {
+      "file": "2017-total.json",
+      "url": "https://health.data.ny.gov/resource/22g3-z7e7.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272017%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "192b4ed77eddac357e676fbc46e539c9a17d3658042dde669b255b4e096658a0"
+    }
+  },
+  "2018": {
+    "dataset": "yjgt-tq93",
+    "source": "https://health.data.ny.gov/d/yjgt-tq93",
+    "payer": {
+      "file": "2018-payer.json",
+      "url": "https://health.data.ny.gov/resource/yjgt-tq93.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272018%27&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "f144fb61cbbf39adcee257de4f05769511c1e0e4c3522511f6d92685ba51f6d9"
+    },
+    "total": {
+      "file": "2018-total.json",
+      "url": "https://health.data.ny.gov/resource/yjgt-tq93.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272018%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "f76782f2e72349d2b28bc76140e62ba7480c4c51f73c58896c64c98540e9414d"
+    }
+  },
+  "2019": {
+    "dataset": "4ny4-j5zv",
+    "source": "https://health.data.ny.gov/d/4ny4-j5zv",
+    "payer": {
+      "file": "2019-payer.json",
+      "url": "https://health.data.ny.gov/resource/4ny4-j5zv.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272019%27&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "2be7168028e15dab84e9f67a40be7fcf91c08987d9667830d8ec7da49342a338"
+    },
+    "total": {
+      "file": "2019-total.json",
+      "url": "https://health.data.ny.gov/resource/4ny4-j5zv.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272019%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "fd47b698aa55f0e63e3f62f6290c3f3709352ccf4df2082f4beb9288c1884011"
+    }
+  },
+  "2020": {
+    "dataset": "nxi5-zj9x",
+    "source": "https://health.data.ny.gov/d/nxi5-zj9x",
+    "payer": {
+      "file": "2020-payer.json",
+      "url": "https://health.data.ny.gov/resource/nxi5-zj9x.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272020%27&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "421afef2a37b6fb45421863896c5e1feb209a9cd004256c88313e6ad44ba96bf"
+    },
+    "total": {
+      "file": "2020-total.json",
+      "url": "https://health.data.ny.gov/resource/nxi5-zj9x.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272020%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "65d1ccf4db77d15a8366b1a30a06fb48ea18ceab695c45f3cd707305eeed0c9f"
+    }
+  },
+  "2021": {
+    "dataset": "tg3i-cinn",
+    "source": "https://health.data.ny.gov/d/tg3i-cinn",
+    "payer": {
+      "file": "2021-payer.json",
+      "url": "https://health.data.ny.gov/resource/tg3i-cinn.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272021%27&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "e8697e83ef4b36ca0cafb7c5100d790075c3959ed1d0913b4ea804ca595652c0"
+    },
+    "total": {
+      "file": "2021-total.json",
+      "url": "https://health.data.ny.gov/resource/tg3i-cinn.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272021%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "641f5b9dc1c987adefb44d74d42190d1d5178e159b5e6f738b0a2dce62742c4a"
+    }
+  },
+  "2022": {
+    "dataset": "5dtw-tffi",
+    "source": "https://health.data.ny.gov/d/5dtw-tffi",
+    "payer": {
+      "file": "2022-payer.json",
+      "url": "https://health.data.ny.gov/resource/5dtw-tffi.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272022%27&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "4ac2ddb0800efb9f12cce6c9e4a6bf34f31937433a7d74913d7b7e0e6be8bb2a"
+    },
+    "total": {
+      "file": "2022-total.json",
+      "url": "https://health.data.ny.gov/resource/5dtw-tffi.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272022%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "533379cb75b457f15957f305ed31cc28b3f68a9c5782bc1de6db3dc3ae581385"
+    }
+  },
+  "2023": {
+    "dataset": "46xm-urtu",
+    "source": "https://health.data.ny.gov/d/46xm-urtu",
+    "payer": {
+      "file": "2023-payer.json",
+      "url": "https://health.data.ny.gov/resource/46xm-urtu.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272023%27&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "3922dd32ada8eea5d05fe66d1b549bde8b3e528e5af64cbfd183657131513228"
+    },
+    "total": {
+      "file": "2023-total.json",
+      "url": "https://health.data.ny.gov/resource/46xm-urtu.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272023%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "723b2f6afcf73fd432fa42a8cca6455afcb217d21df39d455f605d1ea1d52259"
+    }
+  },
+  "2024": {
+    "dataset": "sf4k-39ay",
+    "source": "https://health.data.ny.gov/d/sf4k-39ay",
+    "payer": {
+      "file": "2024-payer.json",
+      "url": "https://health.data.ny.gov/resource/sf4k-39ay.json?%24select=permanent_facility_id+as+pfi%2Cfacility_name%2Cpayment_typology_1+as+payer%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272024%27&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000",
+      "sha256": "11530cfb8dcbc591e237ee2405897549a4cc473cbf2ea200711d51774f717ed7"
+    },
+    "total": {
+      "file": "2024-total.json",
+      "url": "https://health.data.ny.gov/resource/sf4k-39ay.json?%24select=permanent_facility_id+as+pfi%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272024%27&%24group=permanent_facility_id&%24order=permanent_facility_id&%24limit=50000",
+      "sha256": "86f7c451e84c2188017868d63af0c570adcf625c10b23bee9bcac993c410e17f"
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "affiliations": {
+    "bytes": 133906830,
+    "retrieved_utc": "2026-12-13T00:52:06.985347+00:00",
+    "sha256": "3e8d06e95523cce8f0a3016402d56ca5bb33b19faace1782044801aec0856fcf",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/b7c4080ae144663e43353a9c35cd3f53_1793398546/Facility_Affiliation.csv"
+  },
+  "cardiac": {
+    "bytes": 418841,
+    "retrieved_utc": "2026-12-13T00:48:24.719898+00:00",
+    "sha256": "790fa5e14cbc49f3584f0177679a3026f4f7ced14dd6b525082a996eae6a310a",
+    "url": "https://health.data.ny.gov/api/views/jtip-2ccj/rows.csv?accessType=DOWNLOAD"
+  },
+  "changes": {
+    "bytes": 253613,
+    "retrieved_utc": "2026-12-13T00:48:14.444359+00:00",
+    "sha256": "a8cb5111dee64780f2c5bd9b10fdd304140848eeeee2e4b2c5012c7421533648",
+    "url": "https://data.cms.gov/sites/default/files/2026-10/f94c78c7-c3b0-4935-bc54-a1f4126703c0/Hospital_CHOW_2026.09.29.csv"
+  },
+  "cms_hai": {
+    "bytes": 38533341,
+    "retrieved_utc": "2026-12-13T00:52:07.104406+00:00",
+    "sha256": "586b831541f567106c438c7f72cb312786282a55fe8a98559e8d990fa8144001",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/43825e12dc0c923df9ba5cbdf473c9d5_1792599610/Healthcare_Associated_Infections-Hospital.csv"
+  },
+  "costs": {
+    "bytes": 171156045,
+    "retrieved_utc": "2026-12-13T00:49:33.306234+00:00",
+    "sha256": "44f406a07c5a138f55271b4006ab598d68bf64f33114597eb37e4b16855ff935",
+    "url": "https://health.data.ny.gov/api/views/7dtz-qxmr/rows.csv?accessType=DOWNLOAD"
+  },
+  "hai_2007": {
+    "bytes": 1711748,
+    "retrieved_utc": "2026-12-13T01:18:01.312210+00:00",
+    "sha256": "265fa12cc4feca77417245243725dff0bb6ee4abc8dddf53afffda9b7d3411d7",
+    "url": "https://healthweb-back.health.ny.gov/statistics/facilities/hospital/hospital_acquired_infections/2007/docs/hospital-acquired_infection-full_report.pdf"
+  },
+  "hai_2024": {
+    "bytes": 2797046,
+    "retrieved_utc": "2026-12-13T01:18:01.062525+00:00",
+    "sha256": "f3748b64759827a6bc998a92326b5b9c7ae7d8554c886ae522877b21ecf086ef",
+    "url": "https://healthweb-back.health.ny.gov/statistics/facilities/hospital/hospital_acquired_infections/docs/2024_hospital_acquired_infection_p2.pdf"
+  },
+  "hcahps": {
+    "bytes": 173184214,
+    "retrieved_utc": "2026-12-13T00:52:09.611884+00:00",
+    "sha256": "c7cc9241c9726f15a00e9e6c44b7fd72ceb16f173a515776faa0fcb50dd71069",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/78a50346fbe828ea0ce2837847af6a7c_1792599592/HCAHPS-Hospital.csv"
+  },
+  "hcris": {
+    "bytes": 4153389,
+    "retrieved_utc": "2026-12-13T00:48:14.848859+00:00",
+    "sha256": "bde32414133a7b4ae0bb092654f805ad9d20335764cb4f91feeb4ca129c4e782",
+    "url": "https://data.cms.gov/sites/default/files/2026-10/46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv"
+  },
+  "infection": {
+    "bytes": 7033334,
+    "retrieved_utc": "2026-12-13T00:48:18.030682+00:00",
+    "sha256": "b54be00c195b35532916bff58d35fc9aa867428d7380bc762e74779cdd65adee",
+    "url": "https://health.data.ny.gov/api/views/utrt-zdsi/rows.csv?accessType=DOWNLOAD"
+  },
+  "inpatient_rates": {
+    "bytes": 226859,
+    "retrieved_utc": "2026-12-13T00:52:01.719908+00:00",
+    "sha256": "68b92b94abf044ab3f05b103a94fba070d7b22ca0789dcca4534f99eb1e8978b",
+    "url": "https://healthweb-back.health.ny.gov/facilities/hospital/reimbursement/apr-drg/rates/ffs/2026/04-01-2026/docs/pub_ip_ffs_apr26.pdf"
+  },
+  "maternity": {
+    "bytes": 7690646,
+    "retrieved_utc": "2026-12-13T00:48:18.093413+00:00",
+    "sha256": "9105421ce94910bc9c4de8f6cbe9ce07d15a5ce0958c54bd5587d5d0dd807493",
+    "url": "https://health.data.ny.gov/api/views/net3-iygw/rows.csv?accessType=DOWNLOAD"
+  },
+  "medicaid_rates": {
+    "bytes": 73129,
+    "retrieved_utc": "2026-12-13T00:52:01.052747+00:00",
+    "sha256": "f0b7feac7798c6033ef835844c76fe6bb2fc91f31a848ed9e1f124589088dfda",
+    "url": "https://healthweb-back.health.ny.gov/health_care/medicaid/rates/updates/2024/4-24_3-25_cah_sch_rate_add-ons.htm"
+  },
+  "medicare_ip": {
+    "bytes": 37976130,
+    "retrieved_utc": "2026-12-13T00:48:15.994486+00:00",
+    "sha256": "2ab6da15be4cd47c4ecc05e0f54545e4493ee4eea58df626d1aa2e6b19b65e0d",
+    "url": "https://data.cms.gov/sites/default/files/2026-04/828defb5-c9e6-4442-8c1b-f27bc0799daf/MUP_INP_RY26_P03_V10_DY24_PrvSvc.CSV"
+  },
+  "medicare_op": {
+    "bytes": 28075954,
+    "retrieved_utc": "2026-12-13T00:48:16.220513+00:00",
+    "sha256": "f293918edbf675190c5ea76bbd1cdad06cca8ed4aea6ea922e34b5f28288aca7",
+    "url": "https://data.cms.gov/sites/default/files/2026-06/794975f5-e335-4cbf-8e87-982c834a9639/MUP_OUT_RY26_P04_V10_DY24_Prov_Svc.csv"
+  },
+  "owners": {
+    "bytes": 29940255,
+    "retrieved_utc": "2026-12-13T00:48:16.775741+00:00",
+    "sha256": "4886fc907dd67d56d2c45057a13288b5e74a220f11cd6ba32b908a81728038f0",
+    "url": "https://data.cms.gov/sites/default/files/2026-11/937b8468-6c43-423e-bdd0-853e3e969020/Hospital_Owners_2026.11.12.csv"
+  },
+  "prices": {
+    "bytes": 7129093,
+    "retrieved_utc": "2026-12-13T00:49:20.054710+00:00",
+    "sha256": "2a20c2bcfc8e03ab09c1350aae4fd5b8bc77e633a8d5a611a951815901c4582b",
+    "url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/952453295c1ee89ee3ba06e6e42496e5/charges/mrf"
+  },
+  "prices_eastern": {
+    "bytes": 98034060,
+    "retrieved_utc": "2026-12-13T01:00:35.793676+00:00",
+    "sha256": "f5c17fa506922749236f730f1c7795b8a5867d1c14e9ef0cc3f0828277cc8734",
+    "url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/93bb56a81bfc952f8c2de3e8563fd16e/charges/mrf"
+  },
+  "prices_southampton": {
+    "bytes": 5317237,
+    "retrieved_utc": "2026-12-13T01:00:32.873912+00:00",
+    "sha256": "6cd041f71629fd9cacd37bae89580dacc34a8727210e4c89e43557d68dc02067",
+    "url": "https://apim.services.craneware.com/api-pricing-transparency/api/public/99bf3fd5e16310e2b005ea59575278d6/charges/mrf"
+  },
+  "projects": {
+    "bytes": 17769617,
+    "retrieved_utc": "2026-12-13T00:48:50.431512+00:00",
+    "sha256": "680fd93bb50f319886d75d986533c3fe835a2160f0513e7d63cff2708ad23997",
+    "url": "https://health.data.ny.gov/api/views/h343-jwie/rows.csv?accessType=DOWNLOAD"
+  },
+  "readmissions": {
+    "bytes": 145392,
+    "retrieved_utc": "2026-12-13T00:48:16.618977+00:00",
+    "sha256": "88f286e9e60dbcc67dec206b8d82cd057cd273b6eb9030f54bef17d514d102f6",
+    "url": "https://health.data.ny.gov/api/views/amqp-cz9w/rows.csv?accessType=DOWNLOAD"
+  },
+  "safety": {
+    "bytes": 7468523,
+    "retrieved_utc": "2026-12-13T00:48:34.897864+00:00",
+    "sha256": "461141e626700726d47707d61f75af2e2236b380b8e2eb7cfdc7af840371dd39",
+    "url": "https://health.data.ny.gov/api/views/72ts-vhkq/rows.csv?accessType=DOWNLOAD"
+  },
+  "safety_composite": {
+    "bytes": 418422,
+    "retrieved_utc": "2026-12-13T01:19:24.438769+00:00",
+    "sha256": "c5121c8ddeb209059c20a029cb6db589a2ed7dbcdde3ab17a5ae3f00aa530f77",
+    "url": "https://health.data.ny.gov/api/views/jjir-cuty/rows.csv?accessType=DOWNLOAD"
+  },
+  "safety_volume": {
+    "bytes": 97995,
+    "retrieved_utc": "2026-12-13T00:57:16.990990+00:00",
+    "sha256": "ed97ce9e6bf4a0d36d17f33fd21441996425fb25e194030f1059299bec9b81e8",
+    "url": "https://health.data.ny.gov/api/views/ge6u-uxxf/rows.csv?accessType=DOWNLOAD"
+  },
+  "sparcs": {
+    "bytes": 213851,
+    "retrieved_utc": "2026-12-13T00:57:37.317139+00:00",
+    "sha256": "1ebab02945436c2c1ab6cf0377528b35041970c4b70b5a514e5440293caeb486",
+    "url": "https://health.data.ny.gov/resource/sf4k-39ay.json?%24select=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1%2Ccount%28%2A%29+AS+discharges&%24group=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24order=permanent_facility_id%2Cfacility_name%2Cpayment_typology_1&%24limit=50000"
+  },
+  "sparcs_diagnosis": {
+    "bytes": 9408949,
+    "retrieved_utc": "2026-12-13T01:25:23.053939+00:00",
+    "sha256": "985c35bdafd681889848d816cad8ba0b8c1aa9bf0f6701c2cadd5d831f725cde",
+    "url": "https://health.data.ny.gov/resource/sf4k-39ay.json?%24select=permanent_facility_id%2Cfacility_name%2Cccsr_diagnosis_code%2Cccsr_diagnosis_description%2Ccount%28%2A%29+AS+discharges&%24group=permanent_facility_id%2Cfacility_name%2Cccsr_diagnosis_code%2Cccsr_diagnosis_description&%24order=permanent_facility_id%2Cfacility_name%2Cccsr_diagnosis_code%2Cccsr_diagnosis_description&%24limit=200000"
+  },
+  "sparcs_los": {
+    "bytes": 1677924,
+    "retrieved_utc": "2026-12-13T01:25:13.970746+00:00",
+    "sha256": "a513048f8a34c681a9faeba7eac0fdf5b977e91601f00b0ac9a50d8e3811aff7",
+    "url": "https://health.data.ny.gov/resource/sf4k-39ay.json?%24select=permanent_facility_id%2Cfacility_name%2Clength_of_stay%2Ccount%28%2A%29+AS+discharges&%24group=permanent_facility_id%2Cfacility_name%2Clength_of_stay&%24order=permanent_facility_id%2Cfacility_name%2Clength_of_stay&%24limit=200000"
+  },
+  "spending": {
+    "bytes": 3072545478,
+    "retrieved_utc": "2026-12-13T00:51:26.607720+00:00",
+    "sha256": "f646d426126638dd0177cb14a86bfe7d7e9ed6b081a3e1c270bfe5070fb3fb94",
+    "url": "https://stopendataprod.blob.core.windows.net/datasets/medicaid-provider-spending/2026-02-09/dataset/medicaid-provider-spending.parquet"
+  },
+  "timely": {
+    "bytes": 39116886,
+    "retrieved_utc": "2026-12-13T00:52:04.226786+00:00",
+    "sha256": "473241c09b40010baa4b734d0b8bed540d2c275491368da5d08be4f19a019b92",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/0437b5494ac61507ad90f2af6b8085a7_1792599910/Timely_and_Effective_Care-Hospital.csv"
+  }
+}

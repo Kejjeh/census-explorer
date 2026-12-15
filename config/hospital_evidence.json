@@ -1,0 +1,50 @@
+{
+  "icr.zip": {
+    "url": "https://health.data.ny.gov/download/779r-bx9s/application%2Fx-zip-compressed",
+    "sha256": "f51f2eb52163bc851ddea5c8b4711ca6d92ef37becfae5a896fea1a222deb477",
+    "bytes": 20220749,
+    "retrieved_at": "2026-12-13T00:06:18.066405+00:00"
+  },
+  "dictionary.zip": {
+    "url": "https://health.data.ny.gov/api/views/779r-bx9s/files/7b784084-83de-4039-87ce-4c7457fb63c7?download=true",
+    "sha256": "4c542a69107631c9262d75c53097c6b882a4ca0a68b9d32bb1908c72cb76beee",
+    "bytes": 3812321,
+    "retrieved_at": "2026-12-13T00:06:20.388267+00:00"
+  },
+  "enrollments.csv": {
+    "url": "https://data.cms.gov/sites/default/files/2026-11/68a679e0-ec3c-4c6f-98cf-566084547755/Hospital_Enrollments_2026.11.12.csv",
+    "sha256": "d7ce302f73195b3ce6018291f3ee82af0ec026e51a3145bb9af41be8fbaa194e",
+    "bytes": 3089060,
+    "retrieved_at": "2026-12-13T00:06:17.093054+00:00"
+  },
+  "visits.csv": {
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/30edc1d0417a34b58affcc2495a02b0a_1792599927/Unplanned_Hospital_Visits-Hospital.csv",
+    "sha256": "c89470bb1fa175dbe4765c4f61609cc02d14bf321006eb2408886a8173b029d7",
+    "bytes": 18761989,
+    "retrieved_at": "2026-12-13T00:06:17.113113+00:00"
+  },
+  "mortality.csv": {
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/6af7c44d77436e5a1caac3ce39a83fe9_1795241115/Complications_and_Deaths-Hospital.csv",
+    "sha256": "bef8b0df0727a0760529fd3a0c4d5b32e6f1fe2b1e7953e36b322a33762f35e0",
+    "bytes": 22645481,
+    "retrieved_at": "2026-12-13T00:07:58.605243+00:00"
+  },
+  "footnotes.csv": {
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/f29bb7c812e242f6edfef0a4b7d0eaca_1760630713/Footnote_Crosswalk.csv",
+    "sha256": "5214e1468fb04c5cdeac8920f2c446cccaa65e2f6f929424cd228042a52d963e",
+    "bytes": 3456,
+    "retrieved_at": "2026-12-13T00:07:58.724974+00:00"
+  },
+  "additional_npis.csv": {
+    "url": "https://data.cms.gov/sites/default/files/2026-11/Hospital_Additional_NPIs_2026.11.12.csv",
+    "sha256": "5c311f3f79b2ab8e7befef40fbf8fda8934943a072756acc49753127e92a463b",
+    "bytes": 87163,
+    "retrieved_at": "2026-12-13T00:08:52.830239+00:00"
+  },
+  "medicaid.csv": {
+    "url": "https://health.data.ny.gov/resource/keti-qx5t.csv?%24select=mmis_id%2Cnpi%2Cmmis_name%2Cupdated&%24where=profession_or_service%3D%27HOSPITAL+-+INPATIENT%27+AND+updated%3D%272026-12-07T00%3A00%3A00.000%27&%24group=mmis_id%2Cnpi%2Cmmis_name%2Cupdated&%24order=mmis_id%2Cnpi%2Cmmis_name%2Cupdated&%24limit=50000",
+    "sha256": "94667840ee73f0f1e80a2dc4baf8eaee8d8dd70479617f899a4d2592493bc0f0",
+    "bytes": 64762,
+    "retrieved_at": "2026-12-13T00:11:43.711973+00:00"
+  }
+}

@@ -62,6 +62,23 @@ class _Built(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class NoServiceTests(_Built):
+    def test_report_counts_final_files_and_injected_page_bytes_once(self):
+        files = self.all_files()
+        self.assertCountEqual(self.report.files, files)
+        self.assertEqual(self.report.bytes_written, sum(p.stat().st_size for p in files))
+        html = (self.out / "index.html").read_bytes()
+        self.assertNotIn(b"\n", html.replace(b"\r\n", b""))
+
+    def test_reused_slice_is_counted_once_and_collisions_are_refused(self):
+        path = self.root / "shared" / "slice.json"
+        files = []
+        self.assertEqual(site._write(path, b"[1]", files), 3)
+        self.assertEqual(site._write(path, b"[1]", files), 0)
+        self.assertEqual(files, [path])
+        with self.assertRaisesRegex(ValueError, "Conflicting static output"):
+            site._write(path, b"[2]", files)
+        self.assertEqual(path.read_bytes(), b"[1]")
+
     def test_shared_snapshot_stays_stable_across_republishing(self):
         from unittest.mock import patch
         def config(directory):
@@ -460,9 +477,8 @@ class PublishableContentsTests(_Built):
         digests = self.data("digests.json")["files"]
         for path in self.all_files():
             rel = path.relative_to(self.out).as_posix()
-            if path.suffix in (".json", ".js", ".css", ".html") \
-                    and rel != "data/digests.json":
-                self.assertIn(rel, digests, f"{rel} has no digest")
+            if rel not in site.UNDIGESTED_FILES:
+                self.assertEqual(digests[rel], site.provenance.sha256_bytes(path.read_bytes()), rel)
 
     def test_a_fixture_build_is_labelled_as_fixture_data(self):
         # Never publishable as a finding, and the manifest has to say so in

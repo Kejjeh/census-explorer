@@ -1,11 +1,98 @@
-# Hospital Explorer, phase 1
+# New York Hospital Atlas
 
-Status: **built and checked locally, not published.** The static site still
-serves the census-only publication (`gh-pages` `eb96a10`). No CMS or NYS
-hospital data has been deployed. A reviewable release candidate is described
-under "Release candidate"; publication waits for independent acceptance.
+The [December 12, 2026 release](https://github.com/Kejjeh/census-explorer/commit/cbadae030766a6563163c81d77c20e5b3592936a)
+includes the [Atlas home](https://kejjeh.github.io/census-explorer/hospitals/),
+the directory, measure map, hospital comparisons and system trends.
+The release records `58ddeb5+dirty` as its site source. That commit alone
+lacks 108 files and seven working-tree changes used by the project. The
+recovered source starts at `d5266d2`. The audit at `3edaa27` added verification,
+corrected the build totals and included the map preview in the digest catalog.
 
-The phase adds an optional hospital layer and directory to the explorer:
+## Reproduce the December 12 release
+
+Use a clean Git checkout with Python 3.11+ and Node 24 for browser logic tests.
+Keep the release inputs separate from source refreshes. When using the
+offline handoff, clone the source bundle and extract the input ZIP at
+the root of the new checkout. The ZIP supplies the first three rows.
+
+```powershell
+git clone Atlas-source-2026-12-12.bundle atlas-review
+python -m zipfile -e Atlas-inputs-2026-12-12.zip atlas-review
+Set-Location atlas-review
+```
+
+| Location | Required contents |
+| --- | --- |
+| `data/census-release-pinned/` | The 53 processed ACS files listed in [the input checksums](acs5_2023-release-ddac376b-inputs.sha256) |
+| `artifacts/review/hospital-linkage/registry/` | The enriched live `index.json`, `registry.json` and `certification.json` from retrieval `hospitals-20261212T234725+0000` |
+| `registry/peers/` inside the linkage directory | The reviewed `index.json` and its 380 named slices from 30 datasets. Unlisted cache files are unnecessary. |
+| `../pages-hospitals-dec12-release/` | For comparison only, a separate checkout of `cbadae0` with original bytes. Use `core.autocrlf=false` when checking out this reference. |
+
+From the source root, run each command after the preceding check passes.
+For an external input directory, pass the same `--data-dir` and `--hospitals`
+paths to both the input check and the site build.
+
+```powershell
+git status --short --branch
+python -B -m census_explorer.verify_atlas inputs
+python -B -m unittest discover -s tests -t .
+node --test tests/js/hospital*.test.js
+python -B -m census_explorer.cli site build --base /census-explorer/ --data-dir data/census-release-pinned --hospitals artifacts/review/hospital-linkage/registry --out artifacts/review/census-explorer
+python -B -m census_explorer.verify_atlas compare ../pages-hospitals-dec12-release artifacts/review/census-explorer
+```
+
+The tests use local fixtures, including HTTP servers on loopback. The static
+build and verification need no network, DuckDB or pdfplumber. Missing the peer
+catalog would produce a directory-only build. The input check catches that
+before the build. The explicit retrieval commands below are for refreshing
+the inputs and cannot guarantee another copy of a historical release.
+
+The repository includes the dated capacity and Medicaid extracts, CMS archive
+slices, SPARCS annual aggregate queries and responses, AHRQ linkage files for
+six vintages, and the reviewed mappings and checksums under `config/`. Keep
+their original bytes. The checkout attributes preserve the different line
+endings used by the providers and by the reviewed web assets.
+
+### Verified output
+
+The clean Windows build at `3edaa27` produced 2,099 distinct files and
+518,755,609 bytes. The reference checkout matched all 2,099 Git objects
+for the Pages release. The rebuild matched 2,096 files byte for byte,
+including every one of the 1,968 files under `data/hospitals/`. The census
+snapshot remains `ddac376b20c21661b0b92e02bd82435de7851f3d8a5112b50e7b9bb66fb7f60c`.
+
+| File | Permitted difference |
+| --- | --- |
+| `data/manifest.json` | Build time and clean site commit. The census and hospital source revisions remain unchanged. |
+| `index.html` | Embedded manifest checksum only |
+| `data/digests.json` | Replacement checksums for the two files above and a new checksum for the unchanged `hospitals/map.svg` |
+
+The verifier checks the published digest catalog against its pinned SHA-256,
+checks the SVG separately, and checks both file inventories and payloads.
+It reconstructs the three allowed differences and rejects any other change.
+Matching this release establishes reproducibility. It does not independently
+validate every source record or imply current ownership.
+
+### Interpretation and browser checks
+
+- The finder lists 218 hospitals and divisions. Search `00818` to open Saratoga
+  Hospital. The directory also contains 1,356 extension sites. A missing point
+  stays in the list. The measures map uses a selected measure and period.
+  **See the full facility map** returns to the directory.
+- A fresh system comparison starts empty. A
+  [shared comparison](https://kejjeh.github.io/census-explorer/hospital-systems.html?system=HSI00000019&peer=HSI00000711&basis=fixed&source=sparcs&year=2024)
+  restores Albany Med and Mount Sinai. Fixed membership uses the reviewed
+  directory roster. Dated membership requires evidence from the selected
+  AHRQ edition, with gaps between available years.
+- HFIS PFIs describe sites, Medicare CCNs describe reporters, and audited ICR
+  certificates can cover several campuses. Keep the service-specific ICR total
+  separate from the SPARCS inpatient discharge count. The five groups are
+  commercial, other government, Medicaid, Medicare and other. Omitted payer
+  lines and reported zeroes have distinct meanings.
+
+## Original directory design
+
+The first phase introduced two kinds of records.
 - **HFIS sites.** Hospitals and their extension sites, as licensed by the
   New York State Department of Health (NYSDOH) and published in its Health
   Facilities Information System (HFIS). Keyed by the HFIS site identifier,
@@ -15,6 +102,55 @@ The phase adds an optional hospital layer and directory to the explorer:
   Certification Number (CCN).
 
 The two are kept apart throughout.
+
+## Milestone 1: the HFIS directory
+
+Project decision (2026-12-12): NYSDOH HFIS is the base directory, the default
+map and the source of facility identity. This milestone rebuilds the phase 1
+layer as a directory around that decision. It adds no maternity data and no
+CMS performance data, and it does not change the census data.
+
+- **Entry.** A "Hospitals" link in the census page's top bar opens the
+  directory at `#hospitals`. Each profile has its own address,
+  `#hospitals/site/<fac_id>`, so a profile can be linked and Back returns to
+  the previous one. Census share links (`#view=…`) are unaffected. The link
+  shows only where the layer is offered (a static copy that carries the
+  registry, or the local service with live census data).
+- **Roles** (registry schema 3, `site_role`). From the published type and
+  main-site link only:
+  - `hospital`: Hospital, Critical Access Hospital or Rural Emergency
+    Hospital that lists no other hospital as its main site;
+  - `hospital_division`: a hospital whose `Main Site Facility ID` names
+    another hospital in the registry;
+  - `extension`: every hospital-operated extension type.
+  Each main site lists `linked_divisions` and `linked_extensions` (fac_ids,
+  as published). Two new checks fail the build if the roles do not partition
+  the sites, or if any published main-site link is missing from its main site.
+- **Defaults.** The directory, map and CSV open on hospitals (main hospitals
+  and divisions). "Include extension sites" adds the extension sites. Every
+  count names its set ("218 of 218 hospitals match …"; "1,574 of 1,574 sites
+  match, extension sites included …"). Role, type, county and ownership
+  filters combine with it. Divisions are drawn as hospitals with a dashed ring.
+- **Profiles.** A main site's profile lists every linked site under
+  "Hospital divisions" and "Extension sites", each with its fac_id, type,
+  address and map status, and each links back. There is no cap on the list.
+  Certified bed records show the HFIS Certification release date
+  (`dates.nys_certification`) beside each record's own effective date; they
+  are never totalled.
+- **CMS.** A hospital with no CMS candidate reads "No CMS record linked" and
+  stays in the directory. The CMS reporting-entity list keeps its own tab and
+  count, and is never counted as HFIS sites or drawn on the HFIS map.
+- **CSV.** New columns `site_role`, `linked_division_fac_ids` and
+  `linked_extension_fac_ids`. The map status, reason and published
+  coordinates stay as in phase 1.
+- **Acceptance journey.** `tests/acceptance/directory.mjs` (live builds only;
+  `--rehearsal` runs it on fixture data under a SYNTHETIC REHEARSAL title). By
+  default it follows HFIS site 1, Albany Medical Center Hospital: 14 extension
+  sites and 1 division (site 2). It also picks the first withheld point among
+  the linked sites, else in the same county, and records its ID.
+- **Rebuild needed.** A registry built before schema 3 is refused by the page.
+  Rebuild offline from the existing retrieval with
+  `python -m census_explorer.cli hospitals build`.
 
 ## Sources and the releases used
 
@@ -204,8 +340,8 @@ Retrieval stops, and keeps nothing, if any check fails. Files are staged in a
     corrected, and nothing is geocoded.
   - Statewide, the journey checks that the markers are exactly the 1,517
     `mapped` sites.
-- **CCN → HFIS candidates.** No official crosswalk was found. The only NYS
-  dataset with Medicare numbers covers nursing homes.
+- **CCN → HFIS address candidates.** The base registry compares addresses. The optional
+  audited cost-report build described below supplies a separate, dated certificate-to-provider relationship.
   - One documented rule generates candidates: exact equality of the
     normalized street address and the five-digit ZIP. Normalization is:
     upper case, punctuation removed, and a listed set of street-word
@@ -220,7 +356,7 @@ Retrieval stops, and keeps nothing, if any check fails. Files are staged in a
       are not in HFIS), 3 critical access, 1 rural emergency and 22
       acute-care hospitals. Examples: an address
       with a mail code, an intersection, a PO box.
-  - No CCN is ever called a match. No rating is copied to a site.
+  - Address candidates always retain their review status. Outcomes belong to a reporting entity.
   - An extension site that shares a CCN's address is evidence only. It is
     marked `role: same_address_extension_site`, and the page shows "same
     address only; not a candidate". Only an HFIS hospital can be a
@@ -259,7 +395,57 @@ python -m census_explorer.cli site build --base /census-explorer/ \
   `app.js`, `app.css`, `static.js`, `index.html`, `data/manifest.json` and
   `data/digests.json`.
 
-## Release candidate (not published)
+### Refreshing HFIS independently of CMS
+
+To refresh the New York files using an existing CMS release, supply its local
+hospital retrieval manifest explicitly. For example, a checkout with the
+September 26 retrieval and its raw artifacts can run:
+
+```sh
+python -m census_explorer.cli hospitals fetch --reuse-cms-from hospitals-20260926T011722+0000
+python -m census_explorer.cli verify manifests
+python -m census_explorer.cli hospitals build
+```
+
+This fetches and validates the New York sources and terms. It copies the
+original CMS data, metadata and dictionary after checking their hashes,
+sizes, source identity, mode and configuration. The new manifest records
+the earlier CMS manifest, release and original retrieval timestamps. A
+regular fetch still refreshes every source. A first checkout needs a complete
+prior retrieval to use the reuse option.
+
+### December 2026 independent refresh
+
+The December 12 review used the December 7 HFIS General file and December 8
+Certification file. The full fetch encountered an HTTP 403 at the CMS metadata
+endpoint on the review machine. The explicit refresh above retained the
+verified August 13 CMS files and their original dates. The resulting
+`hospitals-20261212T233801+0000` manifest and all seven other local manifests
+passed verification. Counts apply to that release.
+
+| Item | Count |
+| --- | ---: |
+| HFIS hospital-type sites | 218 |
+| HFIS extension sites | 1,356 |
+| Sites with county-checked map points | 1,518 |
+| Sites withheld for a conflicting county | 47 |
+| Sites without coordinates | 9 |
+| Certification rows for registry sites | 10,460 |
+| Bed records for registry sites | 1,136 |
+| Supplemental CMS NY entities (August release) | 192 |
+
+Albany Medical Center Hospital (HFIS 1) has 14 extension sites and one
+hospital division, South Clinical Campus. Its certification lists 13 bed
+records and 46 services. The county-filter and CSV browser checks and the
+390 px keyboard journeys passed with real data in the local app and static
+preview. The first parallel desktop local check timed out while loading;
+a standalone rerun passed. These checks cover the existing census map overlay.
+
+The static review build used all 53 published Census input hashes in
+`docs/acs5_2023-release-ddac376b-inputs.sha256`. It preserved all 104
+published Census data files byte for byte. The preview is a local artifact.
+
+## Historical September candidate
 
 This candidate is built at code `3b8d965` against the pinned census release
 that produced the published snapshot. Nothing was pushed to `gh-pages`.
@@ -441,7 +627,11 @@ no live-mode build can carry fixture hospital data. The checks passed:
 The script is in the implementer's scratch space and is not part of the
 repository harness.
 
-## Known gaps
+## Gaps in the September candidate
+
+These observations refer to `3b8d965`. The December release adds shareable
+hospital links, historical records and reviewed evidence as described above
+and in the reporting sections below.
 
 - **NYS Health Profiles links.** The profile site uses its own numbers, such
   as `/hospital/view/102911`, not `fac_id`. No page on it shows a PFI. The
@@ -470,3 +660,55 @@ repository harness.
   `data/manifest.json` `site_code_revision`.
 - **Browsers:** Chromium only. There was no screen-reader pass and no
   physical device.
+
+## Audited reporting relationships and quality measures
+
+The optional December review build uses the cover-page operating certificate (class 282, line 11) and the hospital provider number (Exhibit 1, class 340, line 300) from each 2023 NY audited ICR. It preserves leading zeros. Component and subprovider rows, the statewide aggregate, and extension sites are excluded from site-to-report links. The year describes the evidence of the relationship. It cannot establish continuous ownership across subsequent years. Multiple reports may identify one CCN. Several HFIS hospitals may share a certificate. Each observation stays on the CMS reporting entity. Search accepts certificate, linked CCN, NPI and Medicaid ID in addition to the existing directory terms.
+
+The NY inpatient Medicaid projection includes distinct provider ID, NPI, organization name and file date for the December 7, 2026 directory. It is included locally because the state refreshes the underlying listing. Multiple Medicaid billing IDs, additional NPIs and shared identifiers are retained. The link to Medicare uses the exact enrollment NPI, including additional NPIs linked by enrollment ID. No patient index is used.
+
+Use these commands from the repository root after building the live HFIS registry. The first command retrieves pinned public files. The second reads the files locally and emits an independently checksummed registry. A source change stops the build. The JSON printed by the second command lists unmatched certificates and CCNs. The manifest in config/hospital_evidence.json records source URLs, digests and retrieval times. The underlying hospital registry carries its own release dates independently of the newer quality files.
+
+```powershell
+python -B -m census_explorer.hospital_evidence fetch --cache artifacts/review/hospital-linkage
+python -B -m census_explorer.hospital_evidence build --cache artifacts/review/hospital-linkage --base data/processed/hospitals --out artifacts/review/hospital-linkage/registry
+python -B -m census_explorer.cli site build --base /census-explorer/ --data-dir data/census-release-pinned --hospitals artifacts/review/hospital-linkage/registry --out artifacts/review/census-explorer
+```
+
+CMS readmissions and 30-day mortality are displayed as percentages for each measure's eligible population, with the published denominator, reporting window, comparison, bounds and suppression footnote. A missing row and a published unavailable result have distinct displays. Counts of rows include unavailable results. Additional measure families require explicit unit and population definitions.
+
+Sources include [audited 2023 NY hospital cost reports and their data dictionary](https://health.data.ny.gov/d/779r-bx9s), [CMS hospital worksheet S-2](https://www.cms.gov/files/document/r23p240f.pdf), [CMS hospital enrollments and additional NPIs](https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-enrollments), [NY Medicaid provider listing](https://health.data.ny.gov/d/keti-qx5t), [CMS readmissions](https://data.cms.gov/provider-data/dataset/632h-zaca) and [CMS complications and deaths](https://data.cms.gov/provider-data/dataset/ynj2-r877). The [NY outpatient rate add-on tables](https://www.health.ny.gov/health_care/medicaid/rates/updates/2024/4-24_3-25_cah_sch_rate_add-ons.htm) separately publish operating certificate, Medicaid ID and NPI for participating providers. Their program and effective dates limit coverage.
+
+
+### Audited reporting history, 2010–2024
+
+The fetch and build commands above also cover all 15 annual audited ICR releases listed in the NYSDOH catalog as of December 12, 2026. The sources and SHA-256 checksums for every release and dictionary are in `config/icr_history.json`. The build checks each year's dictionary. It reads the operating certificate from the cover (282/11, text). For the hospital Medicare number it uses Exhibit 1 (690/1, text, in 2010 and 340/300, numeric, in 2011–2024). Identifiers remain strings. The statewide aggregate, components, and extra names listed without a filing do not count as individual reports. Index-only names are retained in the registry's annual source metadata.
+
+The hospital directory has an annual archive of all 2,722 individual reports. HFIS hospital profiles show filings for the site's exact current certificate. CMS entity profiles show filings for that CCN. Profiles flag different verified identifiers in consecutive years. Missing years do not establish the start or end of an affiliation. A flagged 2024 Wyoming County Community Hospital filing has file identifier 6027000 and cover certificate 6027700H. It stays visible for review and cannot establish a relationship. The 2024 Carthage filing's cover reads 2238700C, which is preserved as filed. Historical reports do not backdate separate enrollment identifiers or transfer CMS outcomes to a campus. The existing site CSV and enrollment crosswalk use their labeled 2023 reference release.
+
+The offline build also creates `NY-hospital-ICR-history.html` in the evidence cache. Open it directly to search every audited year, including organizations outside the present directory. A link ending in `#q=0101000H` opens a certificate search across years. Annual source links open the original NYSDOH datasets.
+
+
+### Compare hospitals
+
+Use **Compare hospital quality, payer mix and public records** in the published hospital directory. Choose a dataset and period, then select a measure, version and unit for peer comparisons. The peer median is unweighted across unique eligible reporting identifiers in the selected county and current HFIS ownership group. A shortlist and text restrictions control the displayed rows without changing that reference cohort. Current ownership describes the registry snapshot, including when filtering historical quality data. Historical IDs outside current HFIS are retained. Differences between hospitals are descriptive; use published intervals and source comparison flags. Records with an unavailable value, duplicate identifier within the identical measure/period, or disputed certificate remain visible and cannot enter the median.
+
+Exhibit 32 class 4318 is acute adult/pediatric days excluding ALC and newborns. Class 4320 is acute adult/pediatric discharges excluding newborns. Other Exhibit 32 service lines, including psychiatric, critical access, newborn and rehab, use their own dictionary-defined day/discharge category and positive line 11 total. Shares are reported payer counts divided by that filing's total. Legacy classes without a published total are excluded. A positive total must reconcile exactly to all published nonnegative integral component counts. Omitted cells, zero/missing totals, and unreconciled totals never produce a numeric share. Distinct payer lines, including Medicaid managed care and FFS, are retained. Financial statement data uses Exhibits 23 and 26A. Separate NY Medicaid inpatient case-rate and exempt-unit/hospital tables retain each source column and reconcile the number of rows to every printed page.
+
+Additional tables cover all years in the retrieved NY maternity, cardiac, cost, projects, and preventable-readmission releases, 2024 SPARCS discharges by diagnosis, primary payer, and published length of stay (including the 120+ group), Medicare inpatient/outpatient services and federal cost reports, CMS quality, current enrollment ownership and clinicians, ownership changes, and selected outpatient Medicaid rate add-ons. The price tables cover the three named Stony Brook hospital locations (University, Southampton, and Eastern Long Island). Each published MRF carries its own location, NPI list and file date. Choose a payer and plan to load one slice. Other hospitals' negotiated prices have not been collected. Medicaid spending is national published outpatient/professional HCPCS spending of billing NPIs on the matched NY enrollment list. Counting reported claim lines or paid amounts cannot identify distinct patients across services or assign them to an individual campus.
+
+The builder uses the environment's preinstalled DuckDB and pdfplumber for the HHS Parquet and NY fee schedule, respectively. The dashboard itself requires no external services. Inspect the official source URLs in `config/hospital_peer_sources.json` and retrieval dates and checksums in `config/hospital_peer_pins.json`. Fetch is explicit. A changed source fails verification. Build the audited evidence registry first, then run:
+
+```powershell
+python -B -m census_explorer.hospital_peer_fetch artifacts/review/hospital-linkage/peer-inputs
+python -B -m census_explorer.hospital_peers artifacts/review/hospital-linkage/peer-inputs artifacts/review/hospital-linkage/registry
+python -B -m census_explorer.cli site build --base /census-explorer/ --data-dir data/census-release-pinned --hospitals artifacts/review/hospital-linkage/registry --out artifacts/review/census-explorer
+python -B -m unittest discover -s tests -t .
+node --test tests/js/hospital-peers.test.js
+```
+
+Each period file and its catalog have SHA-256 pins. The site builder verifies the enriched registry and the peer slices. The browser verifies the catalog and the selected slice before enabling sorting, restrictions, or CSV export. The source catalog distinguishes NY PFIs, filing certificates, Medicare CCNs, enrollment IDs, and billing NPIs.
+
+The 2024 infection release uses hospital-specific tables and figures from the NYSDOH technical report. Appendix 4 supplies the reporting alias, PFI, and county. A PFI can have more than one reporting unit. Reviewed shortened Table 12 labels are checked against the appendix. Ambiguous or unlisted names retain their source values, lack a PFI and are excluded from peer medians. Graph-only intervals have no numeric value in the export. The 2007 pilot encrypted hospital identifiers. The 2008–2023 releases use the state open-data series. The PSI 90 composite is a separate comparison view with a published confidence interval and software version; NYSDOH's file skips 2016.
+
+Peers can be defined by county and current HFIS ownership, or by choosing hospitals and setting the benchmark to the shortlist. The median uses one comparable numeric observation per identity. Diagnosis, length-of-stay and primary-payer totals reconcile for each facility and for the separate unassigned group in the 2024 discharge release.

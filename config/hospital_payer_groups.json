@@ -1,0 +1,50 @@
+{
+  "Commercial": [
+    "Blue Cross",
+    "Blue Cross/Blue Shield",
+    "Insurance Company",
+    "Private Health Insurance",
+    "Commercial Indemnity Ins",
+    "Commercial indemnity insurance",
+    "Non Profit Indemnity Ins",
+    "profit indemnity insurance",
+    "Self Insured"
+  ],
+  "Other government": [
+    "Government",
+    "Essential Plan 1, 2",
+    "Essential Plan 3, 4",
+    "Essential Plan 200-250",
+    "CHAMPUS",
+    "Department of Corrections",
+    "Federal/State/Local/VA",
+    "Other Federal Program",
+    "Title V"
+  ],
+  "Medicaid": [
+    "Medicaid",
+    "Medicaid FFS",
+    "HMO/PHSP Medicaid"
+  ],
+  "Medicare": [
+    "Medicare",
+    "HMO/Medicare"
+  ],
+  "Other": [
+    "",
+    "Unknown",
+    "Miscellaneous/Other",
+    "Other Non-Federal Program",
+    "Managed Care, Unspecified",
+    "HMO/PSHP Other",
+    "Self-Pay",
+    "Uninsured Self Pay",
+    "uninsured/self pay",
+    "Courtesy",
+    "Free (Charity, Hill-Burton)",
+    "Free (charity, hill-buton)",
+    "No Fault",
+    "Workers Comp",
+    "Workers Compensation"
+  ]
+}

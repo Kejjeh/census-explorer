@@ -235,6 +235,12 @@ def _write(path: Path, payload: Any, files: list[Path]) -> int:
     else:
         data = json.dumps(payload, separators=(",", ":"),
                           sort_keys=False).encode("utf-8")
+    # Multiple service years may refer to the same content-addressed slice.
+    # A build owns an empty staging directory. Never replace different data.
+    if path.exists():
+        if path in files and path.read_bytes() == data:
+            return 0
+        raise ValueError(f"Conflicting static output: {path.name}")
     path.write_bytes(data)
     files.append(path)
     return len(data)
@@ -369,6 +375,68 @@ def build(repo_root: Path, out_dir: Path, release_id: str | None = None,
 HOSPITALS_PREFIX = "data/hospitals/"
 
 
+def _hospital_visual_inputs(registry, peer_manifest, peer_out, data, files):
+    """Publish only verified facility points; preserve CMS reporting entity scope."""
+    from .hospital_peers import Publisher, PEER_FIELDS
+    from collections import defaultdict
+    sites = [s for s in registry["sites"] if s["type_group"] == "hospital"]
+    points = {str(int(s["fac_id"])): [s["lon"], s["lat"], s["name"], s["county_name"]]
+              for s in sites if s["map_status"] == "mapped" and str(s["fac_id"]).isdigit()}
+    shapes = json.loads((data / "geography/county.json").read_bytes())
+    geo = json.dumps({"points": points, "counties": shapes}, separators=(",", ":")).encode()
+    total = _write(peer_out / "locations.json", geo, files)
+    peer_manifest["locations"] = {"file":"locations.json", "sha256":provenance.sha256_bytes(geo)}
+    pub = Publisher(peer_out, registry, {}, {})
+    groups = defaultdict(list)
+    for entity in registry["cms_entities"]:
+        for q in entity["quality"]:
+            period = q["start"] + " through " + q["end"]
+            groups[period].append([entity["ccn"], entity["name"], q["id"]+" - "+q["name"],
+                q["score"], q["denominator"], "", q["lower"], q["upper"], q["comparison"]+" "+q["note"],
+                "%", "", entity["county_parish"], entity["ownership"], "Medicare reporting entity", "", ""])
+    pub.publish("cms_outcomes","Medicare readmissions and mortality","Medicare CCN",
+                "Compare the same measure and full performance period. A reporting entity may cover several campuses.",
+                PEER_FIELDS, groups, "peer", "https://data.cms.gov/provider-data/topics/hospitals")
+    ratings = [[e["ccn"],e["name"],e["overall_rating"],e["overall_rating_status"]] for e in registry["cms_entities"]]
+    pub.publish("cms_stars","Overall hospital ratings","Medicare CCN",registry["dates"]["cms"],
+                ["CCN","Hospital","Overall stars","Rating status"],
+                {registry["sources"]["cms_general"]["released"]:ratings},url=registry["sources"]["cms_general"]["landing_page"])
+    beds = [[s["fac_id"],s["name"],b["category"],b["sub_type"],b["beds"],b["effective_date"]] for s in sites for b in s["certified_beds"]]
+    pub.publish("beds","Certified hospital beds","NY facility ID (PFI)",registry["dates"]["nys_certification"],
+                ["PFI","Hospital","Bed category","Certification type","Certified beds","Effective date"],
+                {registry["sources"]["nys_certification"]["retrieved_at"][:10]:beds},url=registry["sources"]["nys_certification"]["landing_page"])
+    from .hospital_sparcs_history import ROOT as sparcs_inputs, annual_rows
+    annual_pins = json.loads((sparcs_inputs / "pins.json").read_bytes())
+    original = peer_manifest["datasets"]["sparcs"]
+    for year, pin in sorted(annual_pins.items()):
+        annual, audit = annual_rows(year, pin)
+        if year in original["periods"]:
+            from .hospital_compare import unpack
+            existing = unpack(json.loads((peer_out / original["periods"][year]["file"]).read_bytes()))
+            def totals(records):
+                from collections import Counter
+                result = Counter()
+                for pfi, _, payer, n in records:
+                    result[pfi, payer] += n
+                return result
+            if totals(existing) != totals(annual):
+                raise ValueError(f"SPARCS {year} no longer matches the pinned release")
+        else:
+            path = f"sparcs-payer-{year}.json"
+            raw = json.dumps(annual, separators=(",", ":")).encode()
+            total += _write(peer_out / path, raw, files)
+            original["periods"][year] = dict(file=path, rows=len(annual), sha256=provenance.sha256_bytes(raw))
+        original["periods"][year].update(url=pin["source"], audit=audit, input_sha256=pin["payer"]["sha256"],
+            note=f"{audit['source_discharges']:,} statewide discharges, including {audit['unassigned_discharges']:,} without a released facility ID.")
+    for ds in pub.index.values():
+        for part in ds["periods"].values():
+            path = peer_out / part["file"]
+            files.append(path)
+            total += path.stat().st_size
+    peer_manifest["datasets"].update(pub.index)
+    return total
+
+
 def _write_hospitals(src: Path, data: Path, files: list[Path], log,
                      census_mode: str) -> dict:
     """Publish a built hospital registry, compactly, with its provenance.
@@ -386,7 +454,73 @@ def _write_hospitals(src: Path, data: Path, files: list[Path], log,
         raise ValueError(
             f"the hospital registry in {src} is {registry['data_mode']!r} data but the "
             f"census build is {census_mode!r}; the two are not published together")
-    total = _write(data / "hospitals" / "registry.json", strip_local_paths(registry), files)
+    total = 0
+    from .hospital_systems import attach_parent_systems
+    attach_parent_systems(registry)
+    peer_index = src / "peers" / "index.json"
+    if peer_index.is_file():
+        peer_bytes = peer_index.read_bytes()
+        peer_manifest = json.loads(peer_bytes)
+        if registry["data_mode"] != "live" or peer_manifest["registry_sha256"] != provenance.sha256_bytes(reg_bytes):
+            raise ValueError("Hospital peer tables do not match this live registry")
+        peer_out = data / "hospitals" / "peers"
+        for dataset in peer_manifest["datasets"].values():
+            for part in dataset["periods"].values():
+                name = part["file"]
+                if Path(name).name != name or not name.endswith(".json"):
+                    raise ValueError("Invalid peer table filename")
+                payload = (peer_index.parent / name).read_bytes()
+                if provenance.sha256_bytes(payload) != part["sha256"]:
+                    raise ValueError(f"Peer data checksum mismatch: {name}")
+                total += _write(peer_out / name, payload, files)
+        total += _hospital_visual_inputs(registry, peer_manifest, peer_out, data, files)
+        peer_bytes = json.dumps(peer_manifest, separators=(",", ":")).encode()
+        total += _write(peer_out / "index.json", peer_bytes, files)
+        from . import hospital_compare
+        compare_dir = data / "hospitals" / "compare"
+
+        def emit(name, payload):
+            nonlocal total
+            if Path(name).name != name or not name.endswith(".json"):
+                raise ValueError("Invalid comparison filename")
+            total += _write(compare_dir / name, payload, files)
+
+        compare_bytes = hospital_compare.build(registry, peer_manifest, peer_out, emit)
+        emit("index.json", compare_bytes)
+        from .hospital_landing import finder_list, map_preview
+        landing = data.parent / "hospitals"
+        listing, count = finder_list(registry["sites"])
+        home = (server.WEB_DIR / "hospital-home.html").read_text("utf-8")
+        total += _write(landing / "index.html", home.replace("__SITE_COUNT__", str(count))
+                        .replace("__SITE_LIST__", listing), files)
+        for ext in ("css", "js"):
+            total += _write(landing / f"home.{ext}", (server.WEB_DIR / f"hospital-home.{ext}").read_bytes(), files)
+        geo = json.loads((peer_out / "locations.json").read_bytes())
+        total += _write(landing / "map.svg", map_preview(geo), files)
+        comparison = json.loads(compare_bytes)
+        system_part = comparison.get("systems") or {}
+        # The member scorecard needs neither hundreds of individual quality measures nor release histories.
+        summary = {k:comparison[k] for k in ("sites","mixes","payer_groups","archive")}
+        summary["categories"] = {"cms_outcomes":comparison["categories"].get("cms_outcomes",{})}
+        summary_bytes = hospital_compare.encode(summary)
+        emit("scorecard-index.json",summary_bytes)
+        for name in ("hospital-peers.html", "hospital-peers.css", "hospital-peers.js", "hospital-visuals.js",
+                     "hospital-compare.html", "hospital-compare.css", "hospital-compare.js",
+                     "hospital-scorecard.html", "hospital-scorecard.js", "hospital-systems.html", "hospital-systems.js",
+                     "hospital-data.js", "hospital-systems.css"):
+            payload = (server.WEB_DIR / name).read_bytes()
+            if name == "hospital-visuals.js":
+                from .config import CONFIG_DIR
+                mapping = json.loads((CONFIG_DIR / "hospital_payer_groups.json").read_bytes())
+                payload = payload.replace(b'"__PAYER_GROUPS__"', json.dumps(mapping).encode())
+            if name.endswith(".html"):
+                payload = payload.replace(b"__PEER_DIGEST__", provenance.sha256_bytes(peer_bytes).encode())
+                payload = payload.replace(b"__SCORECARD_DIGEST__", provenance.sha256_bytes(summary_bytes).encode())
+                payload = payload.replace(b"__SYSTEM_DIGEST__", system_part.get("sha256", "").encode())
+                payload = payload.replace(b"__COMPARE_DIGEST__", provenance.sha256_bytes(compare_bytes).encode())
+            total += _write(data.parent / name, payload, files)
+        registry["peer_dashboard"] = True
+    total += _write(data / "hospitals" / "registry.json", strip_local_paths(registry), files)
     total += _write(data / "hospitals" / "certification.json", strip_local_paths(cert), files)
     log(f"hospital registry {registry['retrieval_manifest_id']} ({registry['data_mode']}): "
         f"{len(registry['sites'])} sites, {len(registry['cms_entities'])} CMS entities")
@@ -498,7 +632,7 @@ def _build_into(out_dir: Path, repo_root: Path, release_id: str | None,
                          "the static build does not know where to inject")
     index = index.replace('<script src="core.js"></script>',
                           '<script src="core.js"></script>\n' + injected.rstrip())
-    written += _write(out_dir / "index.html", index, files)
+    # Write the final HTML once, after the snapshot and digests are available.
     # GitHub Pages runs Jekyll unless told not to, and Jekyll drops files and
     # directories whose names begin with an underscore.
     written += _write(out_dir / ".nojekyll", "", files)
@@ -698,14 +832,15 @@ def _build_into(out_dir: Path, repo_root: Path, release_id: str | None,
         {key: value for key, value in snapshot_inputs.items()
          if key != "data/manifest.json"
          and not key.startswith(HOSPITALS_PREFIX)}, sort_keys=True).encode())
-    page = out_dir / "index.html"
-    page.write_text(page.read_text("utf-8").replace("__CENSUS_SNAPSHOT__", snapshot)
-                    .replace('"__CENSUS_DIGESTS__"', json.dumps(snapshot_inputs, separators=(",", ":"))), encoding="utf-8")
+    index = index.replace("__CENSUS_SNAPSHOT__", snapshot).replace(
+        '"__CENSUS_DIGESTS__"', json.dumps(snapshot_inputs, separators=(",", ":")))
+    # Match the reviewed Pages bytes on both Windows and POSIX.
+    written += _write(out_dir / "index.html", index.replace("\n", "\r\n"), files)
 
     # -- digests, so a published file can be checked against this build ----
     digests = {}
     for path in sorted(files):
-        if path.suffix in (".json", ".js", ".css", ".html"):
+        if path.relative_to(out_dir).as_posix() not in UNDIGESTED_FILES:
             digests[path.relative_to(out_dir).as_posix()] = \
                 provenance.sha256_bytes(path.read_bytes())
     # The inventory is what makes a later build willing to replace this one:

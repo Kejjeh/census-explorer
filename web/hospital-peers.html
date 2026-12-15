@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="catalog-digest" content="__PEER_DIGEST__"><title>New York Hospital Atlas</title><link rel="stylesheet" href="hospital-peers.css"><script src="hospital-visuals.js" defer></script><script src="hospital-peers.js" defer></script></head>
+<body><header><div><a href="hospitals/">Hospital Atlas home</a><a href="hospital-systems.html">Health systems</a><a href="hospital-compare.html">Hospital trends</a></div></header>
+<main><h1>New York Hospital Atlas</h1><p class="lead">Explore hospital performance, compare peers, and trace every number to its source.</p><nav id="categories" aria-label="Data categories"></nav>
+<section aria-label="Comparison filters" class="filters"><label>Dataset<select id="dataset"></select></label>
+<label><span id="periodLabel">Reporting period</span><select id="period"></select></label><label id="measureSearchField">Find a measure<input id="measureSearch" type="search" placeholder="Filter the measure list"></label>
+<label class="wide" id="measureField">Measure and unit<select id="measure"></select></label>
+<label id="countyField">County<select id="county"></select></label><label id="ownerField"><span id="ownerLabel">Current HFIS ownership</span><select id="owner"></select></label>
+</section><details class="advanced"><summary>Search and refine results</summary><section class="filters"><label id="availabilityField">Availability<select id="availability"><option value="">All reported records</option><option value="numeric">Numeric and unambiguous</option><option value="missing">Unavailable or ambiguous</option></select></label>
+<label>Search in<select id="field"></select></label><label class="wide">Name, identifier or search term<input id="search" type="search" placeholder="Type to filter records"></label>
+<label><span>Match</span><select id="exact"><option value="">Contains</option><option value="exact">Exact value</option></select></label>
+<div><button id="restrict" type="button">Keep this filter</button> <button id="reset" type="button">Reset filters</button></div>
+<div id="restrictions" aria-label="Applied restrictions"></div></section></details>
+<section class="result" id="payerOverview" aria-labelledby="payerTitle" hidden>
+<div class="vizhead"><h2 id="payerTitle">Hospital payer mix</h2><a id="payerSwitch"></a></div>
+<p id="payerScope"></p><div class="payerControls"><label><span id="payerEntityLabel">Hospital</span><select id="payerEntity"></select></label>
+<label id="payerBasisField">Service counted<select id="payerBasis"></select></label></div>
+<p id="payerTotal" role="status"></p><div id="payerBars"></div><details id="payerEvidence"><summary>See original payer categories and counts</summary><div id="payerLines"></div></details>
+</section>
+<section id="visualArea" hidden>
+<div class="filters vizcontrols" id="facetBar"><div id="slicers"></div></div>
+<div class="vizgrid">
+<article id="mapCard" tabindex="-1" aria-labelledby="hospitalMapTitle"><div class="vizhead"><h2 id="hospitalMapTitle">Hospital map</h2><label>Map area <select id="mapZoom"><option value="state">New York State</option><option value="nyc">New York City</option><option value="long">Long Island &amp; NYC</option></select></label></div>
+<svg id="nyMap" aria-label="Hospital locations. Focus or hover for a result, select to compare." viewBox="4 9 650 493"></svg>
+<div id="mapInfo" aria-live="polite"></div><small id="mapLegend"></small><small>Current HFIS locations. Select a point to shortlist or filter its records. <a href="./#hospitals/map">See the full facility map</a>.</small></article>
+<article id="chartCard"><div class="vizhead"><h2 id="chartTitle">Distribution</h2><label>Chart statistic <select id="stat"></select></label></div><label id="styleLabel">Display <select id="chartStyle"><option value="distribution">Distribution</option><option value="highest">Highest values</option><option value="lowest">Lowest values</option></select></label><p id="chartNote"></p><div id="chartBody"></div></article>
+</div></section>
+<section id="comparePanel" aria-label="Hospital shortlist"><label>Add a hospital to compare <select id="pick"></select></label>
+<button id="add" type="button">Add to shortlist</button><button id="clear" type="button">Clear shortlist</button><div id="selected"></div><label>Peer benchmark <select id="benchmark"><option value="cohort">All eligible reporters in the selected peer group</option><option value="shortlist">Only shortlisted hospitals or filers</option></select></label></section>
+<section class="result"><h2 id="title">Loading hospital data…</h2><p id="notes"></p>
+<p id="source"></p><div class="summary" id="summary" role="status" aria-live="polite"></div>
+<div id="bars" aria-label="Selected hospitals and peer median"></div><div class="actions"><label id="detailsField"><input type="checkbox" id="details"> Show all evidence columns</label><button id="export" type="button">Download filtered CSV</button><label>Rows per page <select id="size"><option>25</option><option>50</option><option>100</option></select></label></div>
+<div class="scroll" tabindex="0" aria-label="Scrollable results table"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<nav aria-label="Table pages"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></nav></section></main></body></html>

@@ -179,9 +179,50 @@ class _Run:
             cache_path=(self.final_rel / name).as_posix(), notes=notes))
 
 
+def _reuse_cms(run: _Run, cfg: dict, manifest_id: str, mode: str) -> dict:
+    """Copy the CMS files from an explicit, checksum-verified prior retrieval."""
+    if not manifest_id.startswith(MANIFEST_PREFIX) or Path(manifest_id).name != manifest_id or any(
+            char not in "0123456789T+-" for char in manifest_id[len(MANIFEST_PREFIX):]):
+        raise SourceCheckFailed("expected a hospital retrieval manifest ID")
+    path = run.repo_root / "data/manifests" / (manifest_id + ".json")
+    if not path.is_file():
+        raise SourceCheckFailed(f"no cached hospital manifest {manifest_id}")
+    base = provenance.Manifest.load(path)
+    if base.manifest_id != manifest_id or base.data_mode != mode:
+        raise SourceCheckFailed("cached CMS manifest has a different identity or data mode")
+    if base.inputs.get("retrieval_config_sha256") != canonical_sha256(cfg):
+        raise SourceCheckFailed("cached CMS retrieval configuration does not match")
+
+    source_info = {}
+    for key, src in cfg["sources"].items():
+        if src["kind"] != "cms_provider_data":
+            continue
+        info = base.inputs.get("sources", {}).get(key, {})
+        if info.get("dataset_id") != src["dataset_id"]:
+            raise SourceCheckFailed(f"cached CMS source does not match {key}")
+        artifacts = {"metadata": f"{key}.metadata.json", "data": f"{key}.csv"}
+        if src.get("archive_dictionary"):
+            artifacts["dictionary"] = f"{key}.dictionary.pdf"
+        for kind, name in artifacts.items():
+            matches = [r for r in base.records if r["artifact_id"] == f"{key}:{kind}"]
+            expected = RAW_ROOT / manifest_id[len(MANIFEST_PREFIX):] / name
+            if len(matches) != 1 or matches[0]["cache_path"] != expected.as_posix():
+                raise SourceCheckFailed(f"missing or ambiguous cached CMS artifact {key}:{kind}")
+            rec = matches[0]
+            body = (run.repo_root / expected).read_bytes()
+            if len(body) != rec["content_bytes"] or provenance.sha256_bytes(body) != rec["sha256"]:
+                raise SourceCheckFailed(f"cached CMS checksum mismatch for {key}:{kind}")
+            (run.staging / name).write_bytes(body)
+            run.records.append(provenance.RetrievalRecord(
+                **{**rec, "cache_path": (run.final_rel / name).as_posix()}))
+        source_info[key] = {**info, "reused_from_manifest": manifest_id}
+        run.log(f"  {key}: reused verified {manifest_id}, CMS release {info.get('released')}")
+    return source_info
+
+
 def fetch_all(repo_root: Path, *, fetcher: Callable | None = None,
               config: dict | None = None, stamp: str | None = None,
-              log=print) -> provenance.Manifest:
+              reuse_cms_from: str | None = None, log=print) -> provenance.Manifest:
     """Retrieve every hospital source, check it, and write cache + manifest.
 
     Only the real network fetcher produces a ``live`` retrieval. Any other
@@ -198,12 +239,15 @@ def fetch_all(repo_root: Path, *, fetcher: Callable | None = None,
         raise SourceCheckFailed(
             f"{run.final_rel.as_posix()} already exists; raw retrievals are "
             "immutable and are never overwritten")
-    if run.staging.exists():
-        shutil.rmtree(run.staging)
-    run.staging.mkdir(parents=True)
+    # An existing staging directory can belong to a concurrent retrieval.
+    run.staging.mkdir(parents=True, exist_ok=False)
     inputs: dict[str, Any] = {"sources": {}, "documents": {}}
     try:
+        if reuse_cms_from is not None:
+            inputs["sources"].update(_reuse_cms(run, cfg, reuse_cms_from, data_mode))
         for key, src in cfg["sources"].items():
+            if key in inputs["sources"]:
+                continue
             if src["kind"] == "cms_provider_data":
                 inputs["sources"][key] = _fetch_cms(run, key, src, cfg)
             else:

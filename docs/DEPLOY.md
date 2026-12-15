@@ -1,5 +1,10 @@
 # Publishing the static site
 
+**For the New York Hospital Atlas, use the [December rebuild guide](HOSPITALS.md#reproduce-the-december-12-release).**
+The census-only commands below and the manual Pages workflow omit the hospital
+registry and peer files. Publishing their output over the combined site would
+remove the Atlas. Compare the complete local output before any release.
+
 GitHub Pages serves files. It runs no Python, so the local service — which is
 what computes anything — cannot run there. Instead, `site build` runs the same
 Python once, on your machine, and writes what it produced as plain files the

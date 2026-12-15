@@ -362,18 +362,14 @@ async function boot() {
     }
     applyStaticMode();
   }
-  wireControls();
-  if (window.HospitalLayer) {
-    window.HospitalLayer.init({
-      api,
-      // A published copy offers the layer only if it carries the registry; the
-      // service offers it with live census data and says so if none is built.
-      available: STATIC
-        ? Boolean((window.CENSUS_EXPLORER_STATIC.dataDigests || {})['data/hospitals/registry.json'])
-        : state.status.data_mode === 'live',
-      scopeCounties: () => scopeGeoids(state.scope, 'county'),
-    });
+  // A hospital deep link opens the statewide county map. Start there to avoid
+  // downloading and rendering a second geography before the directory opens.
+  if (window.HospitalLayer?.matchesRoute(location.hash) && state.catalog.statewide &&
+      (!STATIC || (window.CENSUS_EXPLORER_STATIC.dataDigests || {})['data/hospitals/registry.json'])) {
+    state.level = 'county'; state.scope = 'nys';
+    if (!measures().some(m => m.measure_id === state.measureId)) state.measureId = measures()[0]?.measure_id || null;
   }
+  wireControls();
   renderLevelSwitch();
   renderSidebar();
   // A link that chose a view has already said what to show; onboarding must
@@ -385,6 +381,28 @@ async function boot() {
   $('shell').hidden = false;
   await loadBenchmarks();
   await refresh();
+  if (window.HospitalLayer) {
+    window.HospitalLayer.init({
+      api,
+      // A published copy offers the layer only if it carries the registry; the
+      // service offers it with live census data and says so if none is built.
+      available: STATIC
+        ? Boolean((window.CENSUS_EXPLORER_STATIC.dataDigests || {})['data/hospitals/registry.json'])
+        : state.status.data_mode === 'live',
+      openDirectoryMap: async () => {
+        if (!state.catalog.statewide) return;
+        if (state.level !== 'county') {
+          enterLevel('county', 'nys');
+          await loadBenchmarks();
+          await refresh();
+        } else {
+          await setScope('nys');
+        }
+        fitMap();
+      },
+      scopeCounties: () => scopeGeoids(state.scope, 'county'),
+    });
+  }
   renderProjects();
   renderFooter();
 }

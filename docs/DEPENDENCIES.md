@@ -2,7 +2,13 @@
 
 ## What this project uses
 
-Nothing outside the Python standard library and the browser's own platform.
+The census workflow and the Atlas static build from prepared inputs use
+the Python standard library and the browser's own platform. The separate
+hospital peer preparation step imports `duckdb` for the HHS Parquet file
+and `pdfplumber` for the state rate schedule and infection report. These
+imports occur only inside the corresponding extraction functions. The
+[offline release rebuild](HOSPITALS.md#reproduce-the-december-12-release)
+does not run these extractors.
 
 | Need | Chosen | Instead of |
 | --- | --- | --- |
@@ -34,9 +40,8 @@ been online.
 ## The open decision
 
 `docs/SOCIAL_EXPLORER_RESEARCH.md` recommended DuckDB with Parquet for
-analytical storage and MapLibre GL JS for the map. Both remain sensible and
-both remain **unrequested and uninstalled**. If you want them, these are the
-exact packages, what they would buy, and what they would cost.
+census analytical storage and MapLibre GL JS for the map. These two uses
+remain proposals. They are separate from the existing hospital extraction step.
 
 ### DuckDB + Parquet
 
@@ -71,5 +76,4 @@ exact packages, what they would buy, and what they would cost.
 
 Adding either package changes the offline guarantees this build rests on, so it
 should be an explicit decision with its own review, not a convenience import.
-Until then, no code in this repository may `import` a third-party module, and
-no page may load a script from a CDN.
+Keep additional third-party imports subject to review and keep scripts local.

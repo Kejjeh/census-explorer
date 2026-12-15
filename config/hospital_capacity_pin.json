@@ -1,0 +1,9 @@
+{
+  "dataset": "2dbc-sqe7",
+  "url": "https://health.data.ny.gov/resource/2dbc-sqe7.json?%24select=as_of_date%2Cfacility_pfi%2Cfacility_name%2Ctotal_staffed_acute_care&%24where=as_of_date%3D%272026-12-11T00%3A00%3A00.000%27&%24order=facility_pfi%2Cfacility_name&%24limit=5000",
+  "landing": "https://health.data.ny.gov/d/2dbc-sqe7",
+  "date": "2026-12-11",
+  "file": "hospital_capacity_2026-12-11.json",
+  "rows": 212,
+  "sha256": "7bd4a45b7bb3c8c55712d1144024f668de354b6f8c54da024f6993806c647c91"
+}

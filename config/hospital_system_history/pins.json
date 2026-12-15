@@ -1,0 +1,44 @@
+{
+  "2016": {
+    "url": "https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/compendium_system_hospital_linkage_file.csv",
+    "archived": "https://web.archive.org/web/20250705125756id_/https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/compendium_system_hospital_linkage_file.csv",
+    "sha256": "e3aa46683e622a585cf481e0ebd797493793d5be73792a73f1defc4b377d3831",
+    "links_url": "https://health.data.ny.gov/resource/gnzp-ekau.json?%24select=facility_id+as+pfi%2Coperating_certificate_number+as+certificate%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D2016&%24group=facility_id%2Coperating_certificate_number&%24order=facility_id%2Coperating_certificate_number&%24limit=50000",
+    "links_sha256": "90cead6ac94d68d9f1bbf0906ed7d8511e99e7094b237fe49847fe6db719a185"
+  },
+  "2018": {
+    "url": "https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2018.csv",
+    "archived": "https://web.archive.org/web/20250502043220id_/https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2018.csv",
+    "sha256": "ee0b1befa2284d3a5904b2794585fd0f0f00409b919acb8eceabd4ede424e37d",
+    "links_url": "https://health.data.ny.gov/resource/yjgt-tq93.json?%24select=permanent_facility_id+as+pfi%2Coperating_certificate_number+as+certificate%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272018%27&%24group=permanent_facility_id%2Coperating_certificate_number&%24order=permanent_facility_id%2Coperating_certificate_number&%24limit=50000",
+    "links_sha256": "23b988f2e1ed4039ce2c99631c3482210297fb9fef471a20113f5c494819da66"
+  },
+  "2020": {
+    "url": "https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2020-rev.csv",
+    "archived": "https://web.archive.org/web/20250203040012id_/https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2020-rev.csv",
+    "sha256": "e4942069d3e0257948fc3a0b1fe0a9995e931b364ccdc5b17883b4a34094eae8",
+    "links_url": "https://health.data.ny.gov/resource/nxi5-zj9x.json?%24select=permanent_facility_id+as+pfi%2Coperating_certificate_number+as+certificate%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272020%27&%24group=permanent_facility_id%2Coperating_certificate_number&%24order=permanent_facility_id%2Coperating_certificate_number&%24limit=50000",
+    "links_sha256": "8f0ea5c07cd2e12e4beaf7db97279d3bc48750dc919983d48c7d647a1b25e1e8"
+  },
+  "2021": {
+    "url": "https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2021-rev.csv",
+    "archived": "https://web.archive.org/web/20250201213932id_/https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2021-rev.csv",
+    "sha256": "a8e3ce1a89b040cb528df4f705542968613ce34e6745cffb67307cd777e6c15d",
+    "links_url": "https://health.data.ny.gov/resource/tg3i-cinn.json?%24select=permanent_facility_id+as+pfi%2Coperating_certificate_number+as+certificate%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272021%27&%24group=permanent_facility_id%2Coperating_certificate_number&%24order=permanent_facility_id%2Coperating_certificate_number&%24limit=50000",
+    "links_sha256": "84429ff3bfe88df23294caaa41594e88fc5987c890884dcdd13e3c36e7284c8d"
+  },
+  "2022": {
+    "url": "https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2022-rev.csv",
+    "archived": "https://web.archive.org/web/20250203161800id_/https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2022-rev.csv",
+    "sha256": "9809b2972f0db28983eb80b2d384bc75f21e66ff726dc818127ca4d99ad7bc62",
+    "links_url": "https://health.data.ny.gov/resource/5dtw-tffi.json?%24select=permanent_facility_id+as+pfi%2Coperating_certificate_number+as+certificate%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272022%27&%24group=permanent_facility_id%2Coperating_certificate_number&%24order=permanent_facility_id%2Coperating_certificate_number&%24limit=50000",
+    "links_sha256": "632b91c7a4a3532636afbbf4a43f77743d1e83aa72ed5284083e27d24ebf7494"
+  },
+  "2023": {
+    "url": "https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2023.csv",
+    "archived": "https://web.archive.org/web/20250802211145id_/https://www.ahrq.gov/sites/default/files/wysiwyg/chsp/compendium/chsp-hospital-linkage-2023.csv",
+    "sha256": "a86146f10c8de626fea1da3a24b756e6a68165e449ae3687f1e90d6bdf129727",
+    "links_url": "https://health.data.ny.gov/resource/46xm-urtu.json?%24select=permanent_facility_id+as+pfi%2Coperating_certificate_number+as+certificate%2Ccount%28%2A%29+as+n&%24where=discharge_year%3D%272023%27&%24group=permanent_facility_id%2Coperating_certificate_number&%24order=permanent_facility_id%2Coperating_certificate_number&%24limit=50000",
+    "links_sha256": "daa231e649bf1c7b9d5125d41ff5e3d20c56842fd6cd233878d1f355e44954cf"
+  }
+}

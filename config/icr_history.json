@@ -1,0 +1,302 @@
+{
+  "2010": {
+    "archive": {
+      "bytes": 24957687,
+      "file": "2010-reports.zip",
+      "sha256": "842081175c1c7bfcd510204cdb0292c159d512cba676c420d8586d034208aae8",
+      "url": "https://health.data.ny.gov/download/j5hh-bsea/application%2Fzip%3B%20charset%3Dbinary",
+      "cached_utc": "2026-12-13T00:28:51.329579+00:00"
+    },
+    "dataset": "j5hh-bsea",
+    "dictionary": {
+      "bytes": 3380105,
+      "file": "2010-dictionary.zip",
+      "sha256": "dbcd7e6d6ba4c6340c54d927dce6a4a3bf4e8ec850175ca06253c08a75701d39",
+      "url": "https://health.data.ny.gov/api/views/j5hh-bsea/files/281-bWukxjQMVNkn3Oako79OjshQF1ygYlPAinVwHTk?download=true",
+      "cached_utc": "2026-12-13T00:28:52.416337+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2010",
+    "landing_page": "https://health.data.ny.gov/d/j5hh-bsea",
+    "published_utc": "2013-12-05T15:46:42+00:00"
+  },
+  "2011": {
+    "archive": {
+      "bytes": 27762876,
+      "file": "2011-reports.zip",
+      "sha256": "5c26c515ef6c5602d07346d80d3b825cb295facf118165d5366e360d7ea14b7c",
+      "url": "https://health.data.ny.gov/download/nnxj-wfzg/application%2Fzip%3B%20charset%3Dbinary",
+      "cached_utc": "2026-12-13T00:28:52.516372+00:00"
+    },
+    "dataset": "nnxj-wfzg",
+    "dictionary": {
+      "bytes": 3694306,
+      "file": "2011-dictionary.zip",
+      "sha256": "c6340c762c26f54bfd890421587f6d1ea3d6c23fd7acaa89bab0cd72f6b762ae",
+      "url": "https://health.data.ny.gov/api/views/nnxj-wfzg/files/361a2b30-69d9-40ab-893f-0b3b10c53a41?download=true",
+      "cached_utc": "2026-12-13T00:28:53.031468+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2011",
+    "landing_page": "https://health.data.ny.gov/d/nnxj-wfzg",
+    "published_utc": "2016-10-28T13:58:27+00:00"
+  },
+  "2012": {
+    "archive": {
+      "bytes": 23733940,
+      "file": "2012-reports.zip",
+      "sha256": "576cbf2ac7d27c833b8d1475529b899c00cce7a08084fa85cad096ada13b3bc2",
+      "url": "https://health.data.ny.gov/download/rrp4-73x9/application%2Fzip%3B%20charset%3Dbinary",
+      "cached_utc": "2026-12-13T00:28:55.723425+00:00"
+    },
+    "dataset": "rrp4-73x9",
+    "dictionary": {
+      "bytes": 3693660,
+      "file": "2012-dictionary.zip",
+      "sha256": "aaf60b95ec72ff74b794a6d8f11b71388d0fbc8a5f03b730ceb18aae462e1f0a",
+      "url": "https://health.data.ny.gov/api/views/rrp4-73x9/files/f6a81456-69f9-4f90-b6fc-594673f1ea96?download=true",
+      "cached_utc": "2026-12-13T00:28:56.321910+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2012",
+    "landing_page": "https://health.data.ny.gov/d/rrp4-73x9",
+    "published_utc": "2016-10-28T15:06:47+00:00"
+  },
+  "2013": {
+    "archive": {
+      "bytes": 23656410,
+      "file": "2013-reports.zip",
+      "sha256": "62a85a3697241249f62889c1a26bb9f83bbdd239c99344d22568fa95105c3572",
+      "url": "https://health.data.ny.gov/download/x984-gges/application%2Fzip%3B%20charset%3Dbinary",
+      "cached_utc": "2026-12-13T00:28:57.152434+00:00"
+    },
+    "dataset": "x984-gges",
+    "dictionary": {
+      "bytes": 3694937,
+      "file": "2013-dictionary.zip",
+      "sha256": "3bdfced62bb6a3c9283913ff878a84a912b280a9ee6ecf1293103c30cef71fc8",
+      "url": "https://health.data.ny.gov/api/views/x984-gges/files/ab7b5986-500d-45d5-9a99-8cb358ffed64?download=true",
+      "cached_utc": "2026-12-13T00:28:57.624267+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2013",
+    "landing_page": "https://health.data.ny.gov/d/x984-gges",
+    "published_utc": "2016-10-28T15:12:44+00:00"
+  },
+  "2014": {
+    "archive": {
+      "bytes": 23429325,
+      "file": "2014-reports.zip",
+      "sha256": "20d463959061376e4daec9ddf0d9c9df1a668ebb17927039b8daf5d138d4f650",
+      "url": "https://health.data.ny.gov/download/vgkh-fzcx/application%2Fzip%3B%20charset%3Dbinary",
+      "cached_utc": "2026-12-13T00:29:00.907553+00:00"
+    },
+    "dataset": "vgkh-fzcx",
+    "dictionary": {
+      "bytes": 3695056,
+      "file": "2014-dictionary.zip",
+      "sha256": "c71333f1288d00ee2ce8f01a1bd43c5ee193314186a6d0f4a11e9dea57cb48f2",
+      "url": "https://health.data.ny.gov/api/views/vgkh-fzcx/files/436ac4d0-42bb-44b0-af26-d0fa0ebe3a5f?download=true",
+      "cached_utc": "2026-12-13T00:29:02.164735+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2014",
+    "landing_page": "https://health.data.ny.gov/d/vgkh-fzcx",
+    "published_utc": "2018-02-08T20:02:32+00:00"
+  },
+  "2015": {
+    "archive": {
+      "bytes": 18247253,
+      "file": "2015-reports.zip",
+      "sha256": "d6940d0fc9a3f471732ba1edc38e51a1250c99ae2fb06914cf2545f675ad11e7",
+      "url": "https://health.data.ny.gov/download/aavy-wvp4/application%2Fzip%3B%20charset%3Dbinary",
+      "cached_utc": "2026-12-13T00:28:59.043420+00:00"
+    },
+    "dataset": "aavy-wvp4",
+    "dictionary": {
+      "bytes": 3695078,
+      "file": "2015-dictionary.zip",
+      "sha256": "c1843e352a254a9f75d020dc09bfe4f1a46bb1dd55c8a05a971d68fd06869058",
+      "url": "https://health.data.ny.gov/api/views/aavy-wvp4/files/0f6d1114-c4f2-4140-8f9d-9b4c558a2969?download=true",
+      "cached_utc": "2026-12-13T00:29:00.696974+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2015",
+    "landing_page": "https://health.data.ny.gov/d/aavy-wvp4",
+    "published_utc": "2018-02-09T17:58:58+00:00"
+  },
+  "2016": {
+    "archive": {
+      "bytes": 23009669,
+      "file": "2016-reports.zip",
+      "sha256": "14168718389cfcc66a07aead8529f0bf1fadbb53416108c0e4a70e382cd763ba",
+      "url": "https://health.data.ny.gov/download/qitt-4j5b/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:28:54.531332+00:00"
+    },
+    "dataset": "qitt-4j5b",
+    "dictionary": {
+      "bytes": 3699861,
+      "file": "2016-dictionary.zip",
+      "sha256": "d0d3d5929417aa7bd9f37dc7f535abf1d1ed4db8e44808aef08548e40ffb1ce8",
+      "url": "https://health.data.ny.gov/api/views/qitt-4j5b/files/2b3e74d3-ac6d-47ab-846d-57b2f8d31237?download=true",
+      "cached_utc": "2026-12-13T00:28:55.013290+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2016",
+    "landing_page": "https://health.data.ny.gov/d/qitt-4j5b",
+    "published_utc": "2021-08-31T14:03:53+00:00"
+  },
+  "2017": {
+    "archive": {
+      "bytes": 23073343,
+      "file": "2017-reports.zip",
+      "sha256": "0c14fcb5736446e38f6840a8c78d56bea2c13c14afa89347766629656879c17b",
+      "url": "https://health.data.ny.gov/download/ry5a-hbaa/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:29:01.936703+00:00"
+    },
+    "dataset": "ry5a-hbaa",
+    "dictionary": {
+      "bytes": 3713287,
+      "file": "2017-dictionary.zip",
+      "sha256": "b9acc9601bc0377aa23b6c284f1cf1a5cfa1391edfe81270e807079c0a94e82b",
+      "url": "https://health.data.ny.gov/api/views/ry5a-hbaa/files/b4f7e359-8373-4347-ab8e-6f689606fbfb?download=true",
+      "cached_utc": "2026-12-13T00:29:02.671299+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2017",
+    "landing_page": "https://health.data.ny.gov/d/ry5a-hbaa",
+    "published_utc": "2021-08-31T14:02:27+00:00"
+  },
+  "2018": {
+    "archive": {
+      "bytes": 22771835,
+      "file": "2018-reports.zip",
+      "sha256": "0891c7b7aab86daac496f93988d69adf9625cb03204695bbc5fbf9a6650e0007",
+      "url": "https://health.data.ny.gov/download/c3fj-vbca/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:29:07.079746+00:00"
+    },
+    "dataset": "c3fj-vbca",
+    "dictionary": {
+      "bytes": 3708970,
+      "file": "2018-dictionary.zip",
+      "sha256": "ae79c8011c4607642755c3b521565c12ab8e4138ac72acbbe4f0c2fe383ff1b4",
+      "url": "https://health.data.ny.gov/api/views/c3fj-vbca/files/98240c52-dc16-4cec-a437-96ec616150fb?download=true",
+      "cached_utc": "2026-12-13T00:29:08.123761+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2018",
+    "landing_page": "https://health.data.ny.gov/d/c3fj-vbca",
+    "published_utc": "2022-08-15T14:27:35+00:00"
+  },
+  "2019": {
+    "archive": {
+      "bytes": 23501779,
+      "file": "2019-reports.zip",
+      "sha256": "794ff0e1652e258cc6611c09571ec32f9e89bcadec75e3dcfb98b3f6ff11f271",
+      "url": "https://health.data.ny.gov/download/hbbs-vpi2/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:28:59.744030+00:00"
+    },
+    "dataset": "hbbs-vpi2",
+    "dictionary": {
+      "bytes": 3729663,
+      "file": "2019-dictionary.zip",
+      "sha256": "13082b8b3c83c8e0c2f60061bc594d32d87c61bea88bc7dde3e22a6c7b9686da",
+      "url": "https://health.data.ny.gov/api/views/hbbs-vpi2/files/9a076b5e-4dc3-414b-b629-cec8b9b8f7c5?download=true",
+      "cached_utc": "2026-12-13T00:29:01.340594+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2019",
+    "landing_page": "https://health.data.ny.gov/d/hbbs-vpi2",
+    "published_utc": "2022-10-24T14:11:49+00:00"
+  },
+  "2020": {
+    "archive": {
+      "bytes": 23206531,
+      "file": "2020-reports.zip",
+      "sha256": "55d5e20de8af1a3fd6d36c780ad394c656f4ce90ec20c1731bd7ed35b52b3091",
+      "url": "https://health.data.ny.gov/download/s9rf-bq3n/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:29:03.093724+00:00"
+    },
+    "dataset": "s9rf-bq3n",
+    "dictionary": {
+      "bytes": 3791076,
+      "file": "2020-dictionary.zip",
+      "sha256": "e6b72407f12e290ec05913db5a3cc85540d23e8a63caa5bac47867eeba9dc1f5",
+      "url": "https://health.data.ny.gov/api/views/s9rf-bq3n/files/7aa10343-5362-4ad7-b6d7-ccdd0f6afc4b?download=true",
+      "cached_utc": "2026-12-13T00:29:03.756244+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2020",
+    "landing_page": "https://health.data.ny.gov/d/s9rf-bq3n",
+    "published_utc": "2023-12-12T20:57:15+00:00"
+  },
+  "2021": {
+    "archive": {
+      "bytes": 22841019,
+      "file": "2021-reports.zip",
+      "sha256": "8c56a54988cde0ffdfa1d885f620a148456ce4422df81cdc05a5be8852823e03",
+      "url": "https://health.data.ny.gov/download/3ngu-ihm3/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:29:04.572721+00:00"
+    },
+    "dataset": "3ngu-ihm3",
+    "dictionary": {
+      "bytes": 3791061,
+      "file": "2021-dictionary.zip",
+      "sha256": "f5c2460b12d17450678c5609395bbff0497cb8f8471a0f9c9154b6f47aba3a91",
+      "url": "https://health.data.ny.gov/api/views/3ngu-ihm3/files/3c8903fd-6cbe-4741-8898-bdb3047746d6?download=true",
+      "cached_utc": "2026-12-13T00:29:05.172579+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2021",
+    "landing_page": "https://health.data.ny.gov/d/3ngu-ihm3",
+    "published_utc": "2024-09-19T13:50:16+00:00"
+  },
+  "2022": {
+    "archive": {
+      "bytes": 20274522,
+      "file": "2022-reports.zip",
+      "sha256": "44fd750ad866a7e43bc61c5aa0e824d6cfb2d0e857cb7edca1ae97bb08ccfe03",
+      "url": "https://health.data.ny.gov/download/buec-cu46/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:29:06.515187+00:00"
+    },
+    "dataset": "buec-cu46",
+    "dictionary": {
+      "bytes": 3807242,
+      "file": "2022-dictionary.zip",
+      "sha256": "01246fa7e37449bd33b64f6a51d7fa51b2645897555f89257eddeee4477a86e6",
+      "url": "https://health.data.ny.gov/api/views/buec-cu46/files/fe474e38-ce42-4e73-9f7e-0aa9fb78eb7a?download=true",
+      "cached_utc": "2026-12-13T00:29:07.222764+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2022",
+    "landing_page": "https://health.data.ny.gov/d/buec-cu46",
+    "published_utc": "2025-10-02T14:22:33+00:00"
+  },
+  "2023": {
+    "archive": {
+      "bytes": 20220749,
+      "file": "2023-reports.zip",
+      "sha256": "f51f2eb52163bc851ddea5c8b4711ca6d92ef37becfae5a896fea1a222deb477",
+      "url": "https://health.data.ny.gov/download/779r-bx9s/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:29:02.915341+00:00"
+    },
+    "dataset": "779r-bx9s",
+    "dictionary": {
+      "bytes": 3812321,
+      "file": "2023-dictionary.zip",
+      "sha256": "4c542a69107631c9262d75c53097c6b882a4ca0a68b9d32bb1908c72cb76beee",
+      "url": "https://health.data.ny.gov/api/views/779r-bx9s/files/7b784084-83de-4039-87ce-4c7457fb63c7?download=true",
+      "cached_utc": "2026-12-13T00:29:02.933841+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2023",
+    "landing_page": "https://health.data.ny.gov/d/779r-bx9s",
+    "published_utc": "2026-11-27T17:38:29+00:00"
+  },
+  "2024": {
+    "archive": {
+      "bytes": 20236085,
+      "file": "2024-reports.zip",
+      "sha256": "cb6bd3a9fdeb829cb78ddde1c5dbb8d9d4961c9536bf214c7346dc9fc21b79a5",
+      "url": "https://health.data.ny.gov/download/whw3-ek2d/application%2Fx-zip-compressed",
+      "cached_utc": "2026-12-13T00:29:09.110965+00:00"
+    },
+    "dataset": "whw3-ek2d",
+    "dictionary": {
+      "bytes": 3836499,
+      "file": "2024-dictionary.zip",
+      "sha256": "407ed67c235aef2363808bcc4661b1de876fd0b78df9c687ccc620ddeedf3fab",
+      "url": "https://health.data.ny.gov/api/views/whw3-ek2d/files/1dbb43e3-c7cd-42f3-a24d-ff3570e025cc?download=true",
+      "cached_utc": "2026-12-13T00:29:09.730052+00:00"
+    },
+    "title": "Hospital Cost Report Audited Data: 2024",
+    "landing_page": "https://health.data.ny.gov/d/whw3-ek2d",
+    "published_utc": "2026-11-27T17:38:51+00:00"
+  }
+}
