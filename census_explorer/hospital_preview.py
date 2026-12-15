@@ -50,7 +50,8 @@ def stage(repo, out, fetch=False):
                      'intelligence/ledger.html','intelligence/five-year.html'):
             if not (dest/name).is_file():
                 raise ValueError('Missing '+name)
-        subprocess.run(['node','tests/verify_financial.cjs',str(dest),str(dest)],check=True,cwd=ROOT)
+        subprocess.run(['node', str(ROOT/'tests/verify_financial.cjs'), str(dest), str(dest)],
+                       check=True, cwd=dest)
         dest.rename(out)
     print('Staged', out, 'from', PAGES)
 
