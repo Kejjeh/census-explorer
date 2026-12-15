@@ -1,5 +1,11 @@
 # Handoff · New York Hospital Atlas
 
+## Developer checkpoint · 2026-12-14
+
+Begin with [the shared development guide](DEVELOPMENT.md). A normal repository clone can stage the hospital preview and regenerate both financial pages. See [the archived December source](https://github.com/Kejjeh/census-explorer/tree/283395f9042519fd3936c778faf6c8516f23551a) for earlier directory generators. Private data acquisition remains separate.
+
+The [browser run](https://github.com/Kejjeh/census-explorer/actions/runs/49431957856) and [offline suite](https://github.com/Kejjeh/census-explorer/actions/runs/49431968256) passed at workbench commit `a39f19e`. Recheck subsequent commits before release. The review footer links to both standalone pages. The production deployment below is unchanged. Review realistic intervention assumptions, cash and operating overlaps, and unresolved receipts before recommending any public shortfall allocation.
+
 [Statewide model and five-year review](FIVE_YEAR.md) · 164 historical filings, separate audit scopes and offline comparison export. Review branch only.
 
 [Support ledger](LEDGER.md) · Six audit groups and four fiscal years. Review only. Keep outstanding settlements and sustainable funding estimates unknown.

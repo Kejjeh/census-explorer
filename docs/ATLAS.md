@@ -1,6 +1,6 @@
 # New York Hospital Atlas workbench
 
-This is an offline, additive companion to the reviewed December 2026 hospital export. The code-only review branch is based on Census Explorer main. It does not include the original hospital pipeline, raw records, cached releases or a deployment. The integrated release branch also builds this view during a full site build.
+For a hospital preview from a normal GitHub clone, use [the development guide](platform/DEVELOPMENT.md). The workbench stages the reviewed Atlas from pinned Pages files. The [December generator archive](https://github.com/Kejjeh/census-explorer/tree/283395f9042519fd3936c778faf6c8516f23551a) preserves the original directory source and configuration. The instructions below cover a separate full Atlas rebuild requiring additional inputs.
 
 ## Reproduce a standalone page
 
