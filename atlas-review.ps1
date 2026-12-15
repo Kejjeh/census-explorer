@@ -15,10 +15,11 @@ try {
     if (!$auth.loggedIn -or $auth.authMethod -ne 'claude.ai' -or $auth.apiProvider -ne 'firstParty' -or $auth.subscriptionType -notin 'max','pro') { throw 'Claude subscription sign-in required.' }
     $login = & "$native/codex.exe" login status 2>&1
     if ($LASTEXITCODE -ne 0 -or "$login" -notmatch 'Logged in using ChatGPT') { throw 'ChatGPT sign-in required.' }
-    $plugin = Get-ChildItem "$HOME/.claude/plugins/cache/openai-codex/codex/*/scripts/codex-companion.mjs" |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (!$plugin) { throw 'Install the official OpenAI plugin in Claude Code first.' }
-    $setup = & node $plugin.FullName setup --json | ConvertFrom-Json
+    $plugins = & claude.cmd plugin list --json | ConvertFrom-Json
+    $active = @($plugins | Where-Object { $_.id -eq 'codex@openai-codex' -and $_.enabled })
+    if ($active.Count -ne 1) { throw 'Enable exactly one official OpenAI Codex plugin in Claude Code.' }
+    $plugin = Join-Path $active[0].installPath 'scripts/codex-companion.mjs'
+    $setup = & node $plugin setup --json | ConvertFrom-Json
     if (!$setup.ready -or $setup.reviewGateEnabled) { throw 'Check Codex readiness and disable the automatic stop gate.' }
     if ($CheckOnly) { Write-Output 'Subscription logins detected. Codex is ready. Stop gate off.' }
     else { & claude.cmd }
