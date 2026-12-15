@@ -22,3 +22,5 @@ Act as a skeptical census-data and code reviewer first, implementer second. Prio
 - Never present synthetic fixtures, digitized chart approximations, or unexecuted pipelines as validated results.
 - After proposing code changes, name exact verification commands. Run meaningful offline tests and clearly distinguish them from live integration checks.
 - No sub-agent delegation unless the user explicitly asks for it.
+
+For hospital branch ownership, financial safeguards and correction limits, follow the [shared decision log](docs/platform/DECISIONS.md). Keep release approval separate from verification.

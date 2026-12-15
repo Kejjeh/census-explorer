@@ -2,8 +2,15 @@ name: Hospital source replay
 on:
   workflow_dispatch:
   pull_request:
-    branches: [review/atlas-workbench, main]
+    branches: [review/atlas-workbench, main, 'claude/**', 'codex/hospital-**']
     paths:
+      - 'intelligence/**'
+      - 'docs/platform/evidence/**'
+      - 'census_explorer/ledger*'
+      - 'census_explorer/five_year*'
+      - 'census_explorer/outlook_export.cjs'
+      - 'tests/test_ledger*.py'
+      - 'tests/test_five_year*.py'
       - '.github/workflows/hospital-baseline.yml'
       - 'census_explorer/hospital_baseline.py'
       - 'census_explorer/hospital_handoff.py'

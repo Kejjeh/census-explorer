@@ -70,3 +70,22 @@ class BaselineTests(unittest.TestCase):
         pin["sha256"] = "wrong"
         with self.assertRaisesRegex(ValueError, "vintage"):
             recover()
+
+    def test_cms_null_identity_and_digest(self):
+        header = "rpt_rec_num,Provider CCN,Hospital Name,Fiscal Year Begin Date,Fiscal Year End Date,State Code,X"
+        raw = (header + "".join(f"\n{i},001,Example,A,B,NY," for i in range(187))).encode()
+        pin = dict(sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
+        rows = [dict(id=str(i), ccn="001", name="Example", start="A", end="B", x=None)
+                for i in range(187)]
+        seed = dict(sources=dict(hcris=dict(input=pin)), fields={"x": "X"}, reports={"001": rows})
+
+        def html():
+            return b'id="records">' + json.dumps(seed).encode() + b'</script>'
+
+        with patch.object(baseline, "HCRIS", pin["sha256"]), patch("builtins.print"):
+            baseline.check_cms(raw, html())
+            with self.assertRaisesRegex(ValueError, "download"):
+                baseline.check_cms(raw[:-1] + b"1", html())
+            rows[0]["x"] = 0
+            with self.assertRaisesRegex(ValueError, "mismatch 0 x"):
+                baseline.check_cms(raw, html())

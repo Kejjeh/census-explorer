@@ -1,5 +1,6 @@
 """Offline reconstruction of the pinned public release. Never reads local input caches."""
 import argparse
+import csv
 import hashlib
 import io
 import json
@@ -89,6 +90,38 @@ def recover_reports(html):
     return dict(input=pin, fields=seed["fields"], reports=reports)
 
 
+def check_cms(raw, html):
+    """Compare the pinned CMS download with all published NY rows and fields."""
+    expected = recover_reports(html)
+    if len(raw) != expected["input"]["bytes"] or hashlib.sha256(raw).hexdigest() != HCRIS:
+        raise ValueError("Wrong CMS download")
+    seed = json.loads(html.split(b'id="records">', 1)[1].split(b"</script>", 1)[0])
+    rows = {}
+    keys = {"ccn": "Provider CCN", "name": "Hospital Name",
+            "start": "Fiscal Year Begin Date", "end": "Fiscal Year End Date"}
+    for item in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline="")):
+        if item["State Code"] != "NY":
+            continue
+        rid = item["rpt_rec_num"]
+        if not rid or rid in rows:
+            raise ValueError("Duplicate or missing CMS report ID")
+        row = {k: item[v] for k, v in keys.items()}
+        for key, title in expected["fields"].items():
+            value = item[title].strip()
+            row[key] = float(value) if value else None
+        rows[rid] = row
+    if rows.keys() != expected["reports"].keys():
+        raise ValueError("CMS report IDs differ")
+    for group in seed["reports"].values():
+        for report in group:
+            for key, value in rows[report["id"]].items():
+                if value != report[key]:
+                    raise ValueError(f"CMS mismatch {report['id']} {key}")
+    blanks = sum(row[k] is None for row in rows.values() for k in expected["fields"])
+    print(f"CMS FY2024 verified {len(rows)} NY reports, "
+          f"{len(rows) * len(expected['fields'])} values, {blanks} missing")
+
+
 def windows_bytes(text):
     return text.replace("\r\n", "\n").replace("\n", "\r\n").encode()
 
@@ -165,13 +198,34 @@ def replay(tmp):
     shutil.copytree(delta, site, dirs_exist_ok=True)
     unpack(APPS, site, "models", "intelligence")
     verify_tree(site, RELEASE)
+    files = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
+    copied = {p for p in files if p.startswith(("intelligence/", "models/", "data/"))
+              and p != "data/digests.json"}
+    print(f"December release: {len(files - copied):,} regenerated, {len(copied):,} copied from pinned trees")
     return site
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, help="Keep the verified public snapshot in a NEW directory")
-    out = parser.parse_args().out
+    cms = parser.add_mutually_exclusive_group()
+    cms.add_argument("--check-cms", action="store_true", help="Download and verify CMS FY2024")
+    cms.add_argument("--cms-file", type=Path, help="Verify a local CMS FY2024 CSV")
+    args = parser.parse_args()
+    out = args.out
+    if args.check_cms or args.cms_file:
+        html = git("show", REPORTS + ":atlas.html")
+        if args.check_cms:
+            from urllib.request import urlopen
+            url = ("https://data.cms.gov/sites/default/files/2026-10/"
+                   "46b1f5a0-a9dd-4431-beee-2ee7194b4135/CostReport_2024_Final.csv")
+            with urlopen(url, timeout=45) as response:
+                raw = response.read(4153390)
+        else:
+            raw = args.cms_file.read_bytes()
+        check_cms(raw, html)
+        if not out:
+            return
     if out and (out.exists() or out.is_symlink()):
         parser.error("Choose a new destination")
     with TemporaryDirectory() as folder:
