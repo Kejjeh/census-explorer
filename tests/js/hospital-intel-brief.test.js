@@ -47,7 +47,7 @@ async function readZip(blob){
 test('brief keeps nominal certificate finances and site counts separate and escapes text',()=>{
   const {data,m}=example(),d=brief.snapshot(data,'012',m);
   assert.equal(d.a.share,1/3);assert.equal(d.y.margin,-.1);assert.equal(d.flags.length,1);
-  assert.match(d.scope,/2 currently linked sites/);assert.match(d.marginText,/fell by 13.00 percentage points/);
+  assert.match(d.scope,/2024 filing linked to 2 currently linked sites/);assert.match(d.marginText,/fell by 13.00 percentage points/);
   const html=brief.markup(d);
   assert.match(html,/=A&amp;B &lt;Center&gt;/);assert.doesNotMatch(html,/javascript:|<Center>|undefined|NaN/);
   assert.match(html,/90 – 180/);assert.match(html,/71.0%/);assert.match(html,/62.0%/);
@@ -89,9 +89,10 @@ test('export package relationships resolve, Excel values stay typed and scenario
   assert.match(x.get('xl/worksheets/sheet1.xml'),/=A&amp;B &lt;Center&gt;/);
   assert.match(x.get('xl/worksheets/sheet2.xml'),/r="C17" s="2"><v>120<\/v>/);
   assert.match(x.get('xl/worksheets/sheet2.xml'),/r="B17"[^>]*t="inlineStr"[^>]*><is><t[^>]*>012<\/t>/);
-  assert.match(x.get('xl/worksheets/sheet3.xml'),/r="G16" s="4"><v>-0.1<\/v>/);
+  assert.match(x.get('xl/worksheets/sheet3.xml'),/r="H16" s="4"><v>-0.1<\/v>/);
+  assert.match(x.get('xl/worksheets/sheet3.xml'),/r="C16" s="2"><v>2<\/v>/);assert.doesNotMatch(x.get('xl/worksheets/sheet3.xml'),/r="C14"/);
   assert.equal([...p.keys()].filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).length,4);
-  assert.match(p.get('ppt/slides/slide2.xml'),/2 currently linked sites/);
+  assert.match(p.get('ppt/slides/slide2.xml'),/2024 filing linked to 2 currently linked sites/);
   assert.match(p.get('ppt/slides/slide3.xml'),/62.0%/);
   assert.match(p.get('ppt/slides/slide4.xml'),/Trial &lt;5&gt;/);
 });
@@ -107,9 +108,9 @@ test('brief, workbook and deck show selected filing estimate independently of sc
     const sheets=await readZip(brief.workbook(d));
     assert.match(sheets.get('xl/worksheets/sheet1.xml'),pattern);
     const filings=sheets.get('xl/worksheets/sheet3.xml');
-    if(narrow===null)assert.doesNotMatch(filings,/r="L16" s="4"/);
-    else assert.ok(filings.includes('r="L16" s="4"><v>'+d.commercialShare+'</v>'));
-    assert.doesNotMatch(filings,/r="L15" s="4"/);
+    if(narrow===null)assert.doesNotMatch(filings,/r="M16" s="4"/);
+    else assert.ok(filings.includes('r="M16" s="4"><v>'+d.commercialShare+'</v>'));
+    assert.doesNotMatch(filings,/r="M15" s="4"/);
     assert.match((await readZip(brief.deck(d))).get('ppt/slides/slide2.xml'),pattern);
   }
 });
