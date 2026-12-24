@@ -9,7 +9,7 @@
 <div class="line"><div class="buttons"><button id="tab0" aria-pressed="true">Filing outlook</button><button id="tab1" aria-pressed="false">Audited maturities</button></div><button class="accent" id="export">Download filtered CSV ↓</button></div></div></header>
 <main>
 <section class="panel"><div class="line"><h3>Scenario assumptions</h3><div class="buttons" id="presets"><button data-i="0">Flat</button><button data-i="1">Cost pressure</button><button data-i="2">Reimbursement recovery</button><button data-i="3">Remove targeted grants</button></div></div>
-<div class="controls" id="controls"></div><label class="muted">Growth timing <select id="timing"><option value="elapsed">Elapsed fiscal years from each report (proposed)</option><option value="bridge">Flat 2025 bridge, growth from fiscal 2026 (original)</option></select></label><div class="muted" id="explain"></div></section>
+<div class="controls" id="controls"></div><label class="muted">Growth timing <select id="timing"><option value="elapsed">Elapsed fiscal years from each report (default)</option><option value="bridge">Flat 2025 bridge, growth from fiscal 2026 (original)</option></select></label><div class="muted" id="explain"></div></section>
 <div id="screen"><div class="stats" id="stats" aria-live="polite"></div><p class="muted" id="coverage"></p>
 <div class="two"><section class="panel" id="directory"><h3>Explore filings</h3>
 <select id="filter" aria-label="Cohort"></select><input id="query" type="search" placeholder="Filer, site, county or code" aria-label="Search filings"><select id="sort" aria-label="Sort"><option value="gap">Largest operating gap</option><option value="alpha">Hospital name</option><option value="bridge">Largest cash injection</option></select>
@@ -29,7 +29,7 @@
 <script>'use strict';
 // All amounts are nominal USD. Keep certificate inputs separate from consolidated audits.
 const FiveYear=(()=>{
- // timing 'elapsed' (proposed default) compounds growth over every fiscal year since the base report ends.
+ // timing 'elapsed' (default) compounds growth over every fiscal year since the base report ends.
  // timing 'bridge' reproduces the original method: a flat 2025 bridge year, growth from fiscal 2026.
  const base={pay:0,cost:0,cut:0,capital:100,reserve:30,timing:'elapsed'};
  const TIMINGS=['elapsed','bridge'];

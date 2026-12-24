@@ -1,7 +1,7 @@
 'use strict';
 // All amounts are nominal USD. Keep certificate inputs separate from consolidated audits.
 const FiveYear=(()=>{
- // timing 'elapsed' (proposed default) compounds growth over every fiscal year since the base report ends.
+ // timing 'elapsed' (default) compounds growth over every fiscal year since the base report ends.
  // timing 'bridge' reproduces the original method: a flat 2025 bridge year, growth from fiscal 2026.
  const base={pay:0,cost:0,cut:0,capital:100,reserve:30,timing:'elapsed'};
  const TIMINGS=['elapsed','bridge'];
