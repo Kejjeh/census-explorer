@@ -2,6 +2,8 @@
 
 Use this guide for Codex, Claude Code and human review. The hospital application lives in the Census Explorer repository. The [workbench](https://github.com/Kejjeh/census-explorer/tree/review/atlas-workbench) holds active development in [draft PR 8](https://github.com/Kejjeh/census-explorer/pull/8). Check GitHub for current status, reviews and checks. The original PR description predates the financial modules. The [handoff](HANDOFF.md) tracks analytical decisions and release limits.
 
+For an exact reconstruction of the public release, the source map and read-only PR monitoring, see [Baseline and handoff](BASELINE.md). The hospital preview below includes work under review.
+
 ## Start in a fresh terminal
 
 Use Git, Python 3.11+ and Node 24. Choose a short parent directory on Windows. A normal clone downloads the published history used for staging. The preview does not need a database, credentials, npm install, previous conversation or local data cache.

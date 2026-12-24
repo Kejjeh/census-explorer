@@ -110,3 +110,5 @@ Escalate to Opus: measures, denominators, universes and uncertainty; `compare.py
 geography joins and boundary vintages; `sentinels.py`; provenance, manifests and project pinning;
 `site.py` output contract; hospital registry rules; anything that conflicts with `AGENTS.md`
 or `docs/DATA_HANDLING.md`. Per `AGENTS.md`, state the files and why before editing more than two.
+
+For hospital branch ownership, financial safeguards and correction limits, follow the [shared decision log](docs/platform/DECISIONS.md). Keep release approval separate from verification.

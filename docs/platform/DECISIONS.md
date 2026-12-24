@@ -32,3 +32,13 @@ Prefer explicit denominators over a single distress score. Hold out uncertain pr
 Use a broad mixed managed-care revenue proxy by default. Retain the narrow component and make product attribution a local sensitivity. Never apply these filing categories to SPARCS primary coverage or to plan eligibility. Use [both definitions](MIX.md) on common observations for inference.
 
 The [support test](SUSTAINABILITY.md) uses observed reconciled VAP plus VAPAP amounts. Government grants are an alternative stress case. Unknown support prevents a claim of independence. Spending ceilings are explicit assumptions. No patient records, raw statements, payment archives, unrounded private calculations or databases were added to Pages. The owner's authorization covers derived public hospital summaries and visualizations. Continue to preserve prior release integrity.
+
+## 2026-12-15 — Hospital source and handoff pilot
+
+Use `review/atlas-workbench` as the integration base until the owner approves a transition. Keep the [historical release replay](BASELINE.md) independent of development changes. Verify identity, financial methods and release candidates against the specific reviewed commits. Use this log for material decisions, PRs for evidence and unresolved questions, and separate checkouts for concurrent edits. Draft status, matching bytes and passing tests each establish different facts. None grants permission to publish.
+
+## 2026-12-15 — Hospital PR ownership
+
+Use `review/atlas-workbench` as the development base pending an owner decision. Claude owns its implementation branches. Codex maintains shared verification and governance on its own branches. Each author addresses independent findings on their own branch only. Link this log from the PR and identify the actual base and head. Record evidence, limitations, checks and unresolved decisions. After two correction rounds escalate to Joshua. Never infer approval from a label, shared account, matching bytes or passing CI.
+
+A current financial review must distinguish missing observations from zero, preserve period and entity boundaries, and separate revenue, cash, advances, recoupments, settlements, capital and modeled scenarios. The five-year default remains open. Release, merge and spending decisions stay with Joshua.
