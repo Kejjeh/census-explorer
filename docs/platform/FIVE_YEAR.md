@@ -27,9 +27,9 @@ The [NY 2024 ICR archive](https://health.data.ny.gov/Health/Hospital-Cost-Report
 
 [Archive pins](../../config/ny_icr_payers.json), [dictionary pins](../../config/ny_icr_dictionary.json), [ICR extraction](../../census_explorer/statewide.py) and [definitions](ACCOUNTS.md). Annual account checks include patient, operating and net income identities and a balance check. Targeted grants use 37/193 and 37/196, with program splits and grant and other-revenue subtotals checked. The verified positive sum is $205,517,343 across 39 reports. A singleton disclosed amount can enter even if its sibling is absent. Avoid adding parent grants or subtracting DPT. Other targeted funds may be embedded in patient revenue. The [audited pilot](LEDGER.md) has its own definitions and scopes.
 
-In the [model](../../census_explorer/five_year.js), annual net patient revenue equals base net multiplied by (1 + reimbursement growth) raised to the modeled year index, 1 through 5. This represents uniform realized yield at fixed volume and mix. Expense compounds similarly. Other revenue stays nominally flat, including aid, minus the selected fraction of the disclosed base targeted line in each year. Neither a cumulative percentage cut nor an assumption that DPT disappears is applied. Operating gap is max(0, expenses less revenue) for each filing and year. No surplus transfers, discounting or inflation adjustment. Uplift divides this gap by modeled net patient revenue.
+In the [model](../../census_explorer/five_year.js), annual net patient revenue equals base net multiplied by (1 + reimbursement growth) raised to the number of fiscal years elapsed since the base report ends. A report ending in 2024 reaches the fiscal year ending 2026 after 2 years and 2030 after 6. A report ending in March 2025 reaches them after 1 and 5. This elapsed-year timing is the proposed default since the [timing revision](#growth-timing-revision). The original flat-bridge method, exponents 1 through 5 for every filing, remains selectable. This represents uniform realized yield at fixed volume and mix. Expense compounds similarly. Other revenue stays nominally flat, including aid, minus the selected fraction of the disclosed base targeted line in each year. Neither a cumulative percentage cut nor an assumption that DPT disappears is applied. Operating gap is max(0, expenses less revenue) for each filing and year. No surplus transfers, discounting or inflation adjustment. Uplift divides this gap by modeled net patient revenue.
 
-Cash paths require nonnegative observed cash, depreciation, purchases and principal. 120 qualify. The other 44 lack principal, including 27 also lacking depreciation and purchases. A 2024 fiscal end receives one flat carry year into 2025 at observed capex and principal, with any deficit carried forward. March 2025 needs none. These are years ending 2026–30, not calendar periods or observed 2025 results. No retrospective allocation is included outside the five model years.
+Cash paths require nonnegative observed cash, depreciation, purchases and principal. 120 qualify. The other 44 lack principal, including 27 also lacking depreciation and purchases. A 2024 fiscal end receives one carry year into 2025 at observed capex and principal, with any deficit carried forward. Under elapsed timing, the carry year includes one year of reimbursement and expense growth. Under the original bridge it is flat. In both, the targeted withdrawal and capital spending share start in fiscal 2026. March 2025 needs none. These are years ending 2026–30, not calendar periods or observed 2025 results. No retrospective allocation is included outside the five model years.
 
 Cash movement approximates operating result plus base depreciation less scaled historical purchases and repeated historical principal. Interest remains embedded to the extent expensed. The cash proxy omits nonoperating items, working capital, grant timing, refinancing and changes in receivables. The year-end injection tops up carried cash to the selected reserve in days of modeled expenses divided by 365. The no-new-cash column omits all such injections. Cash can be restricted and capex can be externally funded. Neither purchases nor historical principal is a verified future requirement. **Never add operating and liquidity gaps.** A sustainable public contribution remains unidentified.
 
@@ -37,16 +37,30 @@ Cash movement approximates operating result plus base depreciation less scaled h
 
 All 164 filings, with the final column limited to the 120 complete paths. Assumptions are stress tests without probabilities. The default 30-day reserve and 100% purchases are editable.
 
+Elapsed-year timing (proposed default). Flat and withdrawal cases do not depend on timing.
+
 | Annual net yield / expense change | 2030 operating losses | Five-year operating gap | Five-year cash injection |
 |---|---:|---:|---:|
 | Flat | 66 | $9.164B | $15.107B |
 | Flat, remove targeted lines | 72 | $9.948B | $15.924B |
-| +2% / +4% | 145 | $36.830B | $39.791B |
-| +4% / +2% | 26 | $4.917B | $10.891B |
+| +2% / +4% | 148 | $50.409B | $54.413B |
+| +4% / +2% | 19 | $4.032B | $9.314B |
+| +2% / +4%, original flat bridge | 145 | $36.830B | $39.791B |
+| +4% / +2%, original flat bridge | 26 | $4.917B | $10.891B |
 
-Full targeted withdrawal moves Arnot Ogden, Bertrand Chaffee, Brooks-TLC, Canton-Potsdam, Rome Memorial and St James from coverage into loss. The incremental annual gap is $156,821,389. The other $48,695,954 of the removed amount reduces existing surpluses without creating a gap. In recovery 25 of the 26 remaining loss filings have prior repeated losses, but only 17 have an exact directory link. These results prioritize entity review. They are not a budget request or a ranking of individual campuses.
+Full targeted withdrawal moves Arnot Ogden, Bertrand Chaffee, Brooks-TLC, Canton-Potsdam, Rome Memorial and St James from coverage into loss. The incremental annual gap is $156,821,389. The other $48,695,954 of the removed amount reduces existing surpluses without creating a gap. In recovery 18 of the 19 remaining loss filings have prior repeated losses, but only 12 have an exact directory link. Under the original bridge the figures were 25 of 26, and 17. These results prioritize entity review. They are not a budget request or a ranking of individual campuses.
 
 One-year backtest of the flat operating assumption requires adjacent complete dates and the same full certificate. For 2023, 111/162 loss classifications were correct, 18 actual losses were missed and median absolute error was $12,965,911.50. For 2024 the same metrics were 123/160, 8 and $14,391,977.50. No calibration claim for five-year outcomes, hypothetical interventions or cash paths follows. Independent DuckDB calculations replicated the base loss total and withdrawal and recovery counts. The Python test checks the JavaScript cash path using the maximum cumulative reserve deficit, separate from the annual injection algorithm.
+
+### Growth timing revision
+
+Review checkpoint · 2026-12-15. This is a methodology revision, not a data correction. It awaits the owner's decision.
+
+The original method held 2025 flat and applied growth exponents 1 through 5 to the fiscal years ending 2026 through 2030. A filing that ended in 2024 therefore reached fiscal 2026 with one year of growth, although two fiscal years had passed. The proposed default counts the elapsed fiscal years from each actual report end: 162 filings end in 2024 (2 to 6 years) and 2 end in March 2025 (1 to 5 years). Choose the method with the page's *Growth timing* control or with `timing:'bridge'|'elapsed'` in `FiveYear.model`. The comparison CSV keeps the original bridge results in `pressure_bridge_*` and `recovery_bridge_*` columns.
+
+[five_year_timing_impact.csv](evidence/five_year_timing_impact.csv) lists every filing before and after, for both growth cases. Flat and withdrawal results are identical under both methods. Under +2% / +4%, the 2030 losses rise from 145 to 148: Huntington, Mount St Mary's and Samaritan turn to losses. Under +4% / +2%, the losses fall from 26 to 19: Good Samaritan of Suffern, Mercy, Mount Sinai Brooklyn, Nathan Littauer, Our Lady of Lourdes, Richmond University and St Joseph turn to surpluses. The largest changes in the five-year gap under pressure are NewYork-Presbyterian ($1.378B to $2.365B), Memorial ($1.058B to $1.803B) and Montefiore ($1.089B to $1.809B). Rebuild the table with `node census_explorer/five_year_impact.cjs`. It reads the earlier engine from commit 3d0b4c8.
+
+The per-hospital Intelligence projection ([PROJECTION.md](PROJECTION.md)) labels 2025–29 as the successive reporting cycles after ICR 2024. It already starts growth one cycle after the base and is not changed.
 
 ### Separate consolidated maturity review
 

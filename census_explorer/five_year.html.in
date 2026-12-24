@@ -9,7 +9,7 @@
 <div class="line"><div class="buttons"><button id="tab0" aria-pressed="true">Filing outlook</button><button id="tab1" aria-pressed="false">Audited maturities</button></div><button class="accent" id="export">Download filtered CSV ↓</button></div></div></header>
 <main>
 <section class="panel"><div class="line"><h3>Scenario assumptions</h3><div class="buttons" id="presets"><button data-i="0">Flat</button><button data-i="1">Cost pressure</button><button data-i="2">Reimbursement recovery</button><button data-i="3">Remove targeted grants</button></div></div>
-<div class="controls" id="controls"></div><div class="muted" id="explain"></div></section>
+<div class="controls" id="controls"></div><label class="muted">Growth timing <select id="timing"><option value="elapsed">Elapsed fiscal years from each report (proposed)</option><option value="bridge">Flat 2025 bridge, growth from fiscal 2026 (original)</option></select></label><div class="muted" id="explain"></div></section>
 <div id="screen"><div class="stats" id="stats" aria-live="polite"></div><p class="muted" id="coverage"></p>
 <div class="two"><section class="panel" id="directory"><h3>Explore filings</h3>
 <select id="filter" aria-label="Cohort"></select><input id="query" type="search" placeholder="Filer, site, county or code" aria-label="Search filings"><select id="sort" aria-label="Sort"><option value="gap">Largest operating gap</option><option value="alpha">Hospital name</option><option value="bridge">Largest cash injection</option></select>
@@ -19,7 +19,7 @@
 <section class="panel" id="audited" hidden><div class="line"><h2>Audited cash and principal</h2><select id="issuer" aria-label="Audit group"></select></div><div id="auditDetail"></div></section>
 <details class="panel"><summary>Evidence, model choices and historical accuracy</summary>
 <p>All amounts are nominal. Each of 164 usable NY Institutional Cost Reports appears once. The 2024 archive also includes Rockefeller University Hospital, code 7002031, which lacks net patient revenue and volume. Financial flags are a loss in 2024, losses in at least two complete reports during 2022–24, or a current ratio below one. The wider watchlist also includes verified VAP or VAPAP lines and April 2026 inpatient safety-net add-ons. These flags do not establish official distress status.</p>
-<p>Report years can end in different months. Start from the audited 2024 ICR. For periods ending in 2024 carry a flat year of cash movement into 2025. A 2025 year-end filing needs no roll. Growth and withdrawal start in fiscal 2026. Net patient revenue grows at fixed volume and mix. Expenses grow independently. Other revenue stays flat except for a recurring cut to separately identified targeted grants. Unknown support is untouched. No extra DPT deduction is made.</p>
+<p>Report years can end in different months. Start from the audited 2024 ICR. For periods ending in 2024 carry one year of cash movement into 2025 with no policy change. A 2025 year-end filing needs no roll. By default growth compounds from the base report, so a 2024 base reaches fiscal 2026 after two years and fiscal 2030 after six. The original method, still selectable, kept 2025 flat and started growth in fiscal 2026. Targeted withdrawal and the capital spending share start in fiscal 2026 in both. Net patient revenue grows at fixed volume and mix. Expenses grow independently. Other revenue stays flat except for a recurring cut to separately identified targeted grants. Unknown support is untouched. No extra DPT deduction is made.</p>
 <p>Operating gap is the sum of annual losses with no credit for profitable years. Estimated cash movement is operating income plus reported depreciation less assumed purchases and principal. Purchases scale from the filing. Principal repeats the historic payment. No incremental borrowing, working-capital changes, capital grants or refinancing are assumed. Positive balances carry forward. The cash injection restores the selected expense-day reserve at each year-end. Never add it to the operating gap. Neither figure establishes an award, insolvency or closure risk.</p>
 <p>Holding operating results flat produced median absolute one-year errors of $12.97M for 162 comparable 2023 filings and $14.39M for 160 in 2024. It missed 18 and 8 losses respectively. These are conditional stress tests. Annual errors cannot be converted into five-year confidence bounds.</p>
 <p><a href="https://health.data.ny.gov/Health/Hospital-Cost-Report-Audited-Data-2024/whw3-ek2d">NY source</a> · <a href="https://github.com/Kejjeh/census-explorer/blob/review/atlas-workbench/docs/platform/FIVE_YEAR.md">Methods and limitations</a> · <a href="https://github.com/Kejjeh/census-explorer/tree/review/atlas-workbench/docs/platform/evidence">Evidence tables</a></p></details>
@@ -95,6 +95,7 @@ function draw(){
  $('tab0').setAttribute('aria-pressed',!view);$('tab1').setAttribute('aria-pressed',!!view);
  $('screen').hidden=!!view;$('audited').hidden=!view;$('presets').style.display=view?'none':'flex';
  $('export').textContent=view?'Download audit CSV ↓':'Download filtered CSV ↓';
+ $('timing').value=o.timing;
  for(const [k] of options){$(k).value=o[k];$('out'+k).textContent=o[k]+(k==='reserve'?'':'%');$('lab'+k).hidden=!!view&&k!=='capital'}
  for(const b of $('presets').children)b.setAttribute('aria-pressed',options.every(([k])=>o[k]===sets[b.dataset.i][k]));
  $('explain').textContent=view?'Separate audit groups. Repeat 2025 operating cash, vary purchases and deduct scheduled principal. Zero reserve. No filing-level shocks applied.':'Compound the two annual growth rates at fixed volume. The grant cut applies once per year using the same disclosed amount. Spending is a percentage of historical purchases.';
@@ -104,7 +105,8 @@ for(const [k] of options)$(k).oninput=()=>{o[k]=+$(k).value;draw()};
 for(const k of ['query','filter','sort'])$(k).oninput=()=>{$('list').scrollTop=0;screen()};
 $('issuer').onchange=audit;
 $('list').onclick=e=>{const b=e.target.closest('button');if(b){selected=b.dataset.code;for(const x of $('list').children)x.setAttribute('aria-pressed',x===b);focusRow()}};
-$('presets').onclick=e=>{if(e.target.dataset.i!=null){o={...sets[e.target.dataset.i]};draw()}};
+$('presets').onclick=e=>{if(e.target.dataset.i!=null){o={...sets[e.target.dataset.i],timing:o.timing};draw()}};
+$('timing').onchange=()=>{o.timing=$('timing').value;draw()};
 $('tab0').onclick=()=>{view=0;draw()};$('tab1').onclick=()=>{view=1;draw()};
 $('export').onclick=()=>{
  const list=view?audits.flatMap(h=>FiveYear.audit(h,o).map(t=>({entity:h.entity,source:h.url,scope:h.scope,cash:h.cash,cfo:h.cfo,capital_pct:o.capital,...t}))):

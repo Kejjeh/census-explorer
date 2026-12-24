@@ -14,6 +14,13 @@ const out=rows.map(r=>{
   row[name+'_5y_operating_gap']=Math.round(p.gap);
   row[name+'_5y_cash_injection']=p.ready?Math.round(p.bridge):null;
  }
+ // The original flat-2025-bridge method, kept for comparison. Flat and withdrawal cases do not depend on timing.
+ for(const name of ['pressure','recovery']){
+  const p=f.model(r,{...f.base,...scenarios[name],timing:'bridge'});
+  row[name+'_bridge_2030_operating']=Math.round(p.years[4].operating);
+  row[name+'_bridge_5y_operating_gap']=Math.round(p.gap);
+  row[name+'_bridge_5y_cash_injection']=p.ready?Math.round(p.bridge):null;
+ }
  return row;
 });
 const cell=v=>v==null?'':typeof v==='string'?'"'+v.replaceAll('"','""')+'"':String(v);
