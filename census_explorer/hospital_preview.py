@@ -1,6 +1,7 @@
 """Stage the hospital site from the repository without publishing or reading private data."""
 import argparse
 import os
+import re
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -8,9 +9,33 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = 'f14778b0fc83c0294f7f52538ded038a501c2909'
+# The four comparison pages load shared scripts and styles from the site root.
+LEGACY = ['hospital-compare.css', 'hospital-compare.js', 'hospital-data.js', 'hospital-peers.css',
+          'hospital-peers.js', 'hospital-scorecard.js', 'hospital-systems.css', 'hospital-systems.js',
+          'hospital-visuals.js']
 PUBLIC = ['atlas.html', 'data/hospitals', 'data/geography/county.json',
           'hospital-compare.html', 'hospital-systems.html', 'hospital-peers.html',
-          'hospital-scorecard.html', 'hospitals']
+          'hospital-scorecard.html', 'hospitals', *LEGACY]
+# Links to the Census Explorer home are expected to be absent from this hospital-only preview.
+OMITTED = {'', './', '../', 'index.html', '../index.html'}
+REFERENCE = re.compile(r'(?:src|href)="([^"]+)"')
+
+
+def missing_references(dest):
+    """Local src/href targets in staged HTML that do not exist, as (page, target) pairs."""
+    missing = []
+    for page in sorted(dest.rglob('*.html')):
+        for target in REFERENCE.findall(page.read_text('utf8')):
+            target = target.split('#')[0].split('?')[0]
+            if (target in OMITTED or '${' in target or "'+" in target or ':' in target
+                    or target.startswith(('/', '//'))):
+                continue
+            resolved = (page.parent/target).resolve()
+            if target.endswith('/'):
+                resolved = resolved/'index.html'
+            if not resolved.is_relative_to(dest.resolve()) or not resolved.exists():
+                missing.append((str(page.relative_to(dest)), target))
+    return missing
 
 
 def git(repo, *args):
@@ -50,6 +75,9 @@ def stage(repo, out, fetch=False):
                      'intelligence/ledger.html','intelligence/five-year.html'):
             if not (dest/name).is_file():
                 raise ValueError('Missing '+name)
+        gaps = missing_references(dest)
+        if gaps:
+            raise ValueError('Staged pages reference missing files: '+', '.join(f'{a} -> {b}' for a, b in gaps[:10]))
         subprocess.run(['node', str(ROOT/'tests/verify_financial.cjs'), str(dest), str(dest)],
                        check=True, cwd=dest)
         dest.rename(out)
