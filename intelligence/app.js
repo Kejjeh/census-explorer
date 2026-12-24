@@ -29,11 +29,15 @@ const spaces=[
 ];
 const extended={support:['history','quality','funding','accounts'],mix:['quality'],disclosures:[],accounts:['accounts'],funding:['funding'],projection:['accounts'],benchmarks:['benchmarks','contracts'],evidence:['evidence'],executive:['accounts','history','quality'],studio:['accounts','history','quality']};
 let data,m,id,view,choices,serviceList,serviceID='',sigYear=2024,sigKind='all',sigOnly=true,level=.8,seq=0;
-const site=()=>data.sites[id],cert=()=>site().certificate,filing=y=>data.icr[y]?.[cert()],total=y=>data.mix[y]?.[id]?.[0];
+const site=()=>data.sites[id],cert=()=>site().certificate,covered=y=>AtlasLinks.covers(id,y),filing=y=>covered(y)?data.icr[y]?.[cert()]:undefined,total=y=>data.mix[y]?.[id]?.[0];
 const count=(k,v)=>v?Object.values(data.sites).filter(r=>r[k]===v).length:0;
 const yrLink=(y,k='icrSources')=>`<a href="${esc(data[k][y])}">${y}</a>`;
 const siteLabel=(n,modifier='')=>n+' '+modifier+(n===1?'site':'sites');
-const scope=()=>`<p class="muted">NY ICR · Certificate ${esc(cert()||'unlinked')} · ${siteLabel(count('certificate',cert()),'current ')}. Each filing covers the entire certificate. Links reflect the current directory.</p>`;
+// Scope is stated per filing year. Today's site count is not the reporting scope of an earlier filing.
+const linkScope=(y=2024)=>{if(!cert())return 'No period-valid certificate filing';const t=AtlasLinks.describe(id,cert(),y,data);return t[0].toUpperCase()+t.slice(1)};
+const linkedSites=y=>!cert()||!covered(y)?'Withheld':num(AtlasLinks.linked(cert(),y,data).n||null);
+const scopeChanges=()=>{const c=cert()&&AtlasLinks.changes(cert(),2010,2024,data);return c?` Current directory sites linked to this certificate's filing change by year (${esc(c)}). Each year's row shows its own count.`:''};
+const scope=()=>`<p class="muted">NY ICR · Certificate ${esc(cert()||'withheld')} · ${esc(linkScope())}.${scopeChanges()} Each filing covers the entire certificate. A directory link does not show which campuses a filing's amounts belong to.${AtlasLinks.note(id)?' '+esc(AtlasLinks.note(id)):''}</p>`;
 function plot(label,rows,fmt,refLabel){
  const vals=rows.flatMap(r=>r.slice(1)).filter(finite);
  if(!vals.length)return '<p>No reportable history.</p>';
@@ -72,7 +76,7 @@ function overview(){
    pair(card('Site · 2009–24','Inpatient activity',plot('Discharges',rows,num)+link('outlook','View projection ranges')),
      card('Certificate · 2010–24','Patient service margin',plot('Filing',margins,pct,'NY median filing')+link('finance','Explore financial pressure')))+
    `<div class="widegrid">${card('2024 · Reporting scope','One hospital, three reporting levels',
-     line('Hospital site',esc(site().name)+' · '+id)+line('NY operating certificate',esc(cert()||'Missing')+' · '+siteLabel(count('certificate',cert())))+
+     line('Hospital site',esc(site().name)+' · '+id)+line('NY operating certificate',esc(cert()||site().hfisCertificate&&site().hfisCertificate+' · financial link withheld'||'Missing')+' · '+(cert()?linkScope():esc(AtlasLinks.note(id))))+
      line('CMS provider',esc(site().ccn||'Missing')+' · '+siteLabel(count('ccn',site().ccn)))+
      '<p class="muted">A multi-site filing cannot be assigned in full to one campus. The annual median uses one observation per verified filing with positive revenue.</p>'+
      `<div class="profileline"><a href="../atlas.html#profile/${id}">Hospital profile ↗</a>${link('services','Service history')}${link('brief','Executive brief')}</div>`)}
@@ -80,7 +84,7 @@ function overview(){
      `<p>${screen.filter(r=>r.kind==='volume').length} discharge movements and ${screen.filter(r=>r.kind==='margin').length} margin changes stood out against similar organizations or their own history.</p>
      <p>Check reporting changes, openings and mergers before attributing a cause.</p>
      <button data-tab="signals">Open signals →</button>`,'feature')}</div>`+
-   '<details class="card"><summary>Annual chart values and sources</summary>'+table(['Year','Stays','Filing margin','Median margin'],rows.slice().reverse().map(([y,v])=>[yrLink(y,'sparcsSources'),num(v),pct(margin(filing(y))),pct(margins.find(r=>r[0]===y)?.[2])]))+scope()+'</details>';
+   '<details class="card"><summary>Annual chart values and sources</summary>'+table(['Year','Stays','Filing margin','Linked sites','Median margin'],rows.slice().reverse().map(([y,v])=>[yrLink(y,'sparcsSources'),num(v),pct(margin(filing(y))),y<2010?'—':linkedSites(y),pct(margins.find(r=>r[0]===y)?.[2])]))+scope()+'</details>';
 }
 function finance(){
  const a=filing(2024),r=m.risk,caseRow=r.sites[cert()],rows=data.reports[site().ccn]||[],cms=rows.length===1?rows[0]:null;
@@ -106,8 +110,8 @@ function finance(){
      '<small>Baseline uses historical loss transitions. The final year is shown separately because model performance varies over time.</small>'),
      card('Ridge logistic regression','What shaped the estimate?',drivers+table(['Risk band','Filings','Predicted','Observed'],r.calibration.map(b=>[num(100*b.lo)+'–'+num(100*b.hi)+'%',b.n,pct(b.predicted),pct(b.observed)]))))+
    card('NY ICR · Certificate '+esc(cert()),esc(a?.name||'Filing history'),scope()+
-   table(['Year','Revenue','Expenses','Service result','Margin','Assets','Liabilities'],yrs().reverse().map(y=>{
-     const f=filing(y);return [yrLink(y),cash(f?.net),cash(f?.expense),cash(f?.result),pct(margin(f)),cash(f?.assets),cash(f?.liabilities)];
+   table(['Year','Linked sites','Revenue','Expenses','Service result','Margin','Assets','Liabilities'],yrs().reverse().map(y=>{
+     const f=filing(y);return [yrLink(y),linkedSites(y),cash(f?.net),cash(f?.expense),cash(f?.result),pct(margin(f)),cash(f?.assets),cash(f?.liabilities)];
    }))+'<small>Nominal dollars. General Fund assets and liabilities are from Exhibit 23. Revenue classifications and reporting boundaries can change across filings.</small>');
 }
 function signals(){
@@ -117,7 +121,7 @@ function signals(){
    <label>Measure<select id="sigKind">${opts([['all','Both measures'],['volume','Site discharges'],['margin','Certificate margin']],sigKind)}</select></label>
    <label>Show<select id="sigOnly">${opts([[1,'Flagged changes'],[0,'All eligible changes']],+sigOnly)}</select></label></div>`;
  const rows=list.map(a=>{
-   const siteLevel=a.kind==='volume',names=siteLevel?[a.id]:Object.keys(data.sites).filter(k=>data.sites[k].certificate===a.id);
+   const siteLevel=a.kind==='volume',names=siteLevel?[a.id]:Object.keys(data.sites).filter(k=>data.sites[k].certificate===a.id&&AtlasLinks.covers(k,a.year));
    const key=siteLevel?'PFI ':'Certificate ',format=siteLevel?num:pct,signedChange=v=>siteLevel?signed(v,pct):pp(v);
    const pick=names.length===1?`<button class="link" data-focus="${names[0]}" data-target="${siteLevel?'outlook':'finance'}">${esc(a.name)}</button>`:
      esc(a.name)+(names.length?' · '+siteLabel(names.length,'linked '):' · no current site');
@@ -166,7 +170,7 @@ function outlook(){
  `<a href="../models/#site=${id}&amp;view=volume">Compare regression, trees and nearest neighbors ↗</a>`);
 }
 function serviceView(raw,ref){
- const series=yrs().map(y=>[y,raw[y]?.[cert()]]),now=series.at(-1)[1],prev=series.at(-2)[1];
+ const series=yrs().map(y=>[y,covered(y)?raw[y]?.[cert()]:undefined]),now=series.at(-1)[1],prev=series.at(-2)[1];
  const records=Object.values(raw[2024]||{}).filter(r=>finite(r[0]));
  const share=(v,i)=>ratio(v?.[1]?.[i],v?.[0]);
  const payers=data.groups,med=payers.indexOf('Medicaid');
@@ -177,7 +181,7 @@ function serviceView(raw,ref){
    stats(stat('Reported '+units,num(now?.[0]),'2024 · certificate'),stat('Annual change',signed(diff(now?.[0],prev?.[0])),'2023 to 2024'),stat('Medicaid share',pct(share(now,med)),'Of filed '+units),stat('Reporting certificates',num(records.length),'2024 · selected measure'))+
    pair(card('Certificate '+esc(cert()),'Annual '+units,plot('Reported '+units,series.map(([y,r])=>[y,r?.[0]]),num)),
     card('2024 · Share of '+units,'Payer breakdown',table(['Payer','Count','Share','Median share'],payers.map((k,i)=>[esc(k),num(now?.[1]?.[i]),pct(share(now,i)),pct(median(records.map(r=>share(r,i))))]))+'<small>Median across available certificate shares. Missing groups and rounding can keep shares from adding to 100%.</small>'))+
-   card('Filing history',esc(ref.label),table(['Year','Filed total',...payers],series.slice().reverse().map(([y,r])=>[yrLink(y),num(r?.[0]),...payers.map((_,i)=>num(r?.[1]?.[i]))])));
+   card('Filing history',esc(ref.label),table(['Year','Linked sites','Filed total',...payers],series.slice().reverse().map(([y,r])=>[yrLink(y),linkedSites(y),num(r?.[0]),...payers.map((_,i)=>num(r?.[1]?.[i]))])));
 }
 function methods(){
  return card('Sources and methods','What does each number cover?',

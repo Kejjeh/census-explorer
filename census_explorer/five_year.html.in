@@ -57,9 +57,9 @@ function focusRow(){
  const missing=['capex','depreciation','capitalPrincipal','cash'].filter(k=>h[k]==null).map(k=>({capex:'purchases',capitalPrincipal:'principal'})[k]||k);
  $('focus').innerHTML='<div class="stamp">ICR '+h.code+' · PERIOD ENDED '+h.end+'</div><h2>'+esc(h.filer)+'</h2>'+
  '<div class="tags">'+h.flags.map(x=>'<span>'+x+'</span>').join('')+'</div>'+
- '<p class="muted">'+(h.link==='exact'?h.sites+' linked site(s)':h.link==='suffix review'?'Certificate suffix differs. No campus assignment.':'No exact site match.')+' · Current ratio '+(h.ratio==null?'—':h.ratio.toFixed(2))+' · Targeted grants '+cash(h.target)+' · Reported cash '+cash(h.cash)+'</p>'+
+ '<p class="muted">'+(h.link!=='exact'?(h.link==='suffix review'?'Certificate suffix differs. No campus assignment.':'No exact site match.'):h.scope==='campus'?'2024 filing linked to 1 current directory site (a directory match, not proof of campus-only amounts)':h.scope==='consolidated'?'2024 filing linked to '+h.sites+' current directory sites':'Exact certificate, but no directory site is covered by this filing')+' · Current ratio '+(h.ratio==null?'—':h.ratio.toFixed(2))+' · Targeted grants '+cash(h.target)+' · Reported cash '+cash(h.cash)+'</p>'+
  (h.names.length?'<details><summary>Directory sites for '+esc(h.certificate)+'</summary>'+h.names.map(s=>'<div>'+esc(s)+'</div>').join('')+'<p class="muted">Sites can change between the filing and the directory. Totals belong to the filing.</p></details>':'')+
- (h.code==='7002002'||h.code==='7001041'?'<div class="notice">Mount Sinai reporting boundaries changed. The historical filer name and current campus roster differ. Do not assign this trajectory to a current site.</div>':'')+
+ (h.withheld.length?'<div class="notice">Directory sites on '+esc(h.certificate)+' not covered by this filing: '+h.withheld.map(esc).join('; ')+'. Their finances are never substituted with this filer\'s. See financial_links.csv.</div>':'')+
  '<h3>Operating result · '+loss+' loss year'+(loss===1?'':'s')+' in the scenario</h3>'+
  '<div class="muted">Reported &nbsp; '+h.history.map(([y,v,full])=>y+' '+colored(v)+(full?'':' (partial)')).join(' &nbsp; · &nbsp; ')+'</div>'+chart(p.years)+
  table(['FY','Revenue','Expenses','Result','Gap','Uplift¹'],p.years.map(t=>[t.year,cash(t.revenue),cash(t.expense),colored(t.operating),cash(t.gap),(t.uplift*100).toFixed(1)+'%']))+
@@ -108,7 +108,7 @@ $('presets').onclick=e=>{if(e.target.dataset.i!=null){o={...sets[e.target.datase
 $('tab0').onclick=()=>{view=0;draw()};$('tab1').onclick=()=>{view=1;draw()};
 $('export').onclick=()=>{
  const list=view?audits.flatMap(h=>FiveYear.audit(h,o).map(t=>({entity:h.entity,source:h.url,scope:h.scope,cash:h.cash,cfo:h.cfo,capital_pct:o.capital,...t}))):
- active.flatMap(({h,p})=>p.years.map(t=>({filer:h.filer,link:h.link,sites:h.names.join(' | '),code:h.code,certificate:h.certificate,base_end:h.end,flags:h.flags.join(' | '),...o,opening_proxy:p.open,target:h.target,principal_basis:'historic proxy',...t})));
+ active.flatMap(({h,p})=>p.years.map(t=>({filer:h.filer,link:h.link,sites:h.names.join(' | '),site_scope:h.scope||'',withheld_sites:h.withheld.join(' | '),code:h.code,certificate:h.certificate,base_end:h.end,flags:h.flags.join(' | '),...o,opening_proxy:p.open,target:h.target,principal_basis:'historic proxy',...t})));
  if(!list.length)return;
  const cell=v=>v==null?'':typeof v==='number'?String(Math.round(v*1e6)/1e6):'"'+(typeof v==='string'&&/^[=+@-]/.test(v)?"'":'')+String(v).replaceAll('"','""')+'"';
  const csv=[Object.keys(list[0]),...list.map(x=>Object.values(x))].map(a=>a.map(cell).join(',')).join('\r\n');
