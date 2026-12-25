@@ -77,7 +77,7 @@ function overview(){
      card('Certificate · 2010–24','Patient service margin',plot('Filing',margins,pct,'NY median filing')+link('finance','Explore financial pressure')))+
    `<div class="widegrid">${card('2024 · Reporting scope','One hospital, three reporting levels',
      line('Hospital site',esc(site().name)+' · '+id)+line('NY operating certificate',esc(cert()||site().hfisCertificate&&site().hfisCertificate+' · financial link withheld'||'Missing')+' · '+(cert()?linkScope():esc(AtlasLinks.note(id))))+
-     line('CMS provider',esc(site().ccn||'Missing')+' · '+siteLabel(count('ccn',site().ccn)))+
+     line('CMS provider',esc(site().ccn||'Not linked')+(site().ccn?' · '+siteLabel(count('ccn',site().ccn)):'')+(AtlasLinks.medicareNote(id)?' · '+esc(AtlasLinks.medicareNote(id)):''))+
      '<p class="muted">A multi-site filing cannot be assigned in full to one campus. The annual median uses one observation per verified filing with positive revenue.</p>'+
      `<div class="profileline"><a href="../atlas.html#profile/${id}">Hospital profile ↗</a>${link('services','Service history')}${link('brief','Executive brief')}</div>`)}
      ${card('Statewide review · 2024',screen.length+' unusual changes',

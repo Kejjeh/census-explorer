@@ -1,18 +1,13 @@
 /* Run the staged Atlas page for every site and compare the filings it shows with the link review. */
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {open,plain}=require('./atlas_page.cjs');
+const path=require('node:path'),assert=require('node:assert/strict');
+const {csv,open,plain}=require('./atlas_page.cjs');
 const site=path.resolve(process.argv[2]);
 
 // The expected filings come from the reviewed table, not from the browser's copy of it.
 function reviewed(){
-  const lines=fs.readFileSync(path.join(__dirname,'../docs/platform/evidence/financial_links.csv'),'utf8').trim().split('\n');
-  const cells=line=>[...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(m=>m[1]===undefined?m[2]:m[1].replaceAll('""','"'));
-  const names=cells(lines[0]),out={};
-  for(const line of lines.slice(1)){
-    const values=cells(line);
-    assert.equal(values.length,names.length,line);
-    const r=Object.fromEntries(names.map((k,i)=>[k,values[i]]));
+  const out={};
+  for(const r of csv('financial_links.csv')){
     const own=out[r.pfi]??={name:r.name,years:{}};
     if(r.status==='covered')own.years[r.year]=r.filer;
   }

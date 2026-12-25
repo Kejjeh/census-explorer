@@ -28,4 +28,15 @@ async function open(site){
   await until(()=>page.main.innerHTML.includes('Patient service finances'));
   return page;
 }
-module.exports={open,plain};
+// A reviewed evidence table as one object per row.
+function csv(name){
+  const lines=fs.readFileSync(path.join(__dirname,'../docs/platform/evidence',name),'utf8').trim().split(/\r?\n/);
+  const cells=line=>[...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(m=>m[1]===undefined?m[2]:m[1].replaceAll('""','"'));
+  const names=cells(lines[0]);
+  return lines.slice(1).map(line=>{
+    const values=cells(line);
+    if(values.length!==names.length)throw Error('Unreadable row '+line);
+    return Object.fromEntries(names.map((k,i)=>[k,values[i]]));
+  });
+}
+module.exports={csv,open,plain};

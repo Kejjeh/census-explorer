@@ -4,7 +4,7 @@ const links=require('../../intelligence/links.js');
 
 test('sites with their own filing lose the current-certificate join',()=>{
   const data={sites:{'1306':{certificate:'7002054H'},'925':{certificate:'5154001H'}}};
-  for(const id of links.table.full)data.sites[id]={certificate:'TEST'};
+  for(const id of [...links.table.full,...Object.keys(links.table.medicare.ccn)])data.sites[id]={certificate:'TEST',ccn:'330234'};
   data.sites['1324'].certificate='7002002H';
   assert.throws(()=>links.apply({sites:{}}),/does not match/);
   links.apply(data);
@@ -17,6 +17,12 @@ test('sites with their own filing lose the current-certificate join',()=>{
   assert.equal(links.covers('925',2010),true);
   assert.match(links.note('1324'),/7001041H/);
   assert.equal(links.apply(data),data);
+  // Westchester's Medicare provider does not cover St. Anthony. A site that opened in December 2025 has none.
+  assert.equal(data.sites['704'].ccn,'330205');
+  assert.equal(data.sites['15897'].ccn,null);
+  assert.equal(data.sites['1324'].ccn,'330234');
+  assert.match(links.medicareNote('704'),/its own provider/);
+  assert.equal(links.medicareNote('1306'),'');
 });
 
 test('scope is labelled from each filing year, not from the current site count',()=>{

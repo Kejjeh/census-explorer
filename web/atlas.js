@@ -246,7 +246,7 @@ function profile(){
 }
 function cmsNote(x){
  const s=S[x],h=cms(x);
- return note('Medicare CCN '+esc(s.ccn||'unlinked')+' · '+scopeCount('ccn',s.ccn)+' linked sites. '+(h.id?esc(h.name)+' · '+esc(h.start)+'–'+esc(h.end)+' · report '+esc(h.id):'No unique linked FY 2024 cost report.')+' Shared provider figures cover all campuses.');
+ return note('Medicare CCN '+esc(s.ccn||'unlinked')+' · '+scopeCount('ccn',s.ccn)+' linked sites. '+(h.id?esc(h.name)+' · '+esc(h.start)+'–'+esc(h.end)+' · report '+esc(h.id):'No unique linked FY 2024 cost report.')+' Shared provider figures cover all campuses. '+esc(AtlasLinks.medicareNote(x)));
 }
 function systems(){
  const names=[...new Set(ids.map(x=>S[x].system).filter(Boolean))].sort();

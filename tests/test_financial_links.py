@@ -5,6 +5,7 @@ import json
 import unittest
 
 from census_explorer import financial_links as fl
+from census_explorer import medicare_links
 from census_explorer.five_year import make_rows
 
 
@@ -110,7 +111,7 @@ class PinnedAudit(unittest.TestCase):
     def test_rebuild_is_identical(self):
         rows = fl.classify(self.records, self.filings, self.config)
         self.assertEqual(fl.table(rows), fl.TABLE.read_text('utf8'))
-        self.assertEqual(fl.browser(rows), fl.BROWSER.read_text('utf8'))
+        self.assertEqual(fl.browser(rows, medicare_links.browser(medicare_links.build())), fl.BROWSER.read_text('utf8'))
 
     def test_raw_join_reproduces_the_defect(self):
         # The current-certificate join puts Beth Israel's 2024 filing on Mount Sinai Brooklyn.
