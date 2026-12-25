@@ -41,7 +41,8 @@ If your change adds a view or a control, add a step in the same PR. An address t
 
 - **Layout.** There is no CSS here. With a real browser, use the steps in `docs/ACCEPTANCE.md` (Census) and `docs/platform/DEVELOPMENT.md` (staged hospital preview), at desktop and 390 px.
 - **Live figures.** The `census` part is invented data. It proves behaviour, never a Census or hospital finding.
-- **The Atlas dashboard and its comparison, scorecard and systems pages, Model Lab, market maps, prices and scenarios.** Not opened here. `tests/` covers their logic.
+- **The Atlas dashboard, Model Lab, market maps, prices and scenarios.** Not opened here. `tests/` covers their logic.
+- **The comparison, scorecard and systems pages.** Not opened here. `tests/` covers which filing and Medicare provider each hospital gets, system payer totals and peer counts. Check the rest by hand, such as trend lines, payer changes, software-version matching and shared links.
 - **The static site build and publishing.** See `docs/RELEASE_CHECKLIST.md`. A pass here is not release approval.
 
 ## 4. Report
