@@ -90,6 +90,7 @@ function reviewSites(catalog,links){
     // The review clears a certificate that never covered the site. Keep it as the key, so each year gives its reason.
     s.filing=s.certificate||s.hfisCertificate;
     s.certificate=s.filing+' · PFI '+id;
+    s.filed=links.table.sites[s.filing]||{};
   }
   catalog.cms_sites={};
   for(const [id,s] of Object.entries(catalog.sites))if(s.ccn)(catalog.cms_sites[s.ccn]??=[]).push(id);
@@ -100,7 +101,9 @@ function reviewRows(data,sites){
     const own={...rows};
     for(const [id,s] of Object.entries(sites))if(s.filing){
       if(s.withheld[year])own[s.certificate]=[null,s.withheld[year]];
-      else own[s.certificate]=rows[s.filing]||[null,'No filing under this certificate that year.'];
+      else if(rows[s.filing])own[s.certificate]=rows[s.filing];
+      // A filing can leave out this service. Say there was none only when the review found none.
+      else if(!s.filed[year])own[s.certificate]=[null,'No filing under this certificate that year.'];
     }
     return [year,own];
   }));
