@@ -81,11 +81,11 @@ function eligiblePeers(sites,state) {
 function reviewSites(catalog,links){
   links.apply(catalog);
   for(const [id,s] of Object.entries(catalog.sites)){
+    s.opens=links.table.opened[id]||0;
     const years=links.withheld(id);
     if(!years.length)continue;
     const kind=links.table.notes[id][0];
-    s.unopened=kind==='site not open';
-    s.withheld=Object.fromEntries(years.map(y=>[y,s.unopened?'This site had not opened in this filing year.':
+    s.withheld=Object.fromEntries(years.map(y=>[y,kind==='site not open'?'This site had not opened in this filing year.':
       kind==='separate filing'?'Filing withheld. This hospital filed separately that year.':'Filing withheld. It covers another hospital.']));
     // The review clears a certificate that never covered the site. Keep it as the key, so each year gives its reason.
     s.filing=s.certificate||s.hfisCertificate;
@@ -113,7 +113,8 @@ function reporterKey(site,id,tab){return tab==='payer'?site.certificate:tab==='c
 // The reporter a site belongs to in one year. A hospital whose filing is withheld still filed somewhere, so it
 // counts on its own. A site that had not opened, or has no verified identifier, counts as nothing.
 function reporterInYear(site,id,tab,year){
-  if(tab==='payer'&&site.withheld?.[year])return site.unopened?null:'withheld:'+id;
+  if(tab==='payer'&&site.opens>+year)return null;
+  if(tab==='payer'&&site.withheld?.[year])return 'withheld:'+id;
   return (tab==='payer'&&site.filing)||reporterKey(site,id,tab)||null;
 }
 function reporterLabel(tab){return tab==='payer'?'certificate':tab==='cms_outcomes'?'CCN':'PFI';}

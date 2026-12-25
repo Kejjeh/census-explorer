@@ -83,17 +83,17 @@ Mount Sinai Brooklyn stays on 330169. Its state filing has used that number in e
 
 ## Comparison and scorecard pages (added 2026-12-25)
 
-These two older pages had their own copy of both joins. For the adults and pediatrics discharge table alone, 371 yearly payer totals at 41 hospitals came from another hospital's filing. Their scripts are now in `web/` and load `links.js` first. A site with any withheld year gets its own reporting key, so those years read as withheld. A peer median counts each filing once, whichever site it is read through. The number of possible peers counts each certificate once, plus each hospital whose filing is withheld that year, because it filed elsewhere. A site that had not opened isn't counted. The number doesn't depend on the starting hospital. The scorecard lists a member under a certificate only in the years the review allows, and says whether a missing member's filing is withheld or the site had not opened. `tests/comparison_links.cjs` checks every hospital and year against both evidence tables.
+These two older pages had their own copy of both joins. For the adults and pediatrics discharge table alone, 371 yearly payer totals at 41 hospitals came from another hospital's filing. Their scripts are now in `web/` and load `links.js` first. A site with any withheld year gets its own reporting key, so those years read as withheld. A peer median counts each filing once, whichever site it is read through. The number of possible peers counts each certificate once, plus each hospital whose filing is withheld that year, because it filed elsewhere. A site that had not opened isn't counted, even when its withheld reason is another one: `links.js` lists opening years separately. The number doesn't depend on the starting hospital. The scorecard lists a member under a certificate only in the years the review allows, and says whether a missing member's filing is withheld or the site had not opened. `tests/comparison_links.cjs` checks every hospital and year against both evidence tables.
 
 ## Systems page (added 2026-12-25)
 
 The "current directory" view added up filings by each member's current certificate. Its totals were computed by the archived generator, so earlier years left out members that filed separately, and Mount Sinai included Beth Israel's filing. The page now adds up the published filing tables itself, using `links.js`:
 
 - A filing counts once, and only if it covered a member that year and no current directory site outside the system.
-- A member whose filing is withheld counts as expected but adds nothing, so coverage shows as partial. A member that had not opened is not expected.
+- A member whose filing is withheld counts as expected but adds nothing, so coverage shows as partial. A member is not expected in years before its HFIS opening year, whatever its withheld reason.
 - The membership evidence says why a filing is withheld.
 
-Without the review, the same calculation gives all 9,625 published totals exactly. With it, 252 change. The coverage text, such as "4 of 7 filing entities", changes in 3,805 more. For adults and pediatrics discharges, 21 of 375 change, in four systems: Mount Sinai (14 years), University of Rochester (3), Montefiore (2) and Trinity (2). `tests/comparison_links.cjs` checks both. The view by AHRQ edition links filings by year and is unchanged.
+Without the review, the same calculation gives all 9,625 published totals exactly. With it, 252 change. The coverage text, such as "4 of 7 filing entities", changes in 3,817 more. For adults and pediatrics discharges, 21 of 375 change, in four systems: Mount Sinai (14 years), University of Rochester (3), Montefiore (2) and Trinity (2). `tests/comparison_links.cjs` checks both. The view by AHRQ edition links filings by year and is unchanged.
 
 ## Scope by filing year
 

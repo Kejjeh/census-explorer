@@ -17,10 +17,11 @@ function rosterTotals(catalog,ids,rows,year,links){
     owners.get(s.certificate).add(s.system);
   }
   for(const id of ids){
+    if(!links.open(id,year))continue;
     const certificate=catalog.sites[id].certificate;
     if(certificate&&links.covers(id,year))units.set(certificate,owners.get(certificate).size===1);
-    // A member that filed elsewhere is still expected. One that had not opened is not.
-    else if(links.table.notes[id]?.[0]!=='site not open')units.set('unlinked:'+id,false);
+    // A member that filed elsewhere is still expected.
+    else units.set('unlinked:'+id,false);
   }
   const counts=catalog.payer_groups.map(()=>0),partial=counts.map(()=>false),used=[];let total=0;
   for(const [key,usable] of units){

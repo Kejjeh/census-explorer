@@ -142,7 +142,13 @@ def classify(records, filings, config):
     return rows
 
 
-def browser(rows, medicare):
+def openings(records):
+    """Opening year of each hospital that opened after the first filing year."""
+    years = {p: opened(s) for p, s in records['sites'].items()}
+    return {p: years[p] for p in sorted(years, key=int) if years[p] and years[p] > YEARS[0]}
+
+
+def browser(rows, medicare, first):
     withheld = defaultdict(list)
     notes = {}
     for r in rows:
@@ -162,6 +168,7 @@ def browser(rows, medicare):
             raise SystemExit(f"Covered site count differs within {r['certificate']} {r['year']}")
     data = {'pages': PAGES, 'full': full,
             'years': {p: sorted(y) for p, y in sorted(withheld.items(), key=lambda v: int(v[0]))},
+            'opened': first,
             'notes': {p: notes[p] for p in sorted(notes, key=int)},
             'sites': {c: dict(sorted(sites[c].items())) for c in sorted(sites)}, 'medicare': medicare}
     body = json.dumps(data, separators=(',', ':'), ensure_ascii=False).replace('<', r'<')
@@ -189,6 +196,8 @@ def browser(rows, medicare):
             " }\n"
             " const covers=(id,year)=>!years(id).includes(+year);\n"
             " const withheld=id=>years(id);\n"
+            " // A site keeps one withheld reason for all its years, so whether it had opened is recorded separately.\n"
+            " const open=(id,year)=>!(table.opened[id]>+year);\n"
             " function note(id){\n"
             "   const n=table.notes[id];\n"
             "   if(!n)return '';\n"
@@ -223,7 +232,7 @@ def browser(rows, medicare):
             " }\n"
             " // Why a site's Medicare provider differs from its certificate's, or is missing. See medicare_links.csv.\n"
             " const medicareNote=id=>table.medicare.notes[id]||'';\n"
-            " return {apply,covers,withheld,note,medicareNote,linked,describe,changes,table};\n"
+            " return {apply,covers,withheld,open,note,medicareNote,linked,describe,changes,table};\n"
             "})();\n"
             "if(typeof module!=='undefined')module.exports=AtlasLinks;\n")
 
@@ -240,8 +249,8 @@ def table(rows):
     return table_text(rows, FIELDS)
 
 
-def build(repo=ROOT):
-    records, filings = load(repo)
+def build(repo=ROOT, loaded=None):
+    records, filings = loaded or load(repo)
     config = json.loads(CONFIG.read_text('utf8'))
     require(config['pages'] == PAGES, 'Review pin differs from the preview pin')
     return classify(records, filings, config)
@@ -260,8 +269,10 @@ if __name__ == '__main__':
     opts = parser.parse_args()
     # medicare_links reads the filing table, so it is imported once that table's rules are defined.
     from . import medicare_links
-    result = build()
-    outputs = {TABLE: table(result), BROWSER: browser(result, medicare_links.browser(medicare_links.build()))}
+    loaded = load()
+    result = build(loaded=loaded)
+    outputs = {TABLE: table(result),
+               BROWSER: browser(result, medicare_links.browser(medicare_links.build()), openings(loaded[0]))}
     if opts.check:
         stale = [str(p.relative_to(ROOT)) for p, text in outputs.items() if p.read_text('utf8') != text]
         require(not stale, 'Regenerate '+', '.join(stale))

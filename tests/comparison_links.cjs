@@ -11,11 +11,14 @@ for(const page of ['compare','scorecard','systems']){
   assert.ok(html.indexOf('intelligence/links.js')>0&&html.indexOf('intelligence/links.js')<html.indexOf(`hospital-${page}.js`),page);
 }
 const covered={},expected={},statuses={};
+// The evidence table gives one status per year, and a stronger reason can hide that a site had not opened.
+const opens=Object.fromEntries(JSON.parse(fs.readFileSync(path.join(site,'data/hospitals/registry.json'),'utf8')).sites
+  .map(s=>[s.fac_id,s.open_date&&s.open_date!=='1901-01-01'?+s.open_date.slice(0,4):0]));
 for(const r of csv('financial_links.csv')){
   (covered[r.pfi]??={})[r.year]=r.status==='covered'?r.certificate:'';
   statuses[r.pfi+' '+r.year]=r.status;
   // One expected filer per certificate, filed or not. A site whose filing is withheld stands alone.
-  if(r.status!=='withheld: site not open')(expected[r.pfi]??={})[r.year]=r.status.startsWith('withheld')||!r.certificate?r.pfi:r.certificate;
+  if(opens[r.pfi]<=+r.year)(expected[r.pfi]??={})[r.year]=r.status.startsWith('withheld')||!r.certificate?r.pfi:r.certificate;
 }
 const medicare=Object.fromEntries(csv('medicare_links.csv').map(r=>[r.pfi,r.ccn]));
 
@@ -68,13 +71,13 @@ for(const id of Object.keys(board)){
 
 // Without the review, the page's arithmetic must give the published totals. With it, only covered filings count.
 const systems=read('systems-index.json'),{rosterTotals}=require(path.join(site,'hospital-systems.js'));
-const published=read('index.json'),current=read('index.json'),open={table:{notes:{}},covers:()=>true};
+const published=read('index.json'),current=read('index.json'),unreviewed={covers:()=>true,open:()=>true};
 links.apply(current);
 let same=0,changed=0;
 for(const service of systems.services.filter(s=>s.category==='payer')){
   const totals=read(service.file),rows=read(published.mixes.payer.services.find(m=>m.label===service.label).file);
   for(const [year,{fixed}] of Object.entries(totals))for(const [key,old] of Object.entries(fixed)){
-    const ids=systems.fixed[key],before=rosterTotals(published,ids,rows[year],year,open);
+    const ids=systems.fixed[key],before=rosterTotals(published,ids,rows[year],year,unreviewed);
     assert.deepEqual(before.slice(0,5),old.slice(0,5),`${service.label} ${year} ${key}`);same++;
     // The evidence table alone decides which filings belong to the system and how many are expected.
     const own=[...new Set(ids.map(id=>covered[id]?.[year]).filter(Boolean))];
