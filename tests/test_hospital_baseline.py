@@ -148,7 +148,7 @@ class ReleaseDataChecks(unittest.TestCase):
 
     def test_payer_and_financial_views(self):
         for script in ('verify_payer_ui.cjs', 'atlas_intelligence.cjs', 'atlas_filings.cjs',
-                       'atlas_state_record.cjs', 'atlas_medicare.cjs'):
+                       'atlas_state_record.cjs', 'atlas_medicare.cjs', 'comparison_links.cjs'):
             with self.subTest(script):
                 self.node('tests/' + script, self.site, self.site)
 

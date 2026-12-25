@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from .atlas_pages import dashboard, hfis, records, records_block
+from .atlas_pages import dashboard, hfis, linked_pages, records, records_block
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = 'f14778b0fc83c0294f7f52538ded038a501c2909'
@@ -82,6 +82,8 @@ def stage(repo, out, fetch=False):
         if records_block(page) != records_block(published):
             raise ValueError('Atlas records changed while staging')
         atlas.write_bytes(page.encode())
+        for name, text in linked_pages(ROOT/'web', dest).items():
+            (dest/name).write_bytes(text.replace('\r\n', '\n').encode())
         for name in ('atlas.html','models/index.html','intelligence/index.html',
                      'intelligence/ledger.html','intelligence/five-year.html'):
             if not (dest/name).is_file():

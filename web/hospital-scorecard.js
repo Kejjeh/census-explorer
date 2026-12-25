@@ -1,5 +1,9 @@
 'use strict';
 
+// Certificates count only in the years the link review confirms.
+function sitesInYear(sites,year,links){
+  return Object.fromEntries(Object.entries(sites).map(([id,s])=>[id,links.covers(id,year)?s:{...s,certificate:null}]));
+}
 function systemReporters(sites,system,field){
   const reporters=new Map(),missing=[];
   for(const [id,s] of Object.entries(sites)){
@@ -17,7 +21,7 @@ async function scorecard(){
   const params=new URLSearchParams(location.search);
   const set=(id,pairs,preferred)=>{const s=$(id);s.replaceChildren(...pairs.map(([v,n])=>new Option(n,v)));s.value=pairs.some(([v])=>v===preferred)?preferred:pairs[0]?.[0]||'';};
   const index=await verifiedJson('scorecard-index.json',document.querySelector('meta[name="comparison-digest"]').content);
-  const {sites,mixes,categories}=index;
+  const {sites,mixes,categories}=AtlasLinks.apply(index);
   const systems=[...new Set(Object.values(sites).map(s=>s.system).filter(Boolean))].sort();
   if(params.has('system')&&!systems.includes(params.get('system')))throw Error('The linked system is unavailable in this release. Open the hospital directory to choose a confirmed system.');
   set('system',systems.map(n=>[n,n]),params.get('system'));
@@ -113,7 +117,7 @@ async function scorecard(){
         const obs=sp[year]?.[id];mixCell(row,obs);bar(row.cells[1],obs?.[0],maxVolume,'Discharges relative to largest member');
       }
       volume.append(vtable);
-      const filers=systemReporters(sites,system,'certificate');
+      const filers=systemReporters(sitesInYear(sites,year,AtlasLinks),system,'certificate');
       const audited=section('Audited payer mix by filer',service.label+' · '+year+'. An operating certificate can cover several sites. Each filer appears once.',mixes.payer.sources[year]);
       if(!mixes.payer.sources[year])audited.append(el('p','No audited ICR release is available for '+year+'.'));
       audited.append(legend.cloneNode(true));
@@ -121,7 +125,7 @@ async function scorecard(){
       for(const g of filers.groups){const row=abody.insertRow();entityCell(row,g);mixCell(row,icr[year]?.[g.key]);}
       audited.append(atable);scopeNote(audited,filers.missing);
       const medicare=systemReporters(sites,system,'ccn');
-      const outcomes=section('Medicare readmissions by reporting entity',metric.label+' · '+period+'. The audited 2023 crosswalk identifies the CCN. A shared CCN reports one risk-standardized rate.','https://data.cms.gov/provider-data/dataset/632h-zaca');
+      const outcomes=section('Medicare readmissions by reporting entity',metric.label+' · '+period+'. The reviewed provider links identify the CCN. A shared CCN reports one risk-standardized rate.','https://data.cms.gov/provider-data/dataset/632h-zaca');
       const [ctable,cbody]=makeTable(['Medicare CCN and linked members','Rate','95% limits','Denominator','History']);
       const sourceFor=key=>{
         if(cms[period])return {r:cms[period][key],url:'https://data.cms.gov/provider-data/dataset/632h-zaca',label:'Current release'};
@@ -149,5 +153,5 @@ async function scorecard(){
   for(const id of ['system','year','service','measure','period'])$(id).onchange=draw;
   await draw();
 }
-if(typeof module!=='undefined')module.exports={systemReporters};
+if(typeof module!=='undefined')module.exports={sitesInYear,systemReporters};
 if(typeof document!=='undefined')scorecard().catch(err=>{document.getElementById('status').textContent=err.message;});
