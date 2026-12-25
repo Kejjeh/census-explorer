@@ -90,10 +90,10 @@ These two older pages had their own copy of both joins. For the adults and pedia
 The "current directory" view added up filings by each member's current certificate. Its totals were computed by the archived generator, so earlier years left out members that filed separately, and Mount Sinai included Beth Israel's filing. The page now adds up the published filing tables itself, using `links.js`:
 
 - A filing counts once, and only if it covered a member that year and no current directory site outside the system.
-- A member whose filing is withheld counts as expected but adds nothing, so coverage shows as partial. A member is not expected in years before its HFIS opening year, whatever its withheld reason.
+- A member whose filing is withheld counts as expected but adds nothing, so coverage shows as partial. A member is not expected in years before its HFIS opening year, whatever its withheld reason. Four older hospitals are expected in every year, because the review records their own filings before the date HFIS gives: Cobleskill (10216), Alice Hyde (15485), Wyoming County (15620) and Claxton-Hepburn (15684).
 - The membership evidence says why a filing is withheld.
 
-Without the review, the same calculation gives all 9,625 published totals exactly. With it, 252 change. The coverage text, such as "4 of 7 filing entities", changes in 3,817 more. For adults and pediatrics discharges, 21 of 375 change, in four systems: Mount Sinai (14 years), University of Rochester (3), Montefiore (2) and Trinity (2). `tests/comparison_links.cjs` checks both. The view by AHRQ edition links filings by year and is unchanged.
+Without the review, the same calculation gives all 9,625 published totals exactly. With it, 252 change. The coverage text, such as "4 of 7 filing entities", changes in 3,685 more. For adults and pediatrics discharges, 21 of 375 change, in four systems: Mount Sinai (14 years), University of Rochester (3), Montefiore (2) and Trinity (2). `tests/comparison_links.cjs` checks both. The view by AHRQ edition links filings by year and is unchanged.
 
 ## Scope by filing year
 

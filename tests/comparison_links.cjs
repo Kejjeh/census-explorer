@@ -14,6 +14,8 @@ const covered={},expected={},statuses={};
 // The evidence table gives one status per year, and a stronger reason can hide that a site had not opened.
 const opens=Object.fromEntries(JSON.parse(fs.readFileSync(path.join(site,'data/hospitals/registry.json'),'utf8')).sites
   .map(s=>[s.fac_id,s.open_date&&s.open_date!=='1901-01-01'?+s.open_date.slice(0,4):0]));
+// Cobleskill, Alice Hyde, Wyoming County and Claxton-Hepburn filed before their HFIS dates, so they were open.
+for(const id of ['10216','15485','15620','15684']){assert.ok(opens[id]>2010,id);opens[id]=0;}
 for(const r of csv('financial_links.csv')){
   (covered[r.pfi]??={})[r.year]=r.status==='covered'?r.certificate:'';
   statuses[r.pfi+' '+r.year]=r.status;

@@ -142,10 +142,16 @@ def classify(records, filings, config):
     return rows
 
 
-def openings(records):
-    """Opening year of each hospital that opened after the first filing year."""
+def openings(records, config):
+    """Opening year of each hospital that opened after the first filing year.
+
+    HFIS can list an older hospital under a new facility ID, with the date of the change. A hospital's own
+    earlier filing, recorded in the review, shows that it was already open, so it is left out.
+    """
     years = {p: opened(s) for p, s in records['sites'].items()}
-    return {p: years[p] for p in sorted(years, key=int) if years[p] and years[p] > YEARS[0]}
+    older = {r['pfi'] for r in config['same_site_other_certificate']}
+    older |= {r['pfi'] for r in config['separate'] if years[r['pfi']] and r['first'] < years[r['pfi']]}
+    return {p: years[p] for p in sorted(years, key=int) if years[p] and years[p] > YEARS[0] and p not in older}
 
 
 def browser(rows, medicare, first):
@@ -272,7 +278,8 @@ if __name__ == '__main__':
     loaded = load()
     result = build(loaded=loaded)
     outputs = {TABLE: table(result),
-               BROWSER: browser(result, medicare_links.browser(medicare_links.build()), openings(loaded[0]))}
+               BROWSER: browser(result, medicare_links.browser(medicare_links.build()),
+                               openings(loaded[0], json.loads(CONFIG.read_text('utf8'))))}
     if opts.check:
         stale = [str(p.relative_to(ROOT)) for p, text in outputs.items() if p.read_text('utf8') != text]
         require(not stale, 'Regenerate '+', '.join(stale))
