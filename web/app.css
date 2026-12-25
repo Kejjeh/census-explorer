@@ -661,6 +661,20 @@ tr.reference-row td { border-bottom: 2px solid var(--line-2); }
 .hosp-mark.main { fill: #7f1d1d; stroke: #ffffff; }
 .hosp-mark.operated { fill: #ffffff; stroke: #7f1d1d; }
 .hosp-mark[data-pick="true"] { fill: var(--pick); stroke: #ffffff; }
+.hosp-mark.main.division { stroke: #fde68a; stroke-dasharray: 2 1; }
+a.btn#hosp-entry { text-decoration: none; display: inline-flex; align-items: center; }
+.hosp-filters > * { min-width: 0; }
+.hosp-ext { display: flex; align-items: center; gap: var(--s2); font-size: 13px; min-height: 32px; align-self: end; }
+.hosp-ext span { min-width: 0; overflow-wrap: anywhere; }
+.hosp-filters .hosp-ext input { width: 22px; height: 22px; min-height: 0; margin: 0; flex: none; }
+.hosp-crumbs { margin: 0 0 var(--s2); font-size: 13px; }
+.hosp-role { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 700;
+  background: var(--accent-soft); }
+.hosp-role[data-role="hospital_division"] { background: #fef3c7; }
+.hosp-role[data-role="extension"] { background: var(--raise); border: 1px solid var(--line); }
+.hosp-detail h5 { margin: var(--s3) 0 var(--s1); font-size: 13px; }
+.hosp-children { margin: 0; padding-left: var(--s4); font-size: 13px; }
+.hosp-children li { margin: 2px 0; overflow-wrap: anywhere; }
 .hospitals { margin-top: var(--s5); border-top: 1px solid var(--line); padding-top: var(--s4); }
 .hosp-head h2 { margin: 0 0 var(--s1); }
 .hosp-fixture { margin: 0 0 var(--s3); padding: var(--s2) var(--s3); font-weight: 700;
