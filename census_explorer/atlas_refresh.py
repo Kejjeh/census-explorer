@@ -5,6 +5,7 @@ import datetime as dt
 import hashlib
 import json
 from pathlib import Path
+import re
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -27,9 +28,10 @@ def validate_beds(rows, date):
         if pfi in counts:
             raise ValueError("Duplicate PFI")
         n = row.get("total_staffed_acute_care")
-        if n is not None and not str(n).isdigit():
+        # The state publishes whole counts as "652" or "652.0". Fractions and signs are errors.
+        if n is not None and not re.fullmatch(r"[0-9]+(\.0+)?", str(n)):
             raise ValueError("Invalid bed count")
-        counts[pfi] = int(n) if n is not None else None
+        counts[pfi] = int(str(n).split(".")[0]) if n is not None else None
     return dict(rows=len(counts), reporting=sum(n is not None for n in counts.values()),
                 reported_beds=sum(n for n in counts.values() if n is not None))
 
@@ -87,19 +89,22 @@ def state_changes(sites, certification, general, certified):
     known, types = {s["fac_id"] for s in sites}, {s["type"] for s in sites}
     for ident, found in live.items():
         if ident not in known and found[0]["description"] in types:
-            out[ident] = [["listed in our copy", "no", found[0]["facility_name"]]]
+            out[ident] = [["name", "", found[0]["facility_name"]], ["type", "", found[0]["description"]]]
     return out
 
 
 def change_report(sites, changes):
-    """Markdown for the reviewer. Hospitals in full, other sites counted."""
+    """Markdown for the reviewer. Changed and new hospitals in full, other sites counted."""
+    published = {s["fac_id"] for s in sites}
     hospitals = {s["fac_id"]: s["name"] for s in sites if s["type_group"] == "hospital"}
+    types = {s["type"] for s in sites if s["type_group"] == "hospital"}
     changed = [i for i in hospitals if i in changes]
+    new = {i: rows[0][2] + ", new" for i, rows in changes.items() if i not in published and rows[1][2] in types}
     lines = ["", "## State records", "",
-             f"{len(changed)} of {len(hospitals)} hospitals and {len(changes) - len(changed)} other sites differ "
-             "from the published copy.", ""]
-    for ident in changed:
-        lines += [f"{hospitals[ident]} ({ident})", ""]
+             f"{len(changed)} of {len(hospitals)} hospitals differ from the published copy. New hospitals: {len(new)}. "
+             f"Other new or changed sites: {len(changes) - len(changed) - len(new)}.", ""]
+    for ident, name in [(i, hospitals[i]) for i in changed] + sorted(new.items()):
+        lines += [f"{name} ({ident})", ""]
         lines += [f"- {what}: {ours or 'none'} → {theirs or 'none'}" for what, ours, theirs in changes[ident]] + [""]
     return lines + ["Do not edit single records. A change needs a new reviewed retrieval of both files."]
 

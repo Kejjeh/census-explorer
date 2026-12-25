@@ -83,7 +83,12 @@ class AtlasTests(unittest.TestCase):
         row = {"facility_pfi": "01", "as_of_date": "2026-01-01", "total_staffed_acute_care": "0"}
         check = lambda rows: atlas_refresh.validate_beds(rows, "2026-01-01")
         self.assertEqual(check([row])["reporting"], 1)
-        for bad in ([], [row, dict(row, facility_pfi="1")], [dict(row, total_staffed_acute_care="-1")],
+        # The live report has sent whole counts with a decimal since at least December 24, 2026.
+        self.assertEqual(check([dict(row, total_staffed_acute_care="652.0")])["reported_beds"], 652)
+        for value in ("-1", "1.5", "652.", "", "n/a", "1e3", "-1.0"):
+            with self.assertRaises(ValueError, msg=value):
+                check([dict(row, total_staffed_acute_care=value)])
+        for bad in ([], [row, dict(row, facility_pfi="1")],
                     [dict(row, as_of_date="2025-12-31")]):
             with self.assertRaises(ValueError):
                 check(bad)
@@ -112,17 +117,18 @@ class AtlasTests(unittest.TestCase):
             ["certificate record", "Bed · ICU · 0.0 · Permanent · no date", ""],
             ["certificate record", "", "Bed · ICU · no count · Permanent · no date"]])
         self.assertEqual(found["3"], [["listed by the state", "yes", "no"]])
-        self.assertEqual(found["9"], [["listed in our copy", "no", "New"]])
+        self.assertEqual(found["9"], [["name", "", "New"], ["type", "", "Hospital"]])
         self.assertEqual(set(found), {"2", "3", "9"})
         report = "\n".join(atlas_refresh.change_report(sites, found))
-        self.assertIn("2 of 3 hospitals and 1 other sites", report)
+        self.assertIn("2 of 3 hospitals differ from the published copy. New hospitals: 1. Other new or changed sites: 0.", report)
+        self.assertIn("New, new (9)", report)
 
     def test_refresh_compares_state_rows_and_refuses_a_short_download(self):
         from io import BytesIO
         for general, message in (([dict(fac_id="5", description="Hospital", facility_name="New")], None), ([], "general")):
             items = [dict(id=k, rowsUpdatedAt=1700000000) for k in atlas_refresh.CATALOG.values()]
             items += [[dict(latest="2026-01-01")],
-                      [dict(facility_pfi="01", as_of_date="2026-01-01", total_staffed_acute_care="12")],
+                      [dict(facility_pfi="01", as_of_date="2026-01-01", total_staffed_acute_care="12.0")],
                       [dict(n="1")], general, [dict(n="1")],
                       [dict(fac_id="5", attribute_type="Bed", attribute_value="ICU")]]
             respond = lambda url, timeout: BytesIO(json.dumps(items.pop(0)).encode())
