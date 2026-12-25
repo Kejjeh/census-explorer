@@ -174,7 +174,10 @@ def build_parser() -> argparse.ArgumentParser:
     hp = sub.add_parser(
         "hospitals", help="hospital registry: CMS and NYSDOH HFIS sources")
     hsub = hp.add_subparsers(dest="hospitals_action", required=True)
-    hsub.add_parser("fetch", help="explicit network retrieval of every hospital source")
+    hf = hsub.add_parser("fetch", help="explicit network retrieval of hospital sources")
+    hf.add_argument("--reuse-cms-from", metavar="MANIFEST",
+                    help="refresh NY sources and retain the original, verified CMS release "
+                         "from a named hospital retrieval")
     hb = hsub.add_parser("build", help="build the registry from a verified retrieval (offline)")
     hb.add_argument("--manifest", default=None,
                     help="hospitals-* manifest id (default: the latest)")
@@ -438,9 +441,12 @@ def _dispatch(args, root: Path, cfg: config_mod.ProjectConfig, log) -> int:
         from . import hospitals as hospitals_mod
         from .retrieve import hospitals as hospitals_fetch
         if args.hospitals_action == "fetch":
-            log("LIVE retrieval of the hospital sources (CMS Provider Data Catalog, "
-                "health.data.ny.gov, data.ny.gov). No key is used.")
-            manifest = hospitals_fetch.fetch_all(root, log=log)
+            if args.reuse_cms_from:
+                log("LIVE retrieval of New York sources with the specified cached CMS release.")
+            else:
+                log("LIVE retrieval of the hospital sources (CMS Provider Data Catalog, "
+                    "health.data.ny.gov, data.ny.gov). No key is used.")
+            manifest = hospitals_fetch.fetch_all(root, reuse_cms_from=args.reuse_cms_from, log=log)
             for src, info in manifest.inputs["sources"].items():
                 log(f"  {src}: {info['rows']} rows (provider count {info['api_count']})")
             log("done. Next: python -m census_explorer.cli hospitals build")
