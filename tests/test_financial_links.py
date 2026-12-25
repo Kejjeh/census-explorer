@@ -111,7 +111,19 @@ class PinnedAudit(unittest.TestCase):
     def test_rebuild_is_identical(self):
         rows = fl.classify(self.records, self.filings, self.config)
         self.assertEqual(fl.table(rows), fl.TABLE.read_text('utf8'))
-        self.assertEqual(fl.browser(rows, medicare_links.browser(medicare_links.build())), fl.BROWSER.read_text('utf8'))
+        self.assertEqual(fl.browser(rows, medicare_links.browser(medicare_links.build()),
+                                    fl.openings(self.records, self.config)), fl.BROWSER.read_text('utf8'))
+
+    def test_opening_year_is_kept_beside_another_reason(self):
+        # Two hospitals took over a certificate that another hospital filed before they opened.
+        first = fl.openings(self.records, self.config)
+        self.assertEqual((first['15437'], first['15478']), (2023, 2023))
+        # Four older hospitals carry a recent HFIS date, but filed before it.
+        for pfi in ('10216', '15485', '15620', '15684'):
+            self.assertGreater(self.records['sites'][pfi]['opened'], '2018')
+            self.assertNotIn(pfi, first)
+        # Opening dates before the first filing year, and the 1901 placeholder, need no entry.
+        self.assertTrue(all(year > 2010 for year in first.values()))
 
     def test_raw_join_reproduces_the_defect(self):
         # The current-certificate join puts Beth Israel's 2024 filing on Mount Sinai Brooklyn.

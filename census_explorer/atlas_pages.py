@@ -8,6 +8,10 @@ from pathlib import Path
 from .atlas import encode, page, read, standalone, state_record
 from .config import CONFIG_DIR
 
+STATE_PINS = CONFIG_DIR / "state_retrieval.json"
+# Atlas record field -> registry field, for what the state can change without a link review.
+IDENTITY = dict(address="address1", city="city", zip="zip5", opened="open_date", ownership="ownership")
+
 
 def records_block(html):
     """The verified records of an Atlas page, exactly as embedded."""
@@ -18,18 +22,32 @@ def records(html):
     return json.loads(records_block(html))
 
 
-def hfis(hospitals, release):
-    """State identity for each hospital, plus the pinned file with its dated beds and services."""
+def hfis(hospitals, seed):
+    """State identity for each hospital, plus the pinned file with its dated beds and services.
+
+    The state files can be newer than the records, but only as the pinned update of that release
+    (config/state_retrieval.json). The records stay byte-identical, so each address or other
+    identity field that has changed since is listed under the hospital for the page to use.
+    """
     registry = read(hospitals / "registry.json")
     raw = (hospitals / "certification.json").read_bytes()
     certification = json.loads(raw)
-    if {registry["retrieval_manifest_id"], certification["retrieval_manifest_id"]} != {release}:
+    retrieval, pins = registry["retrieval_manifest_id"], read(STATE_PINS)
+    if certification["retrieval_manifest_id"] != retrieval or (
+            retrieval != seed["release"] and (pins["retrieval"], pins["base"]) != (retrieval, seed["release"])):
         raise ValueError("HFIS files and Atlas records come from different retrievals")
     for s in registry["sites"]:
         if len(certification["sites"].get(s["fac_id"], [])) != s["certification_rows"]:
             raise ValueError("Missing HFIS certification rows for " + s["fac_id"])
-    return dict(state_record(registry), certification=dict(
+    state = dict(state_record(registry), certification=dict(
         file="data/hospitals/certification.json", sha256=hashlib.sha256(raw).hexdigest()))
+    for s in registry["sites"]:
+        if s["type_group"] == "hospital" and retrieval != seed["release"]:
+            changed = {ours: s[theirs] for ours, theirs in IDENTITY.items()
+                       if seed["sites"][s["fac_id"]][ours] != s[theirs]}
+            if changed:
+                state["sites"][s["fac_id"]]["changed"] = changed
+    return state
 
 
 def dashboard(web, seed, state):
@@ -38,6 +56,26 @@ def dashboard(web, seed, state):
     html = html.replace("<script>", "<script>" + (web / "atlas-pages.js").read_text("utf-8") + "\n", 1)
     html = html.replace("<noscript>", '<p class="lead" role="status">Loading verified hospital records…</p><noscript>')
     return html.replace("<title>New York", '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>New York')
+
+
+def linked_pages(web, site):
+    """The comparison, scorecard and systems pages, with the reviewed links loaded before their scripts."""
+    tag = '<script defer src="hospital-data.js"></script>'
+    changes = {}
+    digest = re.search(r'<meta name="comparison-digest" content="[0-9a-f]{64}">',
+                       (site / "hospital-compare.html").read_text("utf-8"))[0]
+    for name in ("hospital-compare", "hospital-scorecard", "hospital-systems"):
+        html = (site / (name + ".html")).read_text("utf-8")
+        if name == "hospital-systems":
+            # The systems page adds up filings from the comparison catalog, so it checks that file too.
+            if html.count("<title>") != 1:
+                raise ValueError("Unexpected layout in " + name)
+            html = html.replace("<title>", digest + "<title>")
+        if html.count(tag) != 1:
+            raise ValueError("Unexpected scripts in " + name)
+        changes[name + ".html"] = html.replace(tag, '<script defer src="intelligence/links.js"></script>' + tag)
+        changes[name + ".js"] = (web / (name + ".js")).read_text("utf-8")
+    return changes
 
 
 def prepare(site, hcris, out):
@@ -70,7 +108,8 @@ def prepare(site, hcris, out):
     for year, source in sources["finance"]["periods"].items():
         parts[year] = part("data/hospitals/peers/" + source["file"])
 
-    changes = {"atlas.html": dashboard(web, seed, hfis(p, seed["release"]))}
+    changes = {"atlas.html": dashboard(web, seed, hfis(p, seed)), **linked_pages(web, site),
+               "intelligence/links.js": (web.parent / "intelligence/links.js").read_text("utf-8")}
     for filename in ("index.html", "app.js", "engine.js", "style.css"):
         key = "models/" + filename
         changes[key] = (web.parent / key).read_text("utf-8")
@@ -78,7 +117,7 @@ def prepare(site, hcris, out):
         raise ValueError("Review model coverage and pin the new SPARCS checksum")
     for name in ("hospital-systems", "hospital-peers", "hospital-scorecard", "hospital-compare"):
         key = name + ".html"
-        old = (site / key).read_text("utf-8")
+        old = changes.get(key) or (site / key).read_text("utf-8")
         changes[key] = old.replace("</div></header>", '<a href="atlas.html">Dashboard</a></div></header>', 1)
         if old == changes[key]:
             raise ValueError(f"Missing navigation in {key}")

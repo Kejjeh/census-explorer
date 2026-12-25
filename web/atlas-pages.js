@@ -13,7 +13,7 @@ async function hydrateAtlas(data, readPart, keys=Object.keys(data.parts)) {
   })));
   const sites = data.sites;
   if(blocks.hfis){
-    if(blocks.hfis.retrieval_manifest_id!==data.release)throw Error('Release mismatch');
+    if(blocks.hfis.retrieval_manifest_id!==data.hfis.retrieval)throw Error('Release mismatch');
     data.certification=blocks.hfis;
   }
   if(blocks.map)for (const f of blocks.map.features) data.counties[f.id].shape = f.geometry;
