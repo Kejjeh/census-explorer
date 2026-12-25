@@ -107,7 +107,7 @@ Run the `verify` skill first (`node .claude/skills/verify/verify.mjs`, ~8 s, off
 
 ## Lessons from past mistakes
 
-When a review finds a mistake that could happen again, the fix PR adds a test for it. If a test can't catch it, the PR adds one line here instead. Keep this list short, and drop a line once a test covers it.
+When a review finds a mistake that could happen again, the fix PR adds a test for it. If a test can't catch it, the PR adds one line here instead. Keep this list short. Drop a line only when a test would catch the mistake anywhere it could happen again.
 
 - A site's current operating certificate is not its past one. A site that joined another certificate must not show that hospital's filings, in any view (#9, then #17 for two views the first fix missed). When a rule is added, list every view that reads the same data.
 - A skipped check looks green. Two release checks were failing while CI passed, because CI skipped them (#18).

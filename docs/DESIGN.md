@@ -21,7 +21,7 @@ Lines marked **(inferred)** were read from the code, not from anything the owner
 ## Keyboard, phones and print
 
 - Everything works from the keyboard at 390 px, and focus is never lost to the page body.
-- A long table is one tab stop. Arrow keys move between rows.
+- The Census table is one tab stop, and arrow keys move between rows. The hospital directory has one button for each row.
 - The table holds every value the map shows.
 - Shape as well as colour tells a hospital from an extension site.
 - A brief prints without cutting an element in half. **(inferred)**
@@ -30,5 +30,5 @@ Lines marked **(inferred)** were read from the code, not from anything the owner
 
 - Plain HTML, CSS and JavaScript. No framework and no new dependency without asking.
 - Same-origin files only. A page asks another site for data only when the reader presses a button for it.
-- After editing a file in `intelligence/`, update its `?v=` stamp in `intelligence/index.html`. See the [development guide](platform/DEVELOPMENT.md).
+- After editing a file in `intelligence/`, update its stamp: a script or style sheet has a `?v=` in `intelligence/index.html`; a pinned data file has its pin in `release.js`, which then needs its own new `?v=`. See the [development guide](platform/DEVELOPMENT.md).
 - A published copy computes no Census figure. It draws what the build wrote.
