@@ -32,16 +32,30 @@ for(const [id,years] of Object.entries(covered)){
     if(certificate)assert.equal(value,expected,`${id} ${year}`);
     else{
       assert.ok(!value||value[0]===null,`${id} ${year} shows another hospital's filing`);
-      // A hospital with a certificate always gets a reason, never 'no verified identifier'.
-      const [,why]=C.pointFor(data,year,filer),status=statuses[id+' '+year];
-      if(filer.key)assert.match(why,{'withheld: site not open':/not opened/,'withheld: separate filing':/filed separately/,
-        'withheld: filer is another hospital':/covers another/,'no filing':/^No (filing under|matching result)/}[status],`${id} ${year}`);
-      else assert.equal(status,'no filing',id);
-      reasons+=Boolean(filer.key);
+      if(!filer.key)assert.equal(statuses[id+' '+year],'no filing',id);
     }
     shown+=Number.isFinite(value?.[0]);
   }
 }
+// Every empty result gives the reason the evidence table gives, in every service table. A filing that covers the
+// hospital but leaves out the service is not a missing filing.
+const why={'withheld: site not open':/not opened/,'withheld: separate filing':/filed separately/,
+  'withheld: filer is another hospital':/covers another/,'no filing':/^No (filing under|matching result)/,covered:/^No matching result/};
+let omitted=0;
+for(const service of catalog.mixes.payer.services){
+  const table=read(service.file),own=C.reviewRows(table,sites);
+  for(const id of Object.keys(covered)){
+    const filer=C.seriesFor(sites,{anchor:id,peers:[],tab:'payer'})[0];
+    if(filer.key)for(const year of Object.keys(table)){
+      const [value,reason]=C.pointFor(own,year,filer),status=statuses[id+' '+year];
+      if(value!==null)continue;
+      if(status==='covered'&&table[year][covered[id][year]])continue; // The filing's own row has no total.
+      assert.match(reason,why[status],`${service.label} ${id} ${year}`);
+      reasons++;omitted+=status==='covered';
+    }
+  }
+}
+assert.ok(omitted);
 const board=links.apply(read('scorecard-index.json')).sites;
 for(const id of Object.keys(board)){
   assert.equal(board[id].ccn||'',medicare[id],id+' scorecard provider');
@@ -84,5 +98,5 @@ for(const anchor of Object.keys(sites))for(const scope of ['system','nearby','lo
     assert.equal(bench[year].possible,due.size,`${anchor} ${scope} ${year}`);views++;
   }
 }
-console.log(`${views} peer counts match the review. ${reasons} empty site-years give the right reason.`);
+console.log(`${views} peer counts match the review. ${reasons} empty results give the right reason, ${omitted} of them for services a filing left out.`);
 console.log(`${shown} audited payer totals and ${Object.values(medicare).filter(Boolean).length} Medicare links on the comparison pages match the review.`);

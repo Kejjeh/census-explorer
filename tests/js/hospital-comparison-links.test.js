@@ -4,7 +4,7 @@ const C=require('../../web/hospital-compare.js'),B=require('../../web/hospital-s
 // Site 2 joined certificate A in 2023. Site 4 files on its own but shares a certificate in the directory.
 const links={
   withheld:id=>({2:[2021,2022],4:[2021,2022,2023],5:[2021,2022],6:[2023]})[id]||[],
-  table:{notes:{2:['separate filing'],4:['separate filing'],5:['site not open'],6:['separate filing']}},
+  table:{sites:{A:{2021:1,2022:1,2023:3},B:{2021:1,2022:1,2023:1}},notes:{2:['separate filing'],4:['separate filing'],5:['site not open'],6:['separate filing']}},
   covers:(id,year)=>!links.withheld(id).includes(+year),
   apply(data){
     data.sites['4'].ccn='D';
@@ -84,6 +84,13 @@ test('system totals add a filing only when it covered members and nobody else',(
   assert.deepEqual(totals('2022'),[15,[11,4],2,3,[false,true],'A B']);
   // 2023: certificate B also covers a hospital outside the system, so its total is left out.
   assert.deepEqual(totals('2023'),[10,[6,4],1,2,[false,true],'A']);
+});
+test('a service the filer did not report is not called a missing filing',()=>{
+  const {sites}=catalog(),data=C.reviewRows({'2021':{},'2023':{B:[5,'']}},sites);
+  const point=(id,year)=>C.pointFor(data,year,C.seriesFor(sites,{anchor:id,peers:[],tab:'payer'})[0]);
+  // Certificate A filed in 2023 and covered site 2, but this table has no row for it.
+  assert.deepEqual(point('2','2023'),[null,'No matching result published for this reporter']);
+  assert.match(point('2','2021')[1],/filed separately/);
 });
 test('Medicare lookups and the scorecard follow the reviewed links',()=>{
   const data=catalog();
