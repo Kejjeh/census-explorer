@@ -41,11 +41,18 @@ def dashboard(web, seed, state):
 
 
 def linked_pages(web, site):
-    """The comparison and scorecard pages, with the reviewed links loaded before their scripts."""
+    """The comparison, scorecard and systems pages, with the reviewed links loaded before their scripts."""
     tag = '<script defer src="hospital-data.js"></script>'
     changes = {}
-    for name in ("hospital-compare", "hospital-scorecard"):
+    digest = re.search(r'<meta name="comparison-digest" content="[0-9a-f]{64}">',
+                       (site / "hospital-compare.html").read_text("utf-8"))[0]
+    for name in ("hospital-compare", "hospital-scorecard", "hospital-systems"):
         html = (site / (name + ".html")).read_text("utf-8")
+        if name == "hospital-systems":
+            # The systems page adds up filings from the comparison catalog, so it checks that file too.
+            if html.count("<title>") != 1:
+                raise ValueError("Unexpected layout in " + name)
+            html = html.replace("<title>", digest + "<title>")
         if html.count(tag) != 1:
             raise ValueError("Unexpected scripts in " + name)
         changes[name + ".html"] = html.replace(tag, '<script defer src="intelligence/links.js"></script>' + tag)

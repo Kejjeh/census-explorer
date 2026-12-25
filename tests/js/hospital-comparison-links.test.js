@@ -3,8 +3,9 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const C=require('../../web/hospital-compare.js'),B=require('../../web/hospital-scorecard.js');
 // Site 2 joined certificate A in 2023. Site 4 files on its own but shares a certificate in the directory.
 const links={
-  withheld:id=>({2:[2021,2022],4:[2021,2022,2023],5:[2021,2022],6:[2023]})[id]||[],
-  table:{sites:{A:{2021:1,2022:1,2023:3},B:{2021:1,2022:1,2023:1}},notes:{2:['separate filing'],4:['separate filing'],5:['site not open'],6:['separate filing']}},
+  withheld:id=>({2:[2021,2022],4:[2021,2022,2023],5:[2021,2022],6:[2023],7:[2021,2022]})[id]||[],
+  open:(id,year)=>!(links.table.opened[id]>+year),
+  table:{sites:{A:{2021:1,2022:1,2023:3},B:{2021:1,2022:1,2023:1}},notes:{2:['separate filing'],4:['separate filing'],5:['site not open'],6:['separate filing'],7:['filer is another hospital']},opened:{5:2023,7:2023}},
   covers:(id,year)=>!links.withheld(id).includes(+year),
   apply(data){
     data.sites['4'].ccn='D';
@@ -51,6 +52,14 @@ test('the number of possible reporters does not depend on the starting hospital'
   assert.match(why('4'),/filed separately/);
   assert.match(why('5'),/not opened/);
 });
+test('a hospital that had not opened is not a possible reporter, whatever its withheld reason',()=>{
+  // Site 7 took over certificate B in 2023. Another hospital filed under it before.
+  const {sites}=catalog({'7':{name:'Successor',system:'S',certificate:'B',ccn:'N'}}),data=C.reviewRows(raw,sites);
+  const possible=year=>C.annualBenchmarks(sites,{anchor:'3',peers:[],scope:'all',tab:'payer'},[year],data)[year].possible;
+  assert.deepEqual([possible('2022'),possible('2023')],[3,2]);
+  const point=C.pointFor(data,'2022',C.seriesFor(sites,{anchor:'7',peers:[],tab:'payer'})[0]);
+  assert.match(point[1],/covers another hospital/);
+});
 test('the scorecard says why a member has no filing',()=>{
   assert.deepEqual(B.missingFilers(['2','4','5','9'],'2022',links),{withheld:['2','4'],unopened:['5'],unverified:['9']});
 });
@@ -70,6 +79,21 @@ test('a hospital whose certificate was cleared says why in every year',()=>{
   const board={'6':{certificate:null,hfisCertificate:'Z'}};
   assert.equal(B.sitesInYear(board,'2022',links)['6'].certificate,'Z');
   assert.equal(B.sitesInYear(board,'2023',links)['6'].certificate,null);
+});
+test('system totals add a filing only when it covered members and nobody else',()=>{
+  const {rosterTotals}=require('../../web/hospital-systems.js');
+  const cat={payer_groups:['X','Y'],payer_labels:{'self pay':'Y'},sites:{
+    '1':{system:'S',certificate:'A'},'2':{system:'S',certificate:'A'},'3':{system:'S',certificate:'B'},
+    '5':{system:'',certificate:'B'},'6':{system:'S',certificate:'A'},'7':{system:'S',certificate:'C'}}};
+  // Site 6 opened in 2024. Site 7 opened in 2023 on a certificate with no earlier filing.
+  const review={open:(id,year)=>!(({6:2024,7:2023})[id]>+year),
+    covers:(id,year)=>!(({2:[2022],5:[2022],6:[2022,2023]})[id]||[]).includes(+year)};
+  const rows={A:[10,[6,4],['Self Pay '],[true,true]],B:[5,[5,0],[],[true,true]]};
+  const totals=year=>rosterTotals(cat,['1','2','3','6','7'],rows,year,review);
+  // 2022: site 2 filed elsewhere and still counts as expected. Site 5 was not yet on certificate B.
+  assert.deepEqual(totals('2022'),[15,[11,4],2,3,[false,true],'A B']);
+  // 2023: certificate B also covers a hospital outside the system, so its total is left out.
+  assert.deepEqual(totals('2023'),[10,[6,4],1,3,[false,true],'A']);
 });
 test('a service the filer did not report is not called a missing filing',()=>{
   const {sites}=catalog(),data=C.reviewRows({'2021':{},'2023':{B:[5,'']}},sites);
