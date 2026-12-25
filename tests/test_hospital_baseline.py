@@ -1,11 +1,19 @@
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from census_explorer import hospital_baseline as baseline
+from census_explorer import hospital_preview as preview
+
+NODE = shutil.which('node') or shutil.which('nodejs')
+RELEASE_MARKER = 'process.env.ATLAS_'
 
 
 def tree_entry(path, content):
@@ -89,3 +97,60 @@ class BaselineTests(unittest.TestCase):
             rows[0]["x"] = 0
             with self.assertRaisesRegex(ValueError, "mismatch 0 x"):
                 baseline.check_cms(raw, html())
+
+
+def pinned_pages():
+    """True when this clone holds the pinned Pages commit. Never fetches it."""
+    try:
+        preview.git(preview.ROOT, 'cat-file', '-e', preview.PAGES + '^{commit}')
+        return True
+    except (OSError, subprocess.CalledProcessError):
+        return False
+
+
+@unittest.skipUnless(NODE, 'Node not installed')
+@unittest.skipUnless(pinned_pages(), 'Needs the pinned Pages commit from a full clone')
+class ReleaseDataChecks(unittest.TestCase):
+    """Checks that need the reviewed release tables.
+
+    The ordinary suite leaves these out, because it runs without release data. They live
+    here because the "Hospital source replay" job has the full history and runs this module.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.site = Path(tmp.name) / 'stage'
+        # Staging takes the current intelligence files, and runs verify_financial.cjs on them.
+        done = subprocess.run([sys.executable, '-B', '-m', 'census_explorer.hospital_preview',
+                               '--out', str(cls.site)], cwd=preview.ROOT, timeout=300,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              encoding='utf-8', errors='replace')
+        if done.returncode:
+            raise AssertionError(done.stdout)
+
+    def node(self, *args):
+        env = dict(os.environ)
+        for name in ('BASE_RELEASE', 'OVERLAY', 'SCENARIO_SITE', 'SCENARIO_OVERLAY'):
+            env['ATLAS_' + name] = str(self.site)
+        run = subprocess.run([NODE, *map(str, args)], cwd=preview.ROOT, env=env, timeout=300,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             encoding='utf-8', errors='replace')
+        self.assertEqual(run.returncode, 0, run.stdout)
+        return run.stdout
+
+    def test_browser_suites_on_release_tables(self):
+        suites = [p for p in sorted((preview.ROOT / 'tests/js').glob('hospital*.test.js'))
+                  if RELEASE_MARKER in p.read_text('utf8')]
+        self.assertGreaterEqual(len(suites), 3)
+        self.node('--test', '--test-reporter=tap', *suites)
+
+    def test_payer_and_financial_views(self):
+        for script in ('verify_payer_ui.cjs', 'atlas_intelligence.cjs'):
+            with self.subTest(script):
+                self.node('tests/' + script, self.site, self.site)
+
+    def test_funding_and_price_benchmarks(self):
+        self.node('tests/verify_funding.cjs')
+        self.node('--test', '--test-reporter=tap', 'tests/verify_benchmarks.cjs')
