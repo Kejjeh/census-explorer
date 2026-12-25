@@ -10,8 +10,12 @@ for(const page of ['compare','scorecard','systems']){
   const html=fs.readFileSync(path.join(site,`hospital-${page}.html`),'utf8');
   assert.ok(html.indexOf('intelligence/links.js')>0&&html.indexOf('intelligence/links.js')<html.indexOf(`hospital-${page}.js`),page);
 }
-const covered={};
-for(const r of csv('financial_links.csv'))(covered[r.pfi]??={})[r.year]=r.status==='covered'?r.certificate:'';
+const covered={},expected={};
+for(const r of csv('financial_links.csv')){
+  (covered[r.pfi]??={})[r.year]=r.status==='covered'?r.certificate:'';
+  // One expected filer per certificate, filed or not. A site whose filing is withheld stands alone.
+  if(r.status!=='withheld: site not open')(expected[r.pfi]??={})[r.year]=r.status.startsWith('withheld')||!r.certificate?r.pfi:r.certificate;
+}
 const medicare=Object.fromEntries(csv('medicare_links.csv').map(r=>[r.pfi,r.ccn]));
 
 const catalog=read('index.json'),mix=catalog.mixes.payer.services.find(m=>m.label.includes('Adults & peds discharges'));
@@ -49,9 +53,12 @@ for(const service of systems.services.filter(s=>s.category==='payer')){
   for(const [year,{fixed}] of Object.entries(totals))for(const [key,old] of Object.entries(fixed)){
     const ids=systems.fixed[key],before=rosterTotals(published,ids,rows[year],year,open);
     assert.deepEqual(before.slice(0,5),old.slice(0,5),`${service.label} ${year} ${key}`);same++;
-    const now=rosterTotals(current,ids,rows[year],year,links),filings=now[5].split(' ').filter(Boolean);
-    for(const filing of filings)assert.ok(ids.some(id=>covered[id][year]===filing),`${key} ${year} ${filing}`);
-    assert.equal(now[0],filings.reduce((n,f)=>n+rows[year][f][0],0));
+    // The evidence table alone decides which filings belong to the system and how many are expected.
+    const own=[...new Set(ids.map(id=>covered[id]?.[year]).filter(Boolean))];
+    const due=new Set(ids.map(id=>expected[id]?.[year]).filter(Boolean));
+    const filings=own.filter(f=>rows[year][f]?.[0]&&Object.keys(covered).every(id=>covered[id][year]!==f||published.sites[id].system===published.sites[ids[0]].system));
+    const now=rosterTotals(current,ids,rows[year],year,links);
+    assert.deepEqual([now[0],now[2],now[3],now[5]],[filings.reduce((n,f)=>n+rows[year][f][0],0),filings.length,due.size,filings.sort().join(' ')],`${service.label} ${year} ${key}`);
     changed+=now[0]!==old[0];
   }
 }
