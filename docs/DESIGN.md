@@ -30,5 +30,5 @@ Lines marked **(inferred)** were read from the code, not from anything the owner
 
 - Plain HTML, CSS and JavaScript. No framework and no new dependency without asking.
 - Same-origin files only. A page asks another site for data only when the reader presses a button for it.
-- After editing a file in `intelligence/`, update its stamp: a script or style sheet has a `?v=` in `intelligence/index.html`; a pinned data file has its pin in `release.js`, which then needs its own new `?v=`. See the [development guide](platform/DEVELOPMENT.md).
+- After editing a file in `intelligence/`, update its stamp: a script or style sheet has a `?v=` in `intelligence/index.html`; a pinned data file has its pin in `release.js` (`NY-hospital-payers.json`: in `payers.js`), and the script holding the pin then needs its own new `?v=`. See the [development guide](platform/DEVELOPMENT.md).
 - A published copy computes no Census figure. It draws what the build wrote.

@@ -35,7 +35,7 @@ If your change adds a view or a control, add a step in the same PR. An address t
 
 ## 2. Run the offline suite
 
-`python -B -m unittest discover -s tests -t .` Report the skips and their reasons. After an edit under `intelligence/`, the suite fails until the `?v=` stamp is updated (for a pinned data file: its pin in `release.js`, then that file's stamp). That failure says the stamp is old, not that the change is wrong or right.
+`python -B -m unittest discover -s tests -t .` Report the skips and their reasons. After an edit under `intelligence/`, the suite fails until the `?v=` stamp is updated (for a pinned data file: its pin in `release.js`, or `payers.js` for `NY-hospital-payers.json`, then that script's stamp). That failure says the stamp is old, not that the change is wrong or right.
 
 ## 3. What step 1 cannot see
 
