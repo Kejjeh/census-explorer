@@ -14,6 +14,8 @@ python -m http.server 8020 --bind 127.0.0.1 --directory artifacts/published
 
 Open [Hospital Intelligence](http://127.0.0.1:8020/intelligence/) or [Atlas](http://127.0.0.1:8020/atlas.html). Use a new output directory or omit `--out` to verify in temporary storage. The replay reads local Git objects with lazy fetching disabled. A shallow, single-branch or partial clone can lack the three histories. Use a full clone. Do not substitute the newest branch tips for missing objects.
 
+In a full clone with Node, `tests.test_hospital_baseline` also stages the hospital preview and checks the current application against the release tables: linked filing counts, payer shares, site profiles, funding and price benchmarks. Without the pinned Pages commit or Node, those checks are reported as skipped.
+
 ## What the check proves
 
 Of 2,147 published files, the replay regenerates 27 and copies 2,120 from pinned trees. A byte match establishes neither owner approval nor full source coverage. See the [dated pilot](evidence/pilot-2026-12-15.md) for earlier findings.
