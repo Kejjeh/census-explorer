@@ -59,7 +59,9 @@ globalThis.AtlasSource=(()=>{
      if(k==='mix')data.mix=mask(v);
      else data.icr[k]=filings(v,data.excluded[k]);
    }));
-   return data;
+   const links=globalThis.AtlasLinks||(typeof require==='function'?require('./links'):null);
+   if(!links)throw Error('The financial link review is unavailable.');
+   return links.apply(data);
  }
  async function geometry(data){
    if(Object.values(data.counties).every(v=>v.shape))return;

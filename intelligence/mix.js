@@ -1,5 +1,6 @@
 'use strict';
 (function(scope){
+  const AtlasLinks=typeof module!=='undefined'?require('./links.js'):scope.AtlasLinks;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const finite=Number.isFinite;
   const fmt=v=>finite(v)?v.toFixed(2).replace('-','−'):'—';
@@ -77,17 +78,19 @@
       <p class="muted">Equal-weight, full-year reports with at least two eligible observations per certificate. Intervals use certificate-clustered errors. The shorter period begins with mandatory separate Essential Plan reporting. Payer coding, shared ownership, costs and unobserved service changes can influence either estimate. These estimates do not predict the effect of switching patients or contracts.</p>
       <button class="link" data-tab="evidence">Compare with patient service margins →</button></section>`;
   }
-  function csv(data,cert){
+  // Years when the certificate's filing covers this site. Other years belong to another hospital.
+  const covered=(data,id)=>(data.quality.history[data.sites[id]?.certificate]||[]).filter(r=>AtlasLinks.covers(id,r[0]));
+  function csv(data,cert,rows=data.quality.history[cert]){
     return [['Certificate','Year','Narrow percent','Broad proxy percent','Medicaid percent','Medicare percent','SPARCS inpatient percent','Review flags'],
-      ...data.quality.history[cert].map(r=>[cert,r[0],...r.slice(1).map(v=>finite(v)?(v/100).toFixed(2):''),flags(data,cert,r[0]).join(' | ')])].map(row=>row.join(',')).join('\r\n');
+      ...rows.map(r=>[cert,r[0],...r.slice(1).map(v=>finite(v)?(v/100).toFixed(2):''),flags(data,cert,r[0]).join(' | ')])].map(row=>row.join(',')).join('\r\n');
   }
   function mount(root,data,id){
     const cert=data.sites[id]?.certificate,q=data.quality;
     if(q?.version!==1||q.release!==data.release)throw Error('Cannot verify payer analysis.');
-    const rows=q.history[cert]||[],r=rows.find(v=>v[0]===2024);
+    const rows=covered(data,id),r=rows.find(v=>v[0]===2024),note=AtlasLinks.note(id);
     const i=data.commercialMode==='core'?1:2,notes=flags(data,cert);
     if(!rows.length){
-      root.innerHTML='<section class="card"><h2>Payer mix unavailable</h2><p>This site has no history linked to a verified reporting certificate. No amount or share is assigned.</p></section>'+evidence(q);return;
+      root.innerHTML='<section class="card"><h2>Payer mix unavailable</h2><p>This site has no history linked to a verified reporting certificate. No amount or share is assigned.</p>'+(note?`<p class="muted" id="mix-withheld">${esc(note)}</p>`:'')+'</section>'+evidence(q);return;
     }
     if(data.payerMix?.[cert]&&JSON.stringify(data.payerMix[cert])!==JSON.stringify(r?.slice(1,5)))throw Error('Inconsistent 2024 payer summary.');
     const scopeCount=Object.values(data.sites).filter(v=>v.certificate===cert).length;
@@ -95,6 +98,7 @@
     const detail=rows.slice().reverse().map(v=>[v[0],pct(v[1]),pct(v[2]),pct(v[5]),flags(data,cert,v[0]).join(' · ')||'—']);
     root.innerHTML=`<div class="mix-view">
       <p class="muted">${esc(income?.name||'ICR')} · ${esc(cert)} · ${scopeCount} currently linked site${scopeCount===1?'':'s'} · All services unless indicated</p>
+      ${note?`<p class="muted" id="mix-withheld">${esc(note)}</p>`:''}
       <div class="stats">
         ${stat('2024 · '+(i===1?'Narrow commercial':'Broad commercial proxy'),pct(r?.[i]),'Estimated patient revenue exposure')}
         ${stat('Other definition',pct(r?.[3-i]),i===1?'Broad including mixed HMO':'Narrow excluding mixed HMO')}
@@ -129,12 +133,12 @@
     };
     root.querySelector('#mix-csv').onclick=()=>{
       const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([csv(data,cert)],{type:'text/csv;charset=utf-8'}));
+      a.href=URL.createObjectURL(new Blob([csv(data,cert,rows)],{type:'text/csv;charset=utf-8'}));
       a.download='NY-mix-'+cert+'.csv';a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     };
   }
-  const api={mount,flags,adjusted,csv,plot};
+  const api={mount,flags,adjusted,csv,plot,covered};
   scope.AtlasMix=api;
   if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

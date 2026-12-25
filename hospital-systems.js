@@ -6,6 +6,33 @@ const number=new Intl.NumberFormat('en-US');
 function joinable(a,b,previous,year){
   return a?.[0]>0 && b?.[0]>0 && Number(year)===Number(previous)+1 && a[5]===b[5] && a[2]===b[2] && a[3]===b[3];
 }
+// Totals for one fixed roster and year, in the published layout: total, payer counts, filers with a
+// result, filers expected, groups with unreported lines, and the filers used. Each filing counts once,
+// and only where the reviewed links say it covered a member and no hospital outside the system.
+function rosterTotals(catalog,ids,rows,year,links){
+  const owners=new Map(),units=new Map();
+  for(const [id,s] of Object.entries(catalog.sites)){
+    if(!s.certificate||!links.covers(id,year))continue;
+    if(!owners.has(s.certificate))owners.set(s.certificate,new Set());
+    owners.get(s.certificate).add(s.system);
+  }
+  for(const id of ids){
+    if(!links.open(id,year))continue;
+    const certificate=catalog.sites[id].certificate;
+    if(certificate&&links.covers(id,year))units.set(certificate,owners.get(certificate).size===1);
+    // A member that filed elsewhere is still expected.
+    else units.set('unlinked:'+id,false);
+  }
+  const counts=catalog.payer_groups.map(()=>0),partial=counts.map(()=>false),used=[];let total=0;
+  for(const [key,usable] of units){
+    const row=usable?rows?.[key]:null;
+    if(!row?.[0])continue;
+    const [n,values,omitted,reported]=row;used.push(key);total+=n;
+    values.forEach((v,i)=>{counts[i]+=v;
+      if(!reported[i]||omitted.some(l=>catalog.payer_labels[l.trim().toLowerCase()]===catalog.payer_groups[i]))partial[i]=true;});
+  }
+  return [total,counts,used.length,units.size,partial,used.sort().join(' ')];
+}
 function systemCompare(){
   const $=id=>document.getElementById(id);
   const node=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;return e;};
@@ -19,6 +46,11 @@ function systemCompare(){
   }
   const params=new URLSearchParams(location.search);
   let index,request=0,initial=true;
+  const catalog=()=>load({file:'index.json',sha256:document.querySelector('meta[name="comparison-digest"]').content}).then(AtlasLinks.apply);
+  async function reviewedTotals(label,ids){
+    const all=await catalog(),mix=await load(all.mixes.payer.services.find(s=>s.label===label));
+    return Object.fromEntries(Object.keys(index.annual_sources).map(y=>[y,{fixed:Object.fromEntries(ids.map(id=>[id,rosterTotals(all,index.fixed[id],mix[y],y,AtlasLinks)]))}]));
+  }
   const table=(labels)=>{const t=node('table'),head=t.createTHead().insertRow();for(const x of labels)head.append(node('th',x));return [t,t.createTBody()];};
   const unit=()=> $('source').value==='sparcs'?'discharges':/days/i.test($('service').value)?'patient days':'discharges';
   const covered=(r,basis,src)=>r?r[2]+' of '+r[3]+' '+(basis==='dated'?'AHRQ hospitals':src==='sparcs'?'member sites':'filing entities'):'No roster in this edition';
@@ -92,7 +124,8 @@ function systemCompare(){
         det.append(ul,anchor('AHRQ hospital linkage file',s.url),document.createTextNode(' · '),anchor('Archived copy',s.archived),document.createTextNode(' · '),anchor('Audited ICR',s.icr),document.createTextNode(' · '),anchor('SPARCS',s.sparcs));
       }else{
         for(const pfi of index.fixed[id]||[]){const [name,cert,ev]=index.sites[pfi],li=node('li');li.append(anchor(name,'./#hospitals/site/'+pfi),document.createTextNode(' · PFI '+pfi+(cert?' · '+cert:'')));
-          if(ev?.[1])li.append(document.createTextNode(' · '),anchor(ev[0]+' '+ev[2],ev[1]));ul.append(li);}
+          if(ev?.[1])li.append(document.createTextNode(' · '),anchor(ev[0]+' '+ev[2],ev[1]));
+          if(src==='payer'&&cert&&!AtlasLinks.covers(pfi,year))li.append(document.createTextNode(' · '+AtlasLinks.note(pfi)));ul.append(li);}
         det.append(ul,anchor('Member scorecard','hospital-scorecard.html?'+new URLSearchParams({system:index.names[id],year})));
       }host.append(det);
     }
@@ -139,11 +172,11 @@ function systemCompare(){
     history.replaceState(null,'','?'+p);$('status').textContent='Loading comparison…';
     try{
       const priorYear=basis==='dated'?years[years.indexOf(year)-1]:null;
-      const [data,rosters,prior]=await Promise.all([load(part),basis==='dated'?load(index.rosters[year]):null,priorYear?load(index.rosters[priorYear]):null]);
+      const [data,rosters,prior]=await Promise.all([basis==='fixed'&&src==='payer'?reviewedTotals(part.label,ids):load(part),basis==='dated'?load(index.rosters[year]):null,priorYear?load(index.rosters[priorYear]):null]);
       if(ticket!==request)return;
       const get=(y,id)=>data[y]?.[basis]?.[id];
       $('status').textContent=(basis==='fixed'?'Fixed directory roster':'Year-specific AHRQ roster')+' · '+years[0]+'–'+years.at(-1)+' · '+ids.length+' selected system'+(ids.length===1?'':'s');
-      $('measureNote').textContent=(src==='sparcs'?'Inpatient discharges by primary payer.':part.label+'. Each eligible filer counts once.')+' Lines connect adjacent years only when the same reporting units contribute. Points with partial coverage show the observed subtotal.';
+      $('measureNote').textContent=(src==='sparcs'?'Inpatient discharges by primary payer.':part.label+'. Each eligible filer counts once.'+(basis==='fixed'?' A member that filed separately from its current certificate counts toward coverage, but its filing is not included.':''))+' Lines connect adjacent years only when the same reporting units contribute. Points with partial coverage show the observed subtotal.';
       $('work').hidden=false;
       drawData(ids,years,get,year,basis,src);evidence(ids,rosters,basis,year,src,prior,priorYear);
       $('work').hidden=false;$('evidence').hidden=false;$('share').disabled=false;
@@ -178,5 +211,5 @@ function systemCompare(){
   }
   start().catch(e=>{$('status').textContent=e.message+' Reload to retry.';});
 }
-if(typeof module!=='undefined')module.exports={joinable};
+if(typeof module!=='undefined')module.exports={joinable,rosterTotals};
 if(typeof document!=='undefined')systemCompare();

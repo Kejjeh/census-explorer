@@ -76,7 +76,47 @@ function eligiblePeers(sites,state) {
   return cohortSites(sites,state).filter(id=>!state.peers.includes(id));
 }
 
+// A site's current certificate also carries filings from before the site joined it. A site with any
+// withheld year gets its own reporting key, so that year reads as withheld and other sites keep theirs.
+function reviewSites(catalog,links){
+  links.apply(catalog);
+  for(const [id,s] of Object.entries(catalog.sites)){
+    s.opens=links.table.opened[id]||0;
+    const years=links.withheld(id);
+    if(!years.length)continue;
+    const kind=links.table.notes[id][0];
+    s.withheld=Object.fromEntries(years.map(y=>[y,kind==='site not open'?'This site had not opened in this filing year.':
+      kind==='separate filing'?'Filing withheld. This hospital filed separately that year.':'Filing withheld. It covers another hospital.']));
+    // The review clears a certificate that never covered the site. Keep it as the key, so each year gives its reason.
+    s.filing=s.certificate||s.hfisCertificate;
+    s.certificate=s.filing+' · PFI '+id;
+    s.filed=links.table.sites[s.filing]||{};
+  }
+  catalog.cms_sites={};
+  for(const [id,s] of Object.entries(catalog.sites))if(s.ccn)(catalog.cms_sites[s.ccn]??=[]).push(id);
+  return catalog;
+}
+function reviewRows(data,sites){
+  return Object.fromEntries(Object.entries(data).map(([year,rows])=>{
+    const own={...rows};
+    for(const [id,s] of Object.entries(sites))if(s.filing){
+      if(s.withheld[year])own[s.certificate]=[null,s.withheld[year]];
+      else if(rows[s.filing])own[s.certificate]=rows[s.filing];
+      // A filing can leave out this service. Say there was none only when the review found none.
+      else if(!s.filed[year])own[s.certificate]=[null,'No filing under this certificate that year.'];
+    }
+    return [year,own];
+  }));
+}
+
 function reporterKey(site,id,tab){return tab==='payer'?site.certificate:tab==='cms_outcomes'?site.ccn:id;}
+// The reporter a site belongs to in one year. A hospital whose filing is withheld still filed somewhere, so it
+// counts on its own. A site that had not opened, or has no verified identifier, counts as nothing.
+function reporterInYear(site,id,tab,year){
+  if(tab==='payer'&&site.opens>+year)return null;
+  if(tab==='payer'&&site.withheld?.[year])return 'withheld:'+id;
+  return (tab==='payer'&&site.filing)||reporterKey(site,id,tab)||null;
+}
 function reporterLabel(tab){return tab==='payer'?'certificate':tab==='cms_outcomes'?'CCN':'PFI';}
 function seriesFor(sites,state) {
   const groups = new Map();
@@ -98,7 +138,8 @@ function annualBenchmarks(sites,state,years,data){
   const keys=[...groups.values()].map(g=>g.key).filter(k=>k && k!==anchorKey);
   const result={};
   for(const year of years){
-    const rows=data[year]||{}, observed=keys.map(k=>rows[k]).filter(r=>Number.isFinite(r?.[0]));
+    // Two keys can hold the same filing, so count each filing once and leave out the starting one.
+    const rows=data[year]||{},start=rows[anchorKey],observed=[...new Set(keys.map(k=>rows[k]))].filter(r=>Number.isFinite(r?.[0])&&r!==start);
     let usable=observed,version='',reason='';
     if(['safety','readmissions'].includes(state.tab)){
       const versions=new Set(observed.map(r=>r[1]).filter(Boolean));
@@ -112,12 +153,15 @@ function annualBenchmarks(sites,state,years,data){
     const details=[...groups.values()].map(g=>{
       const r=rows[g.key];let why='';
       if(!g.key)why='No verified '+reporterLabel(state.tab)+' link';
-      else if(g.key===anchorKey)why='Shares the starting reporting entity';
+      else if(g.key===anchorKey||r&&r===start)why='Shares the starting reporting entity';
       else if(!Number.isFinite(r?.[0]))why=r?.[1]||'No published numeric result';
       else if(['safety','readmissions'].includes(state.tab) && (!version||r[1]!==version))why='Software version unavailable or incompatible';
       return {...g,why,value:r?.[0]??null};
     });
-    result[year]={value,count,possible:keys.length,version,details,reason:reason || (count?'':'No eligible numeric results')};
+    const reporters=new Set(ids.map(id=>reporterInYear(sites[id],id,state.tab,year)).filter(Boolean));
+    reporters.delete(reporterInYear(sites[state.anchor],state.anchor,state.tab,year));
+    const possible=reporters.size;
+    result[year]={value,count,possible,version,details,reason:reason || (count?'':'No eligible numeric results')};
   }
   return result;
 }
@@ -251,12 +295,12 @@ function comparePage() {
     $('chartTitle').textContent=({infection:'Infection trends',sparcs:'Inpatient discharges by primary payer',payer:'Audited payer mix'}[tab]||TOPICS[tab]+' trends');
     $('scopeNote').textContent=payer?'Audited ICR filing certificate · share of the selected service total':
       'Hospital facility ID (PFI) · '+metric.unit;
-    $('method').textContent=payer?'Each line follows the annual filer under the hospital’s current HFIS certificate. Campuses sharing that certificate appear once. The service sets the denominator. Earlier filings describe the filer’s operations in that year. Each payer line retains its filed definition.':
+    $('method').textContent=payer?'Each line follows the filing that covered the hospital in each year. Years covered by another hospital’s filing are withheld. Campuses covered by the same filing in every year share one line. A campus that joined later keeps its own line, which repeats the shared filing from then on. The service sets the denominator. Earlier filings describe the filer’s operations in that year. Each payer line retains its filed definition.':
       tab==='safety'?'Rates are risk-adjusted. Lines connect consecutive years only when the published measure, unit and software version match.':
       'Dots are annual observations. Model and surveillance changes can affect comparisons across years. The 2024 technical report uses its own published indicator names.';
     if(tab==='cms_outcomes'){
       $('chartTitle').textContent='Medicare readmissions';$('scopeNote').textContent='Medicare reporting entity (CCN) · risk-standardized percentage';
-      $('method').textContent='Each mark describes the complete CMS performance period. The audited 2023 crosswalk identifies reporting entities. Campuses sharing a CCN contribute one result.';
+      $('method').textContent='Each mark describes the complete CMS performance period. The reviewed provider links identify reporting entities. Campuses sharing a CCN contribute one result.';
     }else if(tab==='readmissions')$('method').textContent='NY SPARCS potentially preventable readmissions per 100 at-risk admissions. Comparisons use a common software version.';
     else if(tab==='sparcs')$('method').textContent='Each inpatient discharge counts once under its published primary payer for the reporting facility. Discharges without a released PFI cannot be assigned to a hospital.';
     return metric;
@@ -380,7 +424,7 @@ function comparePage() {
         const years=await fetchPart(parts);
         if(!years[from]||!years[to])throw Error('The source lines are unavailable for this pair.');
         const [a,b]=await Promise.all([fetchPart(years[from]),fetchPart(years[to])]);
-        const rows=payerLines(a,b,group.key,payer,catalog.payer_labels);
+        const rows=payerLines(a,b,catalog.sites[group.ids[0]].filing||group.key,payer,catalog.payer_labels);
         const table=el('table',''),head=table.createTHead().insertRow();
         for(const title of ['Published line',from,to,'Count change'])head.append(el('th',title));
         const tbody=table.createTBody();
@@ -533,7 +577,8 @@ function comparePage() {
       const mixPart=source?.services.find(s=>s.label===mixService);
       const archived=state.tab==='cms_outcomes'?catalog.archive?.measures:null;
       const part=archived?.find(m=>m.id===(state.archive||metric.label.split(' - ')[0]))||archived?.[0];
-      const [data,mixData,archiveData]=await Promise.all([fetchPart(metric),mixPart?fetchPart(mixPart):null,part?fetchPart(part):null]);
+      const reviewed=file=>state.tab==='payer'?fetchPart(file).then(rows=>reviewRows(rows,catalog.sites)):fetchPart(file);
+      const [data,mixData,archiveData]=await Promise.all([reviewed(metric),mixPart?reviewed(mixPart):null,part?fetchPart(part):null]);
       if(ticket!==request)return;
       const groups=seriesFor(catalog.sites,state);
       if(part){
@@ -634,7 +679,7 @@ function comparePage() {
   }
 
   async function start(){
-    catalog=await verifiedJson('index.json',document.querySelector('meta[name="comparison-digest"]').content);
+    catalog=reviewSites(await verifiedJson('index.json',document.querySelector('meta[name="comparison-digest"]').content),AtlasLinks);
     state=readSelection(location.search,catalog);
     const requested=new URLSearchParams(location.search);
     const ccn=requested.get('ccn');
@@ -647,8 +692,8 @@ function comparePage() {
     const staleMeasure=Object.entries(state.choices).some(([key,id])=>requested.has(key)&&requested.get(key)!==id);
     if(staleMeasure)$('status').textContent+=' A shared measure is unavailable in this release. The default for that category is shown.';
     if(ccn)$('status').textContent=cmsIds.length
-      ? 'The 2023 audited filing links CCN '+ccn+' to '+cmsIds.length+' current hospital site'+(cmsIds.length===1?'.':'s. Choose the starting site below.')
-      : 'No verified hospital site is linked to this Medicare entity in the 2023 filing crosswalk. Choose a starting hospital manually.';
+      ? 'The reviewed provider links connect CCN '+ccn+' to '+cmsIds.length+' current hospital site'+(cmsIds.length===1?'.':'s. Choose the starting site below.')
+      : 'No verified hospital site is linked to this Medicare entity. Choose a starting hospital manually.';
     const ids=Object.keys(catalog.sites).sort((a,b)=>siteLabel(a).localeCompare(siteLabel(b)));
     optionList('anchor',[['','Choose a hospital'],...ids.filter(id=>!cmsIds.length || cmsIds.includes(id)).map(id=>[id,siteLabel(id)])],state.anchor);
     const types=[...new Set(Object.values(catalog.sites).map(s=>s.type).filter(Boolean))].sort();
@@ -700,5 +745,5 @@ function comparePage() {
 }
 
 if(typeof module!=='undefined' && module.exports)
-  module.exports={readSelection,queryFor,eligiblePeers,cohortSites,milesBetween,annualBenchmarks,seriesFor,pointFor,canConnect,splitPayer,payerChange,archiveWindows,payerLines};
+  module.exports={reviewSites,reviewRows,readSelection,queryFor,eligiblePeers,cohortSites,milesBetween,annualBenchmarks,seriesFor,pointFor,canConnect,splitPayer,payerChange,archiveWindows,payerLines};
 if(typeof document!=='undefined' && document.getElementById('workspace'))comparePage();
