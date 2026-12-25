@@ -96,7 +96,7 @@ Use these optional helpers when installed. The repository instructions and tests
 
 ## Before you finish any task
 
-1. `python -m pytest -q` -> `517 passed, 6 skipped, 48 subtests passed` (more passed is fine if you added tests).
+1. `python -m pytest -q` -> no failures. Check the skip reasons.
 2. If you touched the UI: fixture-mode serve loads `/` and `/api/status` reports `"data_mode":"fixture"`.
 3. No new network call outside `census_explorer/retrieve/`; no new third-party dependency.
 4. `git diff --stat` -> only files you meant to change; nothing under `data/`, `artifacts/` or `site/`.

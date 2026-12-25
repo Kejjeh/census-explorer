@@ -16,6 +16,55 @@ The phase adds an optional hospital layer and directory to the explorer:
 
 The two are kept apart throughout.
 
+## Milestone 1: the HFIS directory (candidate, not published)
+
+Project decision (2026-12-12): NYSDOH HFIS is the base directory, the default
+map and the source of facility identity. This milestone rebuilds the phase 1
+layer as a directory around that decision. It adds no maternity data and no
+CMS performance data, and it does not change the census data.
+
+- **Entry.** A "Hospitals" link in the census page's top bar opens the
+  directory at `#hospitals`. Each profile has its own address,
+  `#hospitals/site/<fac_id>`, so a profile can be linked and Back returns to
+  the previous one. Census share links (`#view=…`) are unaffected. The link
+  shows only where the layer is offered (a static copy that carries the
+  registry, or the local service with live census data).
+- **Roles** (registry schema 3, `site_role`). From the published type and
+  main-site link only:
+  - `hospital`: Hospital, Critical Access Hospital or Rural Emergency
+    Hospital that lists no other hospital as its main site;
+  - `hospital_division`: a hospital whose `Main Site Facility ID` names
+    another hospital in the registry;
+  - `extension`: every hospital-operated extension type.
+  Each main site lists `linked_divisions` and `linked_extensions` (fac_ids,
+  as published). Two new checks fail the build if the roles do not partition
+  the sites, or if any published main-site link is missing from its main site.
+- **Defaults.** The directory, map and CSV open on hospitals (main hospitals
+  and divisions). "Include extension sites" adds the extension sites. Every
+  count names its set ("218 of 218 hospitals match …"; "1,574 of 1,574 sites
+  match, extension sites included …"). Role, type, county and ownership
+  filters combine with it. Divisions are drawn as hospitals with a dashed ring.
+- **Profiles.** A main site's profile lists every linked site under
+  "Hospital divisions" and "Extension sites", each with its fac_id, type,
+  address and map status, and each links back. There is no cap on the list.
+  Certified bed records show the HFIS Certification release date
+  (`dates.nys_certification`) beside each record's own effective date; they
+  are never totalled.
+- **CMS.** A hospital with no CMS candidate reads "No CMS record linked" and
+  stays in the directory. The CMS reporting-entity list keeps its own tab and
+  count, and is never counted as HFIS sites or drawn on the HFIS map.
+- **CSV.** New columns `site_role`, `linked_division_fac_ids` and
+  `linked_extension_fac_ids`. The map status, reason and published
+  coordinates stay as in phase 1.
+- **Acceptance journey.** `tests/acceptance/directory.mjs` (live builds only;
+  `--rehearsal` runs it on fixture data under a SYNTHETIC REHEARSAL title). By
+  default it follows HFIS site 1, Albany Medical Center Hospital: 14 extension
+  sites and 1 division (site 2). It also picks the first withheld point among
+  the linked sites, else in the same county, and records its ID.
+- **Rebuild needed.** A registry built before schema 3 is refused by the page.
+  Rebuild offline from the existing retrieval with
+  `python -m census_explorer.cli hospitals build`.
+
 ## Sources and the releases used
 
 All sources are keyless and public. They are retrieved only by
@@ -258,6 +307,56 @@ python -m census_explorer.cli site build --base /census-explorer/ \
   byte-identical to the published candidate. The files that differ are
   `app.js`, `app.css`, `static.js`, `index.html`, `data/manifest.json` and
   `data/digests.json`.
+
+### Refreshing HFIS independently of CMS
+
+To refresh the New York files using an existing CMS release, supply its local
+hospital retrieval manifest explicitly. For example, a checkout with the
+September 26 retrieval and its raw artifacts can run:
+
+```sh
+python -m census_explorer.cli hospitals fetch --reuse-cms-from hospitals-20260926T011722+0000
+python -m census_explorer.cli verify manifests
+python -m census_explorer.cli hospitals build
+```
+
+This fetches and validates the New York sources and terms. It copies the
+original CMS data, metadata and dictionary after checking their hashes,
+sizes, source identity, mode and configuration. The new manifest records
+the earlier CMS manifest, release and original retrieval timestamps. A
+regular fetch still refreshes every source. A first checkout needs a complete
+prior retrieval to use the reuse option.
+
+### December 2026 independent refresh
+
+The December 12 review used the December 7 HFIS General file and December 8
+Certification file. The full fetch encountered an HTTP 403 at the CMS metadata
+endpoint on the review machine. The explicit refresh above retained the
+verified August 13 CMS files and their original dates. The resulting
+`hospitals-20261212T233801+0000` manifest and all seven other local manifests
+passed verification. Counts apply to that release.
+
+| Item | Count |
+| --- | ---: |
+| HFIS hospital-type sites | 218 |
+| HFIS extension sites | 1,356 |
+| Sites with county-checked map points | 1,518 |
+| Sites withheld for a conflicting county | 47 |
+| Sites without coordinates | 9 |
+| Certification rows for registry sites | 10,460 |
+| Bed records for registry sites | 1,136 |
+| Supplemental CMS NY entities (August release) | 192 |
+
+Albany Medical Center Hospital (HFIS 1) has 14 extension sites and one
+hospital division, South Clinical Campus. Its certification lists 13 bed
+records and 46 services. The county-filter and CSV browser checks and the
+390 px keyboard journeys passed with real data in the local app and static
+preview. The first parallel desktop local check timed out while loading;
+a standalone rerun passed. These checks cover the existing census map overlay.
+
+The static review build used all 53 published Census input hashes in
+`docs/acs5_2023-release-ddac376b-inputs.sha256`. It preserved all 104
+published Census data files byte for byte. The preview is a local artifact.
 
 ## Release candidate (not published)
 
