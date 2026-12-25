@@ -115,7 +115,7 @@ test('the CSV keeps every bed record whole, one row per site, never a total', ()
 });
 
 test('registry and certification must come from the same build', () => {
-  const reg = { schema_version: 2, data_mode: 'live', retrieval_manifest_id: 'a', rules_sha256: 'r' };
+  const reg = { schema_version: 3, data_mode: 'live', retrieval_manifest_id: 'a', rules_sha256: 'r' };
   assert.doesNotThrow(() => H.checkPair(reg, { ...reg }));
   assert.throws(() => H.checkPair(reg, { ...reg, retrieval_manifest_id: 'b' }), /does not belong/);
   assert.throws(() => H.checkPair(reg, { ...reg, rules_sha256: 'x' }), /does not belong/);
@@ -170,4 +170,77 @@ test('an extension site at a CCN address is never labelled a candidate', () => {
   const csv = H.sitesCsv([site('15716', { cms_candidates: [{ ccn: '330395', state: 'candidate', role: 'same_address_extension_site' }] })],
     { retrieval_manifest_id: 'm', data_mode: 'live', dates: { nys: 'd' } });
   assert.ok(csv.includes('330395 (same address only; not a candidate)'));
+});
+
+/* ------------------------------------------- milestone 1: HFIS directory */
+
+// A main hospital with one division and three extension sites, shaped like
+// HFIS 1 and its linked sites but entirely synthetic.
+const DIR = [
+  site('1', { site_role: 'hospital', linked_divisions: ['2'], linked_extensions: ['30', '31', '32'] }),
+  site('2', { site_role: 'hospital_division', main_site_fac_id: '1', main_site_status: 'listed', name: 'Synthetic South Campus' }),
+  site('30', { type: 'Hospital Extension Clinic', type_group: 'extension', site_role: 'extension', main_site_fac_id: '1', main_site_status: 'listed' }),
+  site('31', { type: 'School Based Hospital Extension Clinic', type_group: 'extension', site_role: 'extension', main_site_fac_id: '1', main_site_status: 'listed' }),
+  site('32', { type: 'Hospital Extension Clinic', type_group: 'extension', site_role: 'extension', main_site_fac_id: '1', main_site_status: 'listed',
+    location_status: 'missing', lat: null, lon: null, map_status: 'not_mapped_no_location' }),
+  site('40', { site_role: 'hospital', county_fips: '36089', county_name: 'St. Lawrence' }),
+];
+
+test('the directory opens on hospitals; extension sites join only when included', () => {
+  const hosp = H.filterSites(DIR, { hospitalsOnly: true });
+  assert.deepStrictEqual(hosp.map((s) => s.fac_id).sort(), ['1', '2', '40']);
+  assert.ok(hosp.every((s) => s.type_group === 'hospital'), 'divisions are hospitals and stay in');
+  assert.strictEqual(H.filterSites(DIR, { hospitalsOnly: false }).length, DIR.length);
+  // Map, table and CSV all follow the same filtered list.
+  const plan = H.mapPlan(hosp, null);
+  assert.deepStrictEqual(plan.drawn.map((s) => s.fac_id).sort(), ['1', '2', '40']);
+  const csv = H.sitesCsv(hosp, { retrieval_manifest_id: 'm', data_mode: 'live', dates: { nys: 'd' } }).trim().split('\r\n');
+  assert.strictEqual(csv.length, 1 + 3);
+  assert.ok(!csv.some((l) => /^3[0-2],/.test(l)), 'no extension row in the hospitals-only CSV');
+});
+
+test('role and county filters combine with the extension switch', () => {
+  assert.deepStrictEqual(H.filterSites(DIR, { hospitalsOnly: true, role: 'hospital_division' }).map((s) => s.fac_id), ['2']);
+  assert.deepStrictEqual(H.filterSites(DIR, { role: 'extension' }).map((s) => s.fac_id).sort(), ['30', '31', '32']);
+  assert.deepStrictEqual(H.filterSites(DIR, { hospitalsOnly: true, county: '36089' }).map((s) => s.fac_id), ['40']);
+  assert.strictEqual(H.siteRole({ type_group: 'extension' }), 'extension');
+});
+
+test('every count says which set it covers', () => {
+  const hosp = H.filterSites(DIR, { hospitalsOnly: true });
+  assert.strictEqual(H.directorySentence(hosp, DIR, { hospitalsOnly: true }),
+    '3 of 3 hospitals match (main hospitals and hospital divisions). 3 extension sites are not shown; include them to see all 6 sites.');
+  assert.strictEqual(H.directorySentence(DIR, DIR, { hospitalsOnly: false }),
+    '6 of 6 sites match, extension sites included (3 hospitals and 3 extension sites in all).');
+});
+
+test('a profile lists every linked site, divisions and extensions apart', () => {
+  const byId = new Map(DIR.map((s) => [s.fac_id, s]));
+  const linked = H.linkedSites(byId, byId.get('1'));
+  assert.deepStrictEqual(linked.divisions.map((s) => s.fac_id), ['2']);
+  assert.deepStrictEqual(linked.extensions.map((s) => s.fac_id), ['30', '31', '32']);
+  assert.strictEqual(linked.missing, 0);
+  // Each child links back to the main site.
+  [...linked.divisions, ...linked.extensions].forEach((c) => assert.strictEqual(c.main_site_fac_id, '1'));
+  // A link to an ID the registry lacks is counted, never silently dropped.
+  assert.strictEqual(H.linkedSites(byId, { linked_extensions: ['30', '999'] }).missing, 1);
+  const csv = H.sitesCsv([byId.get('1')], { retrieval_manifest_id: 'm', data_mode: 'live', dates: { nys: 'd' } }).trim().split('\r\n');
+  const header = csv[0].split(',');
+  const cells = csv[1].split(',');
+  assert.strictEqual(cells[header.indexOf('site_role')], 'hospital');
+  assert.strictEqual(cells[header.indexOf('linked_division_fac_ids')], '2');
+  assert.strictEqual(cells[header.indexOf('linked_extension_fac_ids')], '30; 31; 32');
+});
+
+test('hospital addresses never collide with census share links', () => {
+  assert.deepStrictEqual(H.parseHospitalRoute('#hospitals'), { site: null });
+  assert.deepStrictEqual(H.parseHospitalRoute('#hospitals/site/1'), { site: '1' });
+  assert.deepStrictEqual(H.parseHospitalRoute('#hospitals/site/0101'), { site: '0101' });
+  assert.deepStrictEqual(H.parseHospitalRoute('#hospitals/site/<x>'), { site: null });
+  assert.strictEqual(H.parseHospitalRoute('#view=%7B%7D'), null);
+  assert.strictEqual(H.parseHospitalRoute('#hospitalsx'), null);
+  assert.strictEqual(H.parseHospitalRoute(''), null);
+  assert.strictEqual(H.hospitalRoute('15716'), '#hospitals/site/15716');
+  assert.strictEqual(H.hospitalRoute(null), '#hospitals');
+  assert.strictEqual(H.ROLE_LABEL.hospital_division, 'Hospital division');
 });

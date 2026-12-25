@@ -49,7 +49,10 @@ from .retrieve import hospitals as retrieve
 REGISTRY_DIR = Path("data/processed/hospitals")
 #: 2: every site carries map_status / map_reason (a published point outside its
 #: listed county is not drawn). Consumers refuse other versions.
-REGISTRY_SCHEMA = 2
+#: 3 (milestone 1, HFIS directory): every site carries ``site_role`` and the
+#: fac_ids of the sites that list it as their main site.
+REGISTRY_SCHEMA = 3
+SITE_ROLES = ("hospital", "hospital_division", "extension")
 CCN_RE = re.compile(r"^[0-9A-Z]{6}$")
 FAC_ID_RE = re.compile(r"^[0-9]+$")
 
@@ -450,6 +453,34 @@ def build_registry(inputs: dict, cfg: dict, *, rules: dict | None = None,
     for s in sites:
         if s["main_site_status"] == "listed":
             by_id[s["main_site_fac_id"]]["operated_site_count"] += 1
+    # Roles, from the published type and main-site link only: a hospital that
+    # lists another hospital as its main site is a division of it. Nothing is
+    # inferred from names or addresses.
+    for s in sites:
+        if s["type_group"] == "extension":
+            s["site_role"] = "extension"
+        elif (s["main_site_status"] == "listed"
+              and by_id[s["main_site_fac_id"]]["type_group"] == "hospital"):
+            s["site_role"] = "hospital_division"
+        else:
+            s["site_role"] = "hospital"
+    for s in sites:
+        s["linked_divisions"] = []
+        s["linked_extensions"] = []
+    for s in sorted(sites, key=lambda x: (len(x["fac_id"]), x["fac_id"])):
+        if s["main_site_status"] == "listed":
+            key = "linked_divisions" if s["site_role"] == "hospital_division" else "linked_extensions"
+            by_id[s["main_site_fac_id"]][key].append(s["fac_id"])
+    role_counts = Counter(s["site_role"] for s in sites)
+    check("site_roles_partition",
+          sum(role_counts[r] for r in SITE_ROLES) == len(sites)
+          and role_counts["extension"] == sum(1 for s in sites if s["type_group"] == "extension"),
+          f"{role_counts['hospital']} main hospitals + {role_counts['hospital_division']} "
+          f"hospital divisions + {role_counts['extension']} extension sites = {len(sites)} sites")
+    check("linked_sites_match_main_site_links",
+          sum(len(s["linked_divisions"]) + len(s["linked_extensions"]) for s in sites)
+          == sum(1 for s in sites if s["main_site_status"] == "listed"),
+          "every published main-site link appears once on its main site's profile")
 
     # ---- certification (one-to-many, kept apart) -----------------------
     cert_all = inputs["nys_certification"]
@@ -648,6 +679,10 @@ def build_registry(inputs: dict, cfg: dict, *, rules: dict | None = None,
                     f"{msrc['cms_general'].get('released')} (data modified "
                     f"{msrc['cms_general'].get('modified')}). Star-rating measure "
                     "periods vary by measure and are set by CMS for each release."),
+            "nys_certification": ("NYSDOH HFIS Certification (2g9y-7kqm) rows updated "
+                                  + _epoch(msrc["nys_certification"].get("rows_updated_at"))
+                                  + f"; retrieved {rec['nys_certification:data']['retrieved_at']}"
+                                  + f" ({manifest.manifest_id})."),
             "nys": ("NYSDOH HFIS General rows updated "
                     + _epoch(msrc["nys_general"].get("rows_updated_at"))
                     + "; Certification rows updated "
@@ -695,6 +730,14 @@ def build_registry(inputs: dict, cfg: dict, *, rules: dict | None = None,
                 "hospitals_listing_another_main_site": sum(
                     1 for s in sites if s["type_group"] == "hospital" and s["main_site_status"] == "listed"),
                 "extension_sites": sum(1 for s in sites if s["type_group"] == "extension"),
+                "sites_by_role": {r: role_counts[r] for r in SITE_ROLES},
+                "hospitals_by_type": dict(sorted(Counter(
+                    s["type"] for s in sites if s["type_group"] == "hospital").items())),
+                "extensions_by_type": dict(sorted(Counter(
+                    s["type"] for s in sites if s["type_group"] == "extension").items())),
+                "hospitals_without_cms_candidate": sum(
+                    1 for s in sites if s["type_group"] == "hospital"
+                    and not any(c["role"] == "hospital_candidate" for c in s["cms_candidates"])),
                 "sites_by_type": dict(Counter(s["type"] for s in sites)),
                 "excluded_rows_by_type": excluded,
                 "certification_rows": len(cert_all),
@@ -930,6 +973,9 @@ def summary_lines(registry: dict) -> list[str]:
         f"hospital family -> {c['hospital_family_sites']} sites "
         f"({c['hospital_sites']} hospitals, of which {c['hospitals_listing_another_main_site']} "
         f"list another hospital as main site; {c['extension_sites']} extension sites)",
+        f"  roles: {c['sites_by_role']}",
+        f"  hospitals by type: {c['hospitals_by_type']}",
+        f"  extensions by type: {c['extensions_by_type']}",
         f"  excluded rows by type: {c['excluded_rows_by_type']}",
         f"NYS HFIS Certification: {c['certification_rows']} rows, "
         f"{c['certification_rows_for_sites']} for registry sites",
