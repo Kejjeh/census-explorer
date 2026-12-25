@@ -85,6 +85,16 @@ Mount Sinai Brooklyn stays on 330169. Its state filing has used that number in e
 
 These two older pages had their own copy of both joins. For the adults and pediatrics discharge table alone, 371 yearly payer totals at 41 hospitals came from another hospital's filing. Their scripts are now in `web/` and load `links.js` first. A site with any withheld year gets its own reporting key, so those years read as withheld. A peer median counts each filing once, whichever site it is read through. The scorecard lists a member under a certificate only in the years the filing covered it. `tests/comparison_links.cjs` checks every hospital and year against both evidence tables.
 
+## Systems page (added 2026-12-25)
+
+The "current directory" view added up filings by each member's current certificate. Its totals were computed by the archived generator, so earlier years left out members that filed separately, and Mount Sinai included Beth Israel's filing. The page now adds up the published filing tables itself, using `links.js`:
+
+- A filing counts once, and only if it covered a member that year and no current directory site outside the system.
+- A member whose filing is withheld counts as expected but adds nothing, so coverage shows as partial. A member that had not opened is not expected.
+- The membership evidence says why a filing is withheld.
+
+Without the review, the same calculation gives all 9,625 published totals exactly. With it, 252 change. For adults and pediatrics discharges, 21 of 375 change, in four systems: Mount Sinai (14 years), University of Rochester (3), Montefiore (2) and Trinity (2). `tests/comparison_links.cjs` checks both. The view by AHRQ edition links filings by year and is unchanged.
+
 ## Scope by filing year
 
 The first version of this change (`1a65af6`) labelled every year of a site's history with the 2024 count of sites on its certificate. Codex's review found that count differs from the year's own coverage in 281 covered site-years, across 35 sites and 21 certificates. In 127 of them the label changed between one site and several. An independent recount from `financial_links.csv` gives the same four numbers. These are scope labels, not dollar errors: the filings and amounts shown were already the period-valid ones.
@@ -106,6 +116,6 @@ Regression tests: `test_browser_site_counts_are_per_filing_year`, `test_current_
 - Evidence for 208 uses the NY Medicaid rate schedule name for code 1401002 ("Golisano Childrens Hospital of Buffalo", rate00 and rate01). Evidence for 989 (HealthAlliance) uses two predecessor certificates. Both deserve independent confirmation against HFIS history.
 - The Behavioral Health Center is withheld, not shown with a disclosure. In 2023 and 2024 it was part of the Beth Israel certificate, but it is a small part of that filing.
 - Fiscal years are approximated by filing year for the opening-date rule. Sites that opened during a filing year are treated as covered for that year.
-- The published `atlas.html` keeps the old join until a release is approved. It does not need the private December export: the current source and the records already in the published page rebuild it, and `hospital_preview` does this. The systems page is a separate case. Its "current directory" view uses totals that the archived generator added up by current certificate, so for earlier years it leaves out separately filed members, and it includes Beth Israel's filing under Mount Sinai. Correcting it means regenerating those totals. Its dated view links by year and is unaffected. The peer tables list each filer or provider under its own identifier.
+- The published `atlas.html` keeps the old join until a release is approved. It does not need the private December export: the current source and the records already in the published page rebuild it, and `hospital_preview` does this. The peer tables list each filer or provider under its own identifier.
 - 12 confirmed Medicare links rest only on the 2023 filing of the site's certificate, with no address, phone or year-specific filing of the site's own. All are campuses of the provider named, such as URMC Strong West under Strong Memorial. They have a blank `location` and `state_filing_2023` in `medicare_links.csv`.
 - Twelve sites stay without a Medicare link, each with its reason on the page. Five have an FY 2024 cost report under a likely provider number, but the CMS hospital directory in the release has no matching address to confirm it.

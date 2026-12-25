@@ -1,5 +1,6 @@
 """Regression tests for the staged hospital preview (compare, peers, scorecard and systems pages)."""
 from pathlib import Path
+import hashlib
 import re
 import tempfile
 import unittest
@@ -51,8 +52,8 @@ class PinnedPreview(unittest.TestCase):
             out = Path(tmp)/'stage'
             hp.stage(hp.ROOT, out)
             self.assertEqual(hp.missing_references(out), [])
-            # The comparison and scorecard pages run workbench code. Only one script tag is added to their HTML.
-            rebuilt = [f'hospital-{page}.{kind}' for page in ('compare', 'scorecard') for kind in ('html', 'js')]
+            # These pages run workbench code. Their HTML only gains one script tag, and the systems page a digest.
+            rebuilt = [f'hospital-{page}.{kind}' for page in ('compare', 'scorecard', 'systems') for kind in ('html', 'js')]
             for name in PAGES+hp.LEGACY:
                 published = hp.git(hp.ROOT, 'show', hp.PAGES+':'+name)
                 staged = (out/name).read_bytes()
@@ -63,4 +64,9 @@ class PinnedPreview(unittest.TestCase):
                 else:
                     tag = b'<script defer src="intelligence/links.js"></script>'
                     self.assertEqual(staged.count(tag), 1, name)
+                    if name == 'hospital-systems.html':
+                        digest = b'<meta name="comparison-digest" content="' + hashlib.sha256(
+                            (out/'data/hospitals/compare/index.json').read_bytes()).hexdigest().encode() + b'">'
+                        self.assertEqual(staged.count(digest), 1, name)
+                        staged = staged.replace(digest, b'')
                     self.assertEqual(staged.replace(tag, b''), published.replace(b'\r\n', b'\n'), name)

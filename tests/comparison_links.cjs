@@ -6,7 +6,7 @@ const links=require(path.join(site,'intelligence/links.js'));
 const C=require(path.join(site,'hospital-compare.js')),B=require(path.join(site,'hospital-scorecard.js'));
 const read=name=>JSON.parse(fs.readFileSync(path.join(site,'data/hospitals/compare',name),'utf8'));
 
-for(const page of ['compare','scorecard']){
+for(const page of ['compare','scorecard','systems']){
   const html=fs.readFileSync(path.join(site,`hospital-${page}.html`),'utf8');
   assert.ok(html.indexOf('intelligence/links.js')>0&&html.indexOf('intelligence/links.js')<html.indexOf(`hospital-${page}.js`),page);
 }
@@ -38,4 +38,22 @@ for(const id of Object.keys(board)){
     else assert.ok(!own||!raw[year]?.[own],`${id} ${year} scorecard filing`);
   }
 }
+
+// Without the review, the page's arithmetic must give the published totals. With it, only covered filings count.
+const systems=read('systems-index.json'),{rosterTotals}=require(path.join(site,'hospital-systems.js'));
+const published=read('index.json'),current=read('index.json'),open={table:{notes:{}},covers:()=>true};
+links.apply(current);
+let same=0,changed=0;
+for(const service of systems.services.filter(s=>s.category==='payer')){
+  const totals=read(service.file),rows=read(published.mixes.payer.services.find(m=>m.label===service.label).file);
+  for(const [year,{fixed}] of Object.entries(totals))for(const [key,old] of Object.entries(fixed)){
+    const ids=systems.fixed[key],before=rosterTotals(published,ids,rows[year],year,open);
+    assert.deepEqual(before.slice(0,5),old.slice(0,5),`${service.label} ${year} ${key}`);same++;
+    const now=rosterTotals(current,ids,rows[year],year,links),filings=now[5].split(' ').filter(Boolean);
+    for(const filing of filings)assert.ok(ids.some(id=>covered[id][year]===filing),`${key} ${year} ${filing}`);
+    assert.equal(now[0],filings.reduce((n,f)=>n+rows[year][f][0],0));
+    changed+=now[0]!==old[0];
+  }
+}
+console.log(`${same} published system totals reproduced. The review changes ${changed} of them.`);
 console.log(`${shown} audited payer totals and ${Object.values(medicare).filter(Boolean).length} Medicare links on the comparison pages match the review.`);
