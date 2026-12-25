@@ -76,14 +76,18 @@ function spreadsheet(sheets){
 if(typeof module!=='undefined')module.exports={benchmark,changes,pct,miles,originMatrix,spreadsheet,usingPayer};
 if(typeof document!=='undefined'){
   const seed=JSON.parse(document.getElementById('records').textContent);
+  seed.hfis=JSON.parse(document.getElementById('hfis').textContent);
   if(!seed.parts) startAtlas(seed);
   else openAtlas(seed,readPublishedPart,location.hash).then(startAtlas).catch(()=>{
     document.getElementById('main').innerHTML='<h1>We couldn’t verify every source file.</h1><p class="lead">The site may be updating. Refresh this page or use the hospital directory.</p><a href="hospitals/">Hospital directory</a>';
   });
 }
 function startAtlas(D){
+AtlasLinks.apply(D);
 const $=id=>document.getElementById(id);
 const S=D.sites, ids=Object.keys(S), years=Object.keys(D.mix);
+// HFIS publishes 01/01/1901 where it has no opening date.
+for(const x of ids)if(S[x].opened==='1901-01-01')S[x].opened=null;
 const tabs={explore:'Explore',profile:'Hospitals',markets:'Patient markets',compare:'Compare',ed:'Emergency care',funding:'Funding',map:'Maps',systems:'Health systems',timeline:'Timeline',workforce:'Workforce',costs:'Case costs',prices:'Prices',reports:'Reports',data:'Data library'};
 const legacy=path=>location.protocol==='file:'?'https://kejjeh.github.io/census-explorer/'+path:path;
 document.querySelectorAll('.legacy').forEach(a=>a.href=legacy(a.getAttribute('href')));
@@ -106,6 +110,7 @@ const select=(key,label,options,val)=>`<label>${label}<select id="${key}">${opti
 const controls=(...items)=>`<div class="controls">${items.join('')}</div>`;
 const table=(cols,rows,empty='No matching published records.')=>rows.length?
  `<div class="scroll" tabindex="0" role="region" aria-label="${esc(cols[0])} table"><table><thead><tr>${cols.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v??'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:note(empty);
+const facts=rows=>`<dl class="facts">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const panel=(h,content)=>`<section><h2>${h}</h2>${content}</section>`;
 const both=(a,b,cls='equal')=>`<div class="${cls}">${a}${b}</div>`;
 const bars=rows=>`<div class="bars">${rows.map(([name,n,label])=>`<div><div class="row">${name}<b>${label}</b></div><div class="rail"><i style="width:${Math.max(0,Math.min(100,n||0))}%"></i></div></div>`).join('')}</div>`;
@@ -117,7 +122,11 @@ const pickYear=()=>select('prior','Start year',years.filter(y=>y<year),prior)+se
 const toggles=x=>`<div class="actions">${button('tray:'+x,tray.includes(x)?'Remove from comparison':'+ Compare') }${button('watch:'+x,watch.includes(x)?'Unsave':'Save hospital','primary')}<a class="btn" href="#reports/${x}">Brief</a></div>`;
 const scopeCount=(field,k)=>k?ids.filter(x=>S[x][field]===k).length:0;
 const cms=x=>{const a=D.reports[S[x].ccn];return a?.length===1?a[0]:{}};
-const filing=(x,y)=>D.icr[y]?.[S[x].certificate]||{};
+// The current certificate alone does not show which hospital a filing covered. See intelligence/links.js.
+const filing=(x,y)=>AtlasLinks.covers(x,y)&&D.icr[y]?.[S[x].certificate]||{};
+const certificate=x=>S[x].hfisCertificate||S[x].certificate;
+const filingScope=(x,y)=>S[x].certificate||AtlasLinks.withheld(x).length?AtlasLinks.describe(x,S[x].certificate,y,D):'no certificate linked';
+const withheldNote=x=>AtlasLinks.withheld(x).length?info(esc(AtlasLinks.note(x))):'';
 const mShare=(x,y)=>pct(usingPayer(D.mix[y]?.[x],D.groups.indexOf('Medicaid')),D.mix[y]?.[x]?.[0]);
 const trend=(label,series,fn=fmt,period='Year')=>{
  const valid=series.map(r=>r[1]).filter(available);
@@ -167,7 +176,7 @@ function explore(){
    year:+year>=2019?year:'2024',base:+prior>=2019?prior:'2023',
    payer:marketGroups.includes(group)?group:'All',look:'change'
  }).toString());
- const certs=[...new Set(list.map(x=>S[x].certificate).filter(Boolean))];
+ const certs=[...new Set(list.filter(x=>filing(x,prior).file&&filing(x,year).file).map(x=>S[x].certificate))];
  const shifts=certs.map(k=>[k,D.icr[prior]?.[k],D.icr[year]?.[k]]).filter(([,a,b])=>available(a?.result)&&available(b?.result)).sort((a,b)=>Math.abs(b[2].result-b[1].result)-Math.abs(a[2].result-a[1].result));
  return head('01 &nbsp; / &nbsp; Statewide discovery','What changed in New York hospitals?','Compare the same reporting hospitals across two years. Select a hospital to investigate its trends.')+
  controls(pickCounty(),select('payer','Primary payer',[[-1,'All payers'],...D.groups.map((g,i)=>[i,g])],payer),pickYear(),button('bronx','Bronx · Medicaid'),button('reset','Reset'),button('share','Copy link'))+
@@ -185,23 +194,44 @@ function explore(){
 }
 
 function financePanel(x){
- const s=S[x],f=filing(x,'2024'),n=scopeCount('certificate',s.certificate);
+ const f=filing(x,'2024'),counts=AtlasLinks.changes(S[x].certificate,2010,2024,D);
  const series=Object.keys(D.icr).map(y=>[y,filing(x,y)]);
- return panel('Patient service finances',note('NY ICR · '+esc(f.name||'No verified 2024 filing')+' · Certificate '+esc(s.certificate||'unlinked')+' · '+n+' linked sites. Figures cover the entire filing. Nominal dollars.')+
+ return panel('Patient service finances',note('NY ICR · '+esc(f.name||'No verified 2024 filing')+' · HFIS certificate '+esc(certificate(x)||'unlinked')+' · '+esc(filingScope(x,'2024'))+'. Figures cover the entire filing. Nominal dollars.')+withheldNote(x)+
  stats(tile('2024 net revenue',short(f.net),'Net patient services'),tile('Expenses',short(f.expense),'Operating expenses'),tile('Service income',short(f.result),'From patient services'),tile('Service margin',percent(pct(f.result,f.net)),'Service income / net patient revenue'))+
  trend('Patient service income',series.map(([y,v])=>[y,v.result]),short)+
- note('Patient service margin excludes other income. General Fund balance sheet amounts come from Exhibit 23. Changing certificate scope and revenue classification can affect comparisons.')+
+ note('Patient service margin excludes other income. General Fund balance sheet amounts come from Exhibit 23. Changing certificate scope and revenue classification can affect comparisons.'+(counts?' Current directory sites covered: '+esc(counts)+'.':''))+
  table(['Filing year','Net revenue','Expenses','Service income','Margin','Assets','Liabilities'],series.reverse().filter(([,v])=>v.file).map(([y,v])=>[`<a href="${esc(D.icrSources[y])}">${y}</a><small>${esc(v.name)}</small>`,money(v.net),money(v.expense),money(v.result),percent(pct(v.result,v.net)),money(v.assets),money(v.liabilities)])));
+}
+// Identity, certified beds and services exactly as the state publishes them for this facility ID.
+function stateRecord(x){
+ const s=S[x],r=D.hfis.sites[x],rows=D.certification?.sites[x]||[];
+ const day=k=>esc(D.dates[k].replace(/T[\d:.]+(Z|\+00:00)/g,'').replace(/ \([^()]*-[^()]*\+\d+\)/,''));
+ const effective=c=>c.effective_date_note==='conversion_default'?esc(c.effective_date)+'<small>System conversion date. The true date is not available.</small>':esc(c.effective_date||c.effective_date_raw||'Not listed');
+ const beds=rows.filter(c=>c.attribute_type==='Bed'),services=rows.filter(c=>c.attribute_type!=='Bed');
+ const identity=panel('State record',note('NYSDOH Health Facility Information System (HFIS), as published for facility ID '+esc(x)+'.')+facts([
+  ['Type',esc(r.type)],['Ownership',esc(s.ownership)],['Operator',esc(r.operators.join(', '))||'None listed'],
+  ['Co-operator',esc(r.cooperators.join(', '))||'None listed'],['Operating certificate',esc(certificate(x))||'None listed'],
+  ['Opened',s.opened?esc(s.opened):'Unknown<small>HFIS lists the placeholder 01/01/1901.</small>'],['Phone',esc(r.phone.replace(/^(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3'))||'None listed'],
+  ['Main site',r.main?link(r.main):'This is a main site'],
+  ...(r.hospitals.length?[['Hospitals listed under it',r.hospitals.map(i=>link(i)).join('<br>')]]:[]),
+  ['Extension sites listed under it',`<a href="${legacy('#hospitals/site/'+x)}">${fmt(r.extensions)}</a>`]])+
+  note(`<a href="${esc(D.hfis.general)}">Source</a>: `+day('nys')));
+ const licensed=D.certification?note('Certified beds are what the state licenses. They are not staffed, available or occupied beds. Each row is a separate certificate record, so rows are not added up.')+
+  table(['Bed category','Certified beds','Effective'],beds.map(c=>[esc(c.attribute_value)+(c.sub_type&&c.sub_type!=='Permanent'?'<small>'+esc(c.sub_type)+'</small>':''),available(c.certified_beds)?fmt(c.certified_beds):esc(c.count_note||'Not a count'),effective(c)]),'HFIS lists no certified bed categories for this site.')+
+  `<details><summary>${services.length} certified service${services.length===1?'':'s'}</summary>${table(['Service','Effective'],services.map(c=>[esc(c.attribute_value)+(c.sub_type?'<small>'+esc(c.sub_type)+'</small>':''),effective(c)]))}</details>`+
+  note(`<a href="${esc(D.hfis.source)}">Source</a>: `+day('nys_certification')):
+  note(`Open the <a href="${legacy('#hospitals/site/'+x)}">full HFIS record</a> for certified beds and services.`);
+ return both(identity,panel('Certified beds and services',licensed));
 }
 function profile(){
  const s=S[id],row=D.mix['2024'][id],h=cms(id),survey=D.surveys[s.ccn]||[],countyData=D.counties[s.fips];
  return head('02 &nbsp; / &nbsp; Hospital profile · PFI '+id,esc(s.name),esc([s.address,s.city,s.zip,s.county+' County'].filter(Boolean).join(' · ')))+
  `<div class="row">${toggles(id)}<a href="${legacy('#hospitals/site/'+id)}">Full HFIS record ↗</a></div>`+
  lab.summary(id)+stats(tile('2024 discharges',fmt(row?.[0]),'SPARCS inpatient'),tile('Medicaid share',percent(mShare(id,'2024')),'Primary payer'),tile('Staffed beds',fmt(s.beds),D.capacity.date+' · acute care'),tile('Stay, 50th percentile',available(s.stay[0])?fmt(s.stay[0])+(s.stay[0]===120?'+':'')+' days':'—',fmt(s.stay[1])+' published stays'))+
- both(panel('Inpatient activity',note('Discharges by facility ID, 2009–2024')+trend('Discharges',years.map(y=>[y,D.mix[y][id]?.[0]]))+button('svg','Download chart')),
+ stateRecord(id)+both(panel('Inpatient activity',note('Discharges by facility ID, 2009–2024')+trend('Discharges',years.map(y=>[y,D.mix[y][id]?.[0]]))+button('svg','Download chart')),
  panel('Primary payer · 2024',row?bars(D.groups.map((g,i)=>{const n=usingPayer(row,i);return [esc(g),pct(n,row[0]),fmt(n)+' · '+percent(pct(n,row[0]))]}))+note('Share of inpatient discharges. A dash indicates an unreported group.'):note('No SPARCS record.')),'grid')+
  both(panel('Leading diagnoses · 2024',table(['CCSR group','Discharges'],s.diagnoses.map(([code,label,n])=>[esc(label)+'<small>'+esc(code)+'</small>',fmt(n)]))),
- panel('Organization & community',note(esc(s.ownership)+' · '+esc(s.system||'No current system link')+' · '+fmt(s.services)+' listed services')+
+ panel('Organization & community',note(esc(s.system||'No current system link'))+
  (countyData?info(esc(countyData.name)+' · '+fmt(countyData.total_population[0])+' residents · '+D.period+'<br><a href="#map/'+id+'">View county and nearby hospitals →</a>'):'')+
  table(['AHRQ year','Health system','CCN'],Object.entries(s.history).map(([y,r])=>[y,esc(r[1]||'—'),esc(r[2])]))+note('Published affiliations can change. Missing links do not establish independence.')))+
  lab.bridge([id],'2023','2024',2,'Medicaid')+lab.financeBridge(id)+financePanel(id)+
@@ -216,7 +246,7 @@ function profile(){
 }
 function cmsNote(x){
  const s=S[x],h=cms(x);
- return note('Medicare CCN '+esc(s.ccn||'unlinked')+' · '+scopeCount('ccn',s.ccn)+' linked sites. '+(h.id?esc(h.name)+' · '+esc(h.start)+'–'+esc(h.end)+' · report '+esc(h.id):'No unique linked FY 2024 cost report.')+' Shared provider figures cover all campuses.');
+ return note('Medicare CCN '+esc(s.ccn||'unlinked')+' · '+scopeCount('ccn',s.ccn)+' linked sites. '+(h.id?esc(h.name)+' · '+esc(h.start)+'–'+esc(h.end)+' · report '+esc(h.id):'No unique linked FY 2024 cost report.')+' Shared provider figures cover all campuses. '+esc(AtlasLinks.medicareNote(x)));
 }
 function systems(){
  const names=[...new Set(ids.map(x=>S[x].system).filter(Boolean))].sort();
@@ -345,15 +375,15 @@ function download(name,content,type){
 }
 function workbook(){
  const chosen=tab==='explore'?scope():tab==='reports'?[...new Set([id,...watch])]:[...new Set([id,...tray])];
- const certs=[...new Set(chosen.map(x=>S[x].certificate).filter(Boolean))];
+ const filings=[...new Set(chosen.flatMap(x=>Object.keys(D.icr).filter(y=>filing(x,y).file).map(y=>S[x].certificate+'|'+y)))].map(k=>k.split('|'));
  const ccns=[...new Set(chosen.map(x=>S[x].ccn).filter(Boolean))];
  const sheets={
   ...lab.extraSheets(chosen),
-  Readme:[['New York Hospital Atlas',D.release],['Missing value','Blank'],['Beds','Staffed acute care '+D.capacity.date],['Discharges','SPARCS by site and primary payer'],['Finance','Verified ICR certificate, annual dollars'],['CMS','Provider report, FY 2024. Do not sum adjustments into revenue.'],['Payer',D.groups[payer]||'All'],['Period',prior+' to '+year],['Registry',D.dates.nys]],
-  Sites:[['PFI','Site','County','System','Staffed beds','Certificate','CCN'],...chosen.map(x=>[x,S[x].name,S[x].county,S[x].system,S[x].beds,S[x].certificate,S[x].ccn])],
+  Readme:[['New York Hospital Atlas',D.release],['Missing value','Blank'],['Beds','Staffed acute care '+D.capacity.date],['Discharges','SPARCS by site and primary payer'],['Finance','Verified ICR certificate, annual dollars. Years in which the current certificate did not cover the site are left out.'],['CMS','Provider report, FY 2024. Do not sum adjustments into revenue.'],['Payer',D.groups[payer]||'All'],['Period',prior+' to '+year],['Registry',D.dates.nys]],
+  Sites:[['PFI','Site','County','System','Staffed beds','Certificate','CCN','Withheld filing years'],...chosen.map(x=>[x,S[x].name,S[x].county,S[x].system,S[x].beds,certificate(x),S[x].ccn,AtlasLinks.withheld(x).join(', ')])],
   Change:[['PFI',prior,year,'Change','All payer change'],...changes(chosen,D.mix,prior,year,payer).map(r=>[r.id,r.before,r.after,r.delta,r.all])],
   SPARCS:[['PFI','Year','Total',...D.groups],...chosen.flatMap(x=>years.filter(y=>D.mix[y][x]).map(y=>[x,y,D.mix[y][x][0],...D.groups.map((_,i)=>usingPayer(D.mix[y][x],i))]))],
-  ICR:[['Certificate','Year','Filer','Net patient revenue','Operating expenses','Patient service income','Assets','Liabilities','Report'],...certs.flatMap(k=>Object.keys(D.icr).filter(y=>D.icr[y][k]).map(y=>{const f=D.icr[y][k];return [k,y,f.name,f.net,f.expense,f.result,f.assets,f.liabilities,f.file]}))],
+  ICR:[['Certificate','Year','Filer','Net patient revenue','Operating expenses','Patient service income','Assets','Liabilities','Report','Current sites covered'],...filings.map(([k,y])=>{const f=D.icr[y][k];return [k,y,f.name,f.net,f.expense,f.result,f.assets,f.liabilities,f.file,AtlasLinks.linked(k,y,D).n]})],
   CMS:[['CCN','Report ID','Start','End',...Object.values(D.fields)],...ccns.flatMap(k=>(D.reports[k]||[]).map(r=>[k,r.id,r.start,r.end,...Object.keys(D.fields).map(key=>r[key])]))],
   Sources:[['Source','URL'],...Object.values(D.sources).map(s=>[s.title,s.url]),...Object.entries(D.icrSources).map(([y,url])=>['ICR '+y,url]),...Object.entries(D.sparcsSources).map(([y,url])=>['SPARCS '+y,url])]
  };
@@ -365,9 +395,9 @@ function brief(){
  const metric=benchmark(mShare(id,'2024'),rates);
  return panel(esc(s.name),note('PFI '+id+' · '+esc(s.county)+' County · '+esc(s.system||'No linked system'))+
  (change?info('Inpatient discharges '+(change.delta===0?'were unchanged':change.delta>0?'rose by '+fmt(change.delta):'fell by '+fmt(-change.delta))+' from '+fmt(change.before)+' in 2023 to '+fmt(change.after)+' in 2024.'):note('Discharge trend unavailable.'))+
- stats(tile('Medicaid share',percent(mShare(id,'2024')),'2024 primary payer'),tile('County median',percent(metric.median),metric.n+' sites including focus when reported'),tile('Service income',short(f.result),'ICR · '+esc(s.certificate||'unlinked')),tile('Medicaid revenue',short(cms(id).medicaid),'CCN · '+esc(s.ccn||'unlinked')))+
- lab.bridge([id],'2023','2024',2,'Medicaid')+trend('Annual discharges',years.map(y=>[y,D.mix[y][id]?.[0]]))+cmsNote(id)+
- note('Income covers the filing certificate ('+scopeCount('certificate',s.certificate)+' linked sites). Revenue covers the CMS report. Sources include SPARCS 2009–24, NY ICR 2024 and CMS HCRIS FY 2024. '+esc(D.release)));
+ stats(tile('Medicaid share',percent(mShare(id,'2024')),'2024 primary payer'),tile('County median',percent(metric.median),metric.n+' sites including focus when reported'),tile('Service income',short(f.result),'ICR · '+(f.file?esc(s.certificate):AtlasLinks.covers(id,2024)?'unlinked':'withheld')),tile('Medicaid revenue',short(cms(id).medicaid),'CCN · '+esc(s.ccn||'unlinked')))+
+ lab.bridge([id],'2023','2024',2,'Medicaid')+trend('Annual discharges',years.map(y=>[y,D.mix[y][id]?.[0]]))+cmsNote(id)+withheldNote(id)+
+ note('Income covers the filing certificate ('+esc(filingScope(id,'2024'))+'). Revenue covers the CMS report. Sources include SPARCS 2009–24, NY ICR 2024 and CMS HCRIS FY 2024. '+esc(D.release)));
 }
 function reports(){
  const alerts=changes(watch,D.mix,'2023','2024',-1);
@@ -384,7 +414,7 @@ function dataPage(){
  const sources=Object.values(D.sources);
  return head('Documentation','Data library','Review reporting units, release dates, exclusions and original sources.')+
  stats(tile('Current sites',ids.length,'HFIS hospitals'),tile('2024 sites',matched.length,'Matched to SPARCS'),tile('Outside roster',fmt(all-sum(matched.map(x=>D.mix['2024'][x][0]))),'Of '+fmt(all)+' statewide stays'),tile('Filed reports',Object.keys(D.icr['2024']).length,D.excluded['2024']+' excluded in 2024'))+
- panel('How to read the Atlas',Object.values(D.dates).map(v=>note(esc(v))).join('')+note('PFI identifies a hospital site. An operating certificate and a Medicare CCN can each represent multiple sites. Historical figures follow current identifiers. A dash means missing or unavailable. Rates require a positive denominator. A hospital’s county describes its location.')+
+ panel('How to read the Atlas',Object.values(D.dates).map(v=>note(esc(v))).join('')+note('PFI identifies a hospital site. An operating certificate and a Medicare CCN can each represent multiple sites. Discharge history follows current identifiers. Financial filings are left out for years in which a site’s current certificate did not cover it. A dash means missing or unavailable. Rates require a positive denominator. A hospital’s county describes its location.')+
  note('The NY ICR service margin divides income from service to patients by net patient service revenue. The length of stay statistic uses the first day reaching 50% of published discharges. The longest stays are grouped at 120 days.')+
  note('Release · '+esc(D.release))+
  `<a href="${legacy('hospital-peers.html')}">Open detailed peer tables and source notes →</a>`)+

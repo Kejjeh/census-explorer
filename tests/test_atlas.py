@@ -4,7 +4,7 @@ from unittest import mock
 import tempfile
 import json
 from pathlib import Path
-from census_explorer import atlas, atlas_refresh
+from census_explorer import atlas, atlas_pages, atlas_refresh
 
 
 class AtlasTests(unittest.TestCase):
@@ -32,6 +32,47 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(atlas.finance([good, good]), {})
         self.assertIsNone(atlas.finance([good])["A"]["assets"])
         self.assertEqual(atlas.finance([good])["A"]["liabilities"], 0)
+
+    def test_dashboard_ships_the_link_review_and_keeps_records(self):
+        seed = {"sites": {"1": {"name": "A </script> & B"}}, "note": "é"}
+        state = {"sites": {"1": {"operators": ["</script>"]}}}
+        html = atlas_pages.dashboard(atlas.CONFIG_DIR.parent / "web", seed, state)
+        self.assertEqual(atlas_pages.records(html), seed)
+        self.assertEqual(html.count("</script>"), 3)
+        self.assertIn('id="hfis">' + atlas.encode(state) + "</script>", html)
+        self.assertEqual(html.count("globalThis.AtlasLinks=("), 1)
+        self.assertLess(html.index("globalThis.AtlasLinks=("), html.index("AtlasLinks.apply(D)"))
+        self.assertNotIn("__APP__", html)
+
+    def test_state_record_follows_published_main_site_links_only(self):
+        def site(fac_id, group, main=""):
+            return dict(fac_id=fac_id, type_group=group, main_site_fac_id=main, type="Hospital", phone="",
+                        operators=[{"name": "Op"}], cooperators=[], operating_certificate="same", certification_rows=1)
+        registry = dict(retrieval_manifest_id="r1", sources={k: {"landing_page": k} for k in ("nys_certification", "nys_general")},
+                        sites=[site("1", "hospital"), site("2", "hospital", "1"), site("3", "hospital"),
+                               site("4", "extension", "1")])
+        sites = atlas.state_record(registry)["sites"]
+        self.assertEqual(set(sites), {"1", "2", "3"})
+        self.assertEqual((sites["1"]["hospitals"], sites["1"]["extensions"]), (["2"], 1))
+        self.assertEqual((sites["3"]["hospitals"], sites["3"]["extensions"], sites["3"]["main"]), ([], 0, ""))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            rows = {k: [{}] for k in "1234"}
+
+            def save(release="r1", certified=rows):
+                (root / "registry.json").write_text(json.dumps(registry), "utf-8")
+                (root / "certification.json").write_text(
+                    json.dumps(dict(retrieval_manifest_id=release, sites=certified)), "utf-8")
+            save()
+            self.assertEqual(len(atlas_pages.hfis(root, "r1")["certification"]["sha256"]), 64)
+            with self.assertRaisesRegex(ValueError, "different retrievals"):
+                atlas_pages.hfis(root, "r2")
+            save(certified=dict(rows, **{"4": []}))
+            with self.assertRaisesRegex(ValueError, "Missing HFIS certification rows for 4"):
+                atlas_pages.hfis(root, "r1")
+        registry["sites"][3]["main_site_fac_id"] = "9"
+        with self.assertRaisesRegex(ValueError, "Unexpected HFIS main site"):
+            atlas.state_record(registry)
 
     def test_missing_survey_values(self):
         self.assertIsNone(atlas.as_number("Not Available"))

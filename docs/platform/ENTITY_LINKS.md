@@ -56,7 +56,30 @@ Separate filings in earlier years affect another 20 sites. Examples: NewYork-Pre
 - **Intelligence app.** The new `intelligence/links.js` is generated. `source.js` applies it once after the hash checks. For a site withheld in 2024, `certificate` becomes `null` and `hfisCertificate` keeps the HFIS value. Every financial view then takes its existing "no verified filing" path. For withheld earlier years, Overview, Finance, Services, Brief, Funding history, the margin-history callout and Studio cohorts skip only those years. The scope line describes the 2024 filing, for example "2024 filing linked to 3 current directory sites", and gives the reason for any withheld year. See "Scope by filing year" below.
 - **Five-year outlook.** Directory names now include only covered sites. Each row has `scope` (campus or consolidated) and `withheld`. The downloaded CSV adds `site_scope` and `withheld_sites`. The financial universe, models and the 127 exact certificate matches are unchanged. Exact matches that cover a site: 126. The 7002002 filing stays in the outlook as Mount Sinai Beth Israel with no assigned site.
 - **Statewide Studio figures for 2024.** Linked certificates fall from 127 to 126. Net patient revenue goes from $101,159,603,588 to $100,613,471,241, and the service balance from −$18,230,185,576 to −$17,932,851,522. Service losses with known income go from 115 to 114, operating losses from 51 to 50, and net losses from 46 to 45. All of this is the 7002002H filing leaving the linked set. Across 2010 to 2024 the certificate-years fall from 1,881 to 1,866 (7002002H in each of 15 years). County cohorts can now include certificates whose out-of-county site had not yet opened, or had filed separately, in that year. The named directed-rate views fall from 42 to 41, because PFI 15897 no longer inherits Montefiore's schedule. `accounts.json` still holds 127 filings. The Accounts and Sustainability views say how many link to a current site.
+- **Atlas dashboard (added 2026-12-25).** `web/atlas.js` had its own copy of the current-certificate join, so profiles, comparisons, briefs, income changes and the workbook showed another hospital's filing at 42 sites for 387 site-years. The page now embeds the same `links.js`. It leaves out withheld years, says why, and labels each filing with that year's own site count. The workbook lists the withheld years for each site. `tests/atlas_filings.cjs` opens all 218 profiles and compares every filing shown with `financial_links.csv`.
 - **Sustainability and Payer mix (added 2026-12-25).** The first version missed these two views. For 31 sites that joined a certificate later, they still showed the other hospital's filings for the earlier years. Example: Brooklyn Methodist (PFI 1306) in 2020 showed NewYork-Presbyterian's −$539,848,122 operating result. Both views now leave out withheld years and give the reason. The statewide portfolio keeps every filing, so its totals do not change. A filer with no current site is shown as text, because its link opened `site=undefined`.
+
+## Medicare provider links (added 2026-12-25)
+
+The Medicare provider number (CCN) had the same root cause. The published join copies the CCN in the 2023 ICR filing of each site's **current** certificate. Star ratings, patient surveys, readmissions, emergency department times and cost reports all follow that number.
+
+- **Seven hospitals showed another hospital's Medicare data.** St. Anthony, Port Jervis, Good Samaritan (Suffern) and HealthAlliance showed Westchester Medical Center's 2 stars and $1.9 billion in net patient revenue. CMS rates them 4, 2, 3 and 1, and St. Anthony's own report shows $83.5 million. NYU Langone Suffolk, the St. Charles campus and Unity Specialty Hospital had the same problem.
+- **One site opened too late.** PFI 15897 opened on 2025-12-18 but showed Montefiore's FY 2024 report.
+- **Twenty hospitals had no Medicare data.** Nearly all are critical access hospitals, which the ICR source leaves out.
+
+`python -B -m census_explorer.medicare_links` tests every link offline on evidence that belongs to the site: its street address or phone in the CMS hospital directory (August 2026), the provider number in the filing of the certificate it used in 2023, and an FY 2024 cost report. A correction needs a location and a period. The audit fails when a site's own evidence points to another provider and nobody has reviewed it. Reviewed entries are in `config/medicare_links.json` and the result for all 218 sites is in [medicare_links.csv](evidence/medicare_links.csv).
+
+| Result | Sites |
+|---|---:|
+| Confirmed | 178 |
+| Corrected | 7 |
+| Added | 20 |
+| Withdrawn | 1 |
+| Not linked, with a reason | 12 |
+
+Mount Sinai Brooklyn stays on 330169. Its state filing has used that number in every year checked (2016, 2018 and 2020 to 2023), so the Beth Israel provider report covers both campuses. This differs from the state filings, which are separate.
+
+`links.js` carries the 28 changed links and applies them in both the Atlas and Intelligence. `tests/atlas_medicare.cjs` opens all 218 Atlas profiles and compares the provider, number of linked sites, star rating and cost report with the table.
 
 ## Scope by filing year
 
@@ -79,5 +102,6 @@ Regression tests: `test_browser_site_counts_are_per_filing_year`, `test_current_
 - Evidence for 208 uses the NY Medicaid rate schedule name for code 1401002 ("Golisano Childrens Hospital of Buffalo", rate00 and rate01). Evidence for 989 (HealthAlliance) uses two predecessor certificates. Both deserve independent confirmation against HFIS history.
 - The Behavioral Health Center is withheld, not shown with a disclosure. In 2023 and 2024 it was part of the Beth Israel certificate, but it is a small part of that filing.
 - Fiscal years are approximated by filing year for the opening-date rule. Sites that opened during a filing year are treated as covered for that year.
-- The published `atlas.html`, `hospitals/` and peer pages embed the same current-certificate join. They need a rebuild from the private December export, followed by a release decision. `web/atlas.js` is not changed here.
-- CMS cost reports join by CCN. Mount Sinai Brooklyn and the Behavioral Health Center carry CCN 330169, whose 2024 report is filed as "Mount Sinai Health System-Beth Israe". That join was not changed. It needs a separate review of Medicare provider scope.
+- The published `atlas.html` keeps the old join until a release is approved. It does not need the private December export: the current source and the records already in the published page rebuild it, and `hospital_preview` does this. The peer, comparison, scorecard and system pages come from the archived source and have not been checked against the link review.
+- 12 confirmed Medicare links rest only on the 2023 filing of the site's certificate, with no address, phone or year-specific filing of the site's own. All are campuses of the provider named, such as URMC Strong West under Strong Memorial. They have a blank `location` and `state_filing_2023` in `medicare_links.csv`.
+- Twelve sites stay without a Medicare link, each with its reason on the page. Five have an FY 2024 cost report under a likely provider number, but the CMS hospital directory in the release has no matching address to confirm it.

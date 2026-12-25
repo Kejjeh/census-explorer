@@ -158,6 +158,44 @@ def extensions(registry, datasets, rows):
                 links={k: datasets[k]["url"] for k in [*parts, "timely"]})
 
 
+def encode(obj):
+    """JSON that is safe inside a script element."""
+    return json.dumps(obj, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
+
+
+def state_record(registry):
+    """Who runs each hospital and which main site it is listed under, as HFIS General publishes it.
+
+    Keyed by fac_id. Only the published main-site link joins two sites, never a shared certificate.
+    """
+    hospitals = {s["fac_id"]: s for s in registry["sites"] if s["type_group"] == "hospital"}
+    linked = {k: dict(hospitals=[], extensions=0) for k in hospitals}
+    for s in registry["sites"]:
+        main = s["main_site_fac_id"]
+        if not main:
+            continue
+        if main not in hospitals or main == s["fac_id"]:
+            raise ValueError("Unexpected HFIS main site for " + s["fac_id"])
+        if s["type_group"] == "hospital":
+            linked[main]["hospitals"].append(s["fac_id"])
+        else:
+            linked[main]["extensions"] += 1
+    return dict(source=registry["sources"]["nys_certification"]["landing_page"],
+                general=registry["sources"]["nys_general"]["landing_page"],
+                sites={k: dict(type=s["type"], main=s["main_site_fac_id"], phone=s["phone"],
+                               operators=[o["name"] for o in s["operators"]], cooperators=s["cooperators"],
+                               **linked[k]) for k, s in hospitals.items()})
+
+
+def page(web, encoded, hfis):
+    """Put escaped records into the Atlas page. The reviewed filing links ship with the code."""
+    html, css, js = [(web / ("atlas." + ext)).read_text("utf-8") for ext in ("html", "css", "js")]
+    links = (web.parent / "intelligence/links.js").read_text("utf-8")
+    js = "\n".join([links, *((web / name).read_text("utf-8") for name in
+                             ("atlas-analysis.js", "atlas-markets.js", "atlas-exports.js")), js])
+    return html.replace("__STYLE__", css).replace("__APP__", js).replace("__HFIS__", encode(hfis)).replace("__RECORDS__", encoded)
+
+
 def build(data, registry, comparison, datasets, geo, web, costs=None):
     peer = data / "hospitals" / "peers"
     comp = peer.parent / "compare"
@@ -225,10 +263,7 @@ def build(data, registry, comparison, datasets, geo, web, costs=None):
                    systemSources=system["sources"], fields=CMS_FIELDS, hybrid=readmissions,
                    archive=comparison["archive"]["catalog"])
     encoded = json.dumps(payload, ensure_ascii=True, separators=(",", ":"), allow_nan=False, sort_keys=True)
-    html, css, js = [(web / ("atlas." + ext)).read_text("utf-8") for ext in ("html", "css", "js")]
-    js = "\n".join((web / name).read_text("utf8") for name in
-                   ("atlas-analysis.js", "atlas-markets.js", "atlas-exports.js")) + "\n" + js
-    return html.replace("__STYLE__", css).replace("__APP__", js).replace("__RECORDS__", encoded.replace("<", r"\u003c"))
+    return page(web, encoded.replace("<", r"\u003c"), state_record(registry))
 
 
 def standalone(site, source):

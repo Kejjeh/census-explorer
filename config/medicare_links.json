@@ -1,0 +1,52 @@
+{
+  "pages": "f14778b0fc83c0294f7f52538ded038a501c2909",
+  "about": "Reviewed Medicare provider (CCN) links that differ from the published join. That join copies the CCN in the 2023 ICR filing of a site's current operating certificate, so a site that joined a certificate later shows the other hospital's Medicare data. census_explorer/medicare_links.py checks every entry against the pinned release.",
+  "own": {
+    "412": ["330411", "Shares Unity Hospital's certificate, but CMS lists its own provider number at this address, with its own FY 2024 cost report."],
+    "704": ["330205", "HFIS now lists it on Westchester Medical Center's certificate, but it filed separately for 2023 and 2024 and CMS lists it as its own provider."],
+    "708": ["330135", "HFIS now lists it on Westchester Medical Center's certificate, but it filed separately for 2023 and 2024 and CMS lists it as its own provider, Bon Secours Community Hospital."],
+    "779": ["330158", "HFIS now lists it on Westchester Medical Center's certificate, but it filed separately for 2023 and 2024 and CMS lists it as its own provider, Good Samaritan Hospital of Suffern."],
+    "885": ["330141", "HFIS now lists it on NYU Langone's certificate, but it filed separately for 2023 and 2024 and CMS lists it as its own provider, Long Island Community Hospital. The FY 2024 file has no cost report for it."],
+    "896": ["330246", "HFIS now lists it on Good Samaritan University Hospital's certificate, but it filed separately for 2023 and 2024 and CMS lists it as its own provider, St Charles Hospital."],
+    "989": ["330224", "HFIS now lists it on Westchester Medical Center's certificate, but it filed separately for 2023 and 2024 and CMS lists it as its own provider."],
+    "37": ["331301", ""],
+    "111": ["330166", "CMS also lists 330801 at this address, for the hospital's newer rural emergency status."],
+    "165": ["331305", ""],
+    "170": ["331304", ""],
+    "174": ["331312", ""],
+    "303": ["331302", ""],
+    "362": ["331311", ""],
+    "377": ["331309", ""],
+    "379": ["331318", ""],
+    "383": ["331317", ""],
+    "401": ["331316", ""],
+    "718": ["331319", ""],
+    "804": ["331322", ""],
+    "812": ["331315", ""],
+    "858": ["331313", ""],
+    "1002": ["331310", ""],
+    "1158": ["331314", ""],
+    "10216": ["331320", ""],
+    "15485": ["331321", "The CMS address adds a post office box."],
+    "15620": ["331323", "The provider number changed on May 16, 2024. The cost report shown covers the period after that date."]
+  },
+  "keep": {
+    "15437": "Opened in 2023 on Mount Sinai Beth Israel's certificate, whose 2023 filing reports this provider number. No separate provider was found at its address.",
+    "15709": "Opened on 2024-11-25 on Upstate University Hospital's certificate, which filed for 2024. Provider figures cover little or none of this site's activity."
+  },
+  "none": {
+    "15897": "The site opened on 2025-12-18, after the period of every Medicare record shown here.",
+    "216": "CMS files an FY 2024 cost report for Roswell Park (330354), but its hospital directory has no entry to confirm the address.",
+    "309": "HFIS lists it under Elizabethtown Community Hospital. Its earlier provider number (331306) is no longer in the CMS files, and no filing shows which provider covers it.",
+    "817": "CMS now lists it under 330799, but its 2023 filing and FY 2024 cost report use 331307.",
+    "873": "CMS now lists it under 330800, but its 2023 filing and FY 2024 cost report use 330144.",
+    "968": "The 2023 filing points to 331303, but the CMS street number and phone differ from the state record.",
+    "1046": "The 2023 filing points to 333030, but the CMS hospital directory has no entry to confirm the address.",
+    "1175": "CMS files an FY 2024 cost report for Calvary Hospital (332006), but its hospital directory has no entry to confirm the address.",
+    "1453": "CMS files an FY 2024 cost report for Memorial Hospital (330154), but its hospital directory has no entry to confirm the address.",
+    "1486": "The 2023 filing points to 332008, but the CMS hospital directory has no entry to confirm the address.",
+    "10223": "HFIS lists it under Calvary Hospital, which has no confirmed provider link here.",
+    "10355": "HFIS lists it under Memorial Hospital, which has no confirmed provider link here.",
+    "15684": "CMS lists two providers at this address, 334068 (Claxton-Hepburn, psychiatric) and 331324 (Carthage Area Hospital)."
+  }
+}
