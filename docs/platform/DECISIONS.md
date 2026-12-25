@@ -42,3 +42,7 @@ Use `review/atlas-workbench` as the integration base until the owner approves a 
 Use `review/atlas-workbench` as the development base pending an owner decision. Claude owns its implementation branches. Codex maintains shared verification and governance on its own branches. Each author addresses independent findings on their own branch only. Link this log from the PR and identify the actual base and head. Record evidence, limitations, checks and unresolved decisions. After two correction rounds escalate to Joshua. Never infer approval from a label, shared account, matching bytes or passing CI.
 
 A current financial review must distinguish missing observations from zero, preserve period and entity boundaries, and separate revenue, cash, advances, recoupments, settlements, capital and modeled scenarios. The five-year default remains open. Release, merge and spending decisions stay with Joshua.
+
+## 2026-12-25 — Five-year growth timing settled
+
+The owner made elapsed fiscal years the final default for growth in the [five-year outlook](FIVE_YEAR.md#growth-timing-revision). Growth compounds over every fiscal year since each report's own year end. The original flat 2025 bridge stays selectable, and the comparison CSV keeps its results. This replaces the 2026-12-15 statement above that the default remains open. Nothing about it is open or proposed. This entry approves no merge, release or publication.
