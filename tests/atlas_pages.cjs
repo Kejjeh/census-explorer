@@ -14,6 +14,8 @@ async function check() {
   for(const [k,v] of Object.entries(index.files)) assert.equal(hash(read(k)),v,k);
   const page=read('atlas.html').toString();
   const seed=JSON.parse(page.match(/id="records">(.+?)<\/script>/s)[1]);
+  seed.hfis=JSON.parse(page.match(/id="hfis">(.+?)<\/script>/s)[1]);
+  seed.parts.hfis=seed.hfis.certification;
   assert.ok(page.includes('models/#site='));
   for(const name of ['index.html','engine.js','style.css','app.js'])
     assert.ok(index.files['models/'+name]);
@@ -49,7 +51,7 @@ async function check() {
     if(route==='explore'||route.startsWith('markets')){
       assert.equal(calls.length,route==='explore'?3:2);
       await Promise.all([once.ensure('export'),once.ensure('profile'),once.ensure('markets')]);
-      assert.equal(new Set(calls).size,21);assert.equal(calls.length,21);
+      assert.equal(new Set(calls).size,22);assert.equal(calls.length,22);
       for(const k of ['counties','mix','icr','sites'])assert.deepEqual(once[k],data[k],k);
     }
   }

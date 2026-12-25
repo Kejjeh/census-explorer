@@ -55,6 +55,11 @@ main>section,details{margin:17px 0}
 .tile strong{display:block;font-weight:660;line-height:1.25;margin:6px 0;font-size:clamp(22px,2vw,31px);letter-spacing:-.045em;color:var(--ink);overflow-wrap:anywhere}
 .tile:first-child{background:#e1f3ec;border-color:#c0e3d9}
 .note,small{font-size:13px;color:var(--muted);font-weight:440}
+.facts{margin:14px 0;font-size:14px}
+.facts div{display:grid;grid-template-columns:minmax(105px,1fr) 2fr;gap:14px;padding:9px 0;border-top:1px solid var(--rule)}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.facts small{display:block}
 .note{margin:9px 0;line-height:1.55}
 small{display:block}
 .info{background:#e7f0f5;border-radius:8px;padding:13px 16px;font-size:14px;margin:15px 0}

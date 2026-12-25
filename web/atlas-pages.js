@@ -12,6 +12,10 @@ async function hydrateAtlas(data, readPart, keys=Object.keys(data.parts)) {
     return [key, block.rows || block];
   })));
   const sites = data.sites;
+  if(blocks.hfis){
+    if(blocks.hfis.retrieval_manifest_id!==data.release)throw Error('Release mismatch');
+    data.certification=blocks.hfis;
+  }
   if(blocks.map)for (const f of blocks.map.features) data.counties[f.id].shape = f.geometry;
   if(blocks.mix)data.mix = blocks.mix;
   for (const year of Object.values(blocks.mix||{})) {
@@ -86,7 +90,7 @@ function pageLoader(data,readPart){
   function need(tab,from,to){
     switch(tab){
       case 'markets':case 'map':return ['map'];
-      case 'profile':return ['history','clinical',...finance];
+      case 'profile':return ['history','clinical','hfis',...finance];
       case 'timeline':return ['history',...finance];
       case 'systems':return ['history'];
       case 'export':case 'reports':return finance;
@@ -111,6 +115,7 @@ function pageLoader(data,readPart){
 async function openAtlas(data,readPart,hash){
   const [path,params]=hash.slice(1).split('?'),query=new URLSearchParams(params);
   const page=path.split('/')[0]||'explore';
+  data.parts.hfis=data.hfis.certification;
   data.ensure=pageLoader(data,readPart);
   await data.ensure(page,query.get('from')||'2023',query.get('to')||'2024');
   return data;

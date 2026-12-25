@@ -5,12 +5,8 @@ import json
 import re
 from pathlib import Path
 
-from .atlas import page, read, standalone
+from .atlas import encode, page, read, standalone, state_record
 from .config import CONFIG_DIR
-
-
-def encode(obj):
-    return json.dumps(obj, ensure_ascii=True, separators=(",", ":")).replace("<", r"\u003c")
 
 
 def records_block(html):
@@ -22,9 +18,23 @@ def records(html):
     return json.loads(records_block(html))
 
 
-def dashboard(web, seed):
+def hfis(hospitals, release):
+    """State identity for each hospital, plus the pinned file with its dated beds and services."""
+    registry = read(hospitals / "registry.json")
+    raw = (hospitals / "certification.json").read_bytes()
+    certification = json.loads(raw)
+    if {registry["retrieval_manifest_id"], certification["retrieval_manifest_id"]} != {release}:
+        raise ValueError("HFIS files and Atlas records come from different retrievals")
+    for s in registry["sites"]:
+        if len(certification["sites"].get(s["fac_id"], [])) != s["certification_rows"]:
+            raise ValueError("Missing HFIS certification rows for " + s["fac_id"])
+    return dict(state_record(registry), certification=dict(
+        file="data/hospitals/certification.json", sha256=hashlib.sha256(raw).hexdigest()))
+
+
+def dashboard(web, seed, state):
     """Build atlas.html from the current source around one set of verified records."""
-    html = page(web, encode(seed))
+    html = page(web, encode(seed), state)
     html = html.replace("<script>", "<script>" + (web / "atlas-pages.js").read_text("utf-8") + "\n", 1)
     html = html.replace("<noscript>", '<p class="lead" role="status">Loading verified hospital records…</p><noscript>')
     return html.replace("<title>New York", '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>New York')
@@ -60,7 +70,7 @@ def prepare(site, hcris, out):
     for year, source in sources["finance"]["periods"].items():
         parts[year] = part("data/hospitals/peers/" + source["file"])
 
-    changes = {"atlas.html": dashboard(web, seed)}
+    changes = {"atlas.html": dashboard(web, seed, hfis(p, seed["release"]))}
     for filename in ("index.html", "app.js", "engine.js", "style.css"):
         key = "models/" + filename
         changes[key] = (web.parent / key).read_text("utf-8")

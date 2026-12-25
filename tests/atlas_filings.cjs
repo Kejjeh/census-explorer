@@ -1,6 +1,7 @@
 /* Run the staged Atlas page for every site and compare the filings it shows with the link review. */
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {open,plain}=require('./atlas_page.cjs');
 const site=path.resolve(process.argv[2]);
 
 // The expected filings come from the reviewed table, not from the browser's copy of it.
@@ -18,29 +19,8 @@ function reviewed(){
   return out;
 }
 
-// Only what the page touches while drawing a view.
-function browser(html){
-  const elements={},listeners={},storage={};
-  const element=()=>({innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},addEventListener(){},focus(){},querySelector:()=>null,querySelectorAll:()=>[]});
-  const get=id=>elements[id]??=element();
-  get('records').textContent=html.match(/id="records">(.+?)<\/script>/s)[1];
-  const location={hash:'#profile/1176',protocol:'http:',pathname:'/atlas.html'};
-  const window={addEventListener:(k,f)=>{listeners[k]=f},scrollTo(){},print(){}};
-  const context=vm.createContext({window,location,crypto:globalThis.crypto,TextDecoder,TextEncoder,URLSearchParams,URL,Blob,structuredClone,
-    setTimeout,clearTimeout,history:{replaceState(){}},navigator:{},
-    localStorage:{getItem:k=>storage[k]??null,setItem:(k,v)=>{storage[k]=v}},
-    document:{getElementById:get,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},createElement:element,title:''},
-    fetch:async url=>new Response(fs.readFileSync(path.join(site,url)))});
-  for(const [,code] of html.matchAll(/<script>(.+?)<\/script>/gs))vm.runInContext(code,context);
-  return {main:get('main'),open(hash){location.hash=hash;listeners.hashchange()},ready:()=>Boolean(listeners.hashchange)};
-}
-const plain=s=>s.replaceAll('&amp;','&').replaceAll('&#39;',"'").replaceAll('&quot;','"').replaceAll('&lt;','<').replaceAll('&gt;','>');
-
 (async()=>{
-  const expected=reviewed(),page=browser(fs.readFileSync(path.join(site,'atlas.html'),'utf8'));
-  const until=async test=>{for(let i=0;i<600;i++){if(test())return;await new Promise(r=>setTimeout(r,50))}throw Error('Atlas did not load: '+page.main.innerHTML.slice(0,200))};
-  await until(page.ready);
-  await until(()=>page.main.innerHTML.includes('Patient service finances'));
+  const expected=reviewed(),page=await open(site);
   assert.equal(Object.keys(expected).length,218);
   const wrong=[];let shown=0;
   for(const [id,{name,years}] of Object.entries(expected)){

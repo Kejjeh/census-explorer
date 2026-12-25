@@ -8,6 +8,7 @@ assert.equal(ids.length,218);assert.equal(Object.keys(d.counties).length,62);
 const els={},events={},stores={};
 const el=id=>els[id]??={textContent:'',innerHTML:'',focus(){},addEventListener(){}};
 el('records').textContent=source;
+el('hfis').textContent=html.match(/id="hfis">(.+?)<\/script>/s)[1];
 global.document={getElementById:el,querySelectorAll:()=>[],addEventListener:(k,v)=>events[k]=v};
 global.window={addEventListener:(k,v)=>events[k]=v,scrollTo(){}};
 global.location={protocol:'file:',hash:''};

@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from .atlas_pages import dashboard, records, records_block
+from .atlas_pages import dashboard, hfis, records, records_block
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = 'f14778b0fc83c0294f7f52538ded038a501c2909'
@@ -77,7 +77,8 @@ def stage(repo, out, fetch=False):
         # because the Intelligence app pins its hash.
         atlas = dest/'atlas.html'
         published = atlas.read_text('utf8')
-        page = dashboard(ROOT/'web', records(published))
+        seed = records(published)
+        page = dashboard(ROOT/'web', seed, hfis(dest/'data/hospitals', seed['release']))
         if records_block(page) != records_block(published):
             raise ValueError('Atlas records changed while staging')
         atlas.write_bytes(page.encode())
