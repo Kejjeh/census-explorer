@@ -28,7 +28,7 @@ Record these in the [decision log](platform/DECISIONS.md). Do not settle them in
 
 - Merges, publication and any new charge.
 - A denominator, a match rule, a boundary equivalence or a hospital link.
-- The five-year default. Pull request 16 says elapsed years were chosen on December 24, 2026; the decision log does not record it yet.
+- The five-year default. Settled on December 25, 2026: growth counts elapsed fiscal years. Changing it needs a new decision.
 
 ## Out of scope
 
