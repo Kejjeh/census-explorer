@@ -86,6 +86,9 @@ function startAtlas(D){
 AtlasLinks.apply(D);
 const $=id=>document.getElementById(id);
 const S=D.sites, ids=Object.keys(S), years=Object.keys(D.mix);
+// The state files can be newer than the embedded records. Use what the state publishes now.
+for(const [x,r] of Object.entries(D.hfis?.sites||{}))Object.assign(S[x],r.changed);
+D.dates={...D.dates,...D.hfis?.dates};
 // HFIS publishes 01/01/1901 where it has no opening date.
 for(const x of ids)if(S[x].opened==='1901-01-01')S[x].opened=null;
 const tabs={explore:'Explore',profile:'Hospitals',markets:'Patient markets',compare:'Compare',ed:'Emergency care',funding:'Funding',map:'Maps',systems:'Health systems',timeline:'Timeline',workforce:'Workforce',costs:'Case costs',prices:'Prices',reports:'Reports',data:'Data library'};

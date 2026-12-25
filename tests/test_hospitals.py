@@ -183,7 +183,7 @@ class FakeFetcher:
                             "columns": [{"name": "Facility ID", "fieldName": "fac_id",
                                          "description": "Site specific facility identification number"}]}
                     return Response(url, 200, json.dumps(meta).encode(), {})
-                if url == f"{base}/api/views/{ident}/rows.csv?accessType=DOWNLOAD":
+                if url == f"{base}/api/v3/views/{ident}/export.csv":
                     return Response(url, 200, self._body(key), {})
                 if url.startswith(f"{base}/resource/{ident}.json?"):
                     q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)

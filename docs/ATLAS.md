@@ -112,6 +112,30 @@ python -B -m census_explorer.hospital_preview --out ../atlas-preview
 python -B -m census_explorer.atlas_refresh --fetch --out review-candidate --site ../atlas-preview
 ```
 
-This lists each hospital whose name, address, certificate, operators, beds or services differ, and saves every site's differences in `state_changes.json`. New hospitals are named too. Map coordinates and the regional office are not compared. It stops if a download has fewer rows than the state counts. Correct a change with a new reviewed retrieval of both files, never by editing single records.
+This lists each hospital whose name, address, coordinates, certificate, operators, beds or services differ, and saves every site's differences in `state_changes.json`. New hospitals are named too. The regional office is not compared. It stops if a download has fewer rows than the state counts. Correct a change with a new reviewed retrieval of both files, never by editing single records.
+
+### Update the directory from a newer state download
+
+`state_update.py` rebuilds `registry.json` and `certification.json` offline from both state files. `config/state_retrieval.json` pins the files by SHA-256. They are public but too large for Git, so pass their folder:
+
+```sh
+python -B -m census_explorer.hospital_preview --state <download> --out ../atlas-preview
+node tests/atlas_state_record.cjs ../atlas-preview
+```
+
+- The registry rules run unmodified on the new state rows. CMS, county and locality facts come from the published registry, with their original dates.
+- The update stops if the list of hospitals changes, or a hospital's name, type, certificate, main site, county or location. The financial and Medicare links rest on those, so they need a review first.
+- The state blanks a site's coordinates for a while after it edits the record. Such a site keeps its earlier published point if its ZIP code is unchanged. Its location note says so, and the registry lists these sites under `reports.locations.kept_from_earlier_copy`.
+- The records inside `atlas.html` stay byte-identical, because Intelligence pins their hash. The page reads newer identity fields from its state block.
+
+The December 25 update changes 5 of 218 hospitals: Stony Brook University Hospital's address, and certified beds or services at 924, 989, 1047 and 1129. It removes 6 extension sites, adds 3 and changes services at 2. The number of listed extension sites changes at 5 other hospitals. Stony Brook's CMS record no longer matches by street address, because CMS still uses the old one. Its reviewed Medicare link by certificate is unaffected.
+
+### Collect a release candidate
+
+```sh
+python -B -m census_explorer.release_candidate --state <download> --out <new folder>
+```
+
+This writes every file that differs from the pinned Pages commit, with updated digests and manifest. It publishes nothing. Copy the files over a checkout of that commit to review them.
 
 It retrieves NYSDOH catalog metadata for HFIS, certification, SPARCS and capacity, plus the latest statewide capacity response. It records checksums, a timestamp, source URLs and a coverage report. Review dated coverage against the existing release before promoting any candidate. A new source date may be partial. Changes to CMS, annual filings, Census products, payer categories and release periods require a separate review. The workflow never modifies release pins, site files or Pages. No patient-level data are required.

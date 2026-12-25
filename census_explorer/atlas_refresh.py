@@ -41,6 +41,7 @@ FIELDS = dict(name="facility_name", type="description", address1="address1", add
               state="state", zip="fac_zip", phone="fac_phone", county_name_hfis="county",
               main_site_fac_id="main_site_facid", main_site_name="main_site_name",
               operating_certificate="opcert_num", open_date="fac_opn_dat")
+POINT = ("latitude", "longitude")
 GROUPS = dict(operators="operator_name", cooperators="cooperator_name", ownership_types="ownership_type")
 
 
@@ -49,7 +50,7 @@ def state_changes(sites, certification, general, certified):
     def number(value):
         # The published file is a CSV and the live one is JSON, so 34 and 34.0 are the same count.
         try:
-            return str(float(value))
+            return str(float(str(value).replace(",", "")))
         except (TypeError, ValueError):
             return value or ""
 
@@ -74,6 +75,12 @@ def state_changes(sites, certification, general, certified):
                 now = [day[:10] for day in now]
             if now != [site[ours] or ""]:
                 diff.append([ours, site[ours] or "", " | ".join(now)])
+        # The state blanks these for a while after it edits a record.
+        had = "" if site["lat"] is None else f"{site['lat']}, {site['lon']}"
+        now = sorted({", ".join(number(row[k]) for k in POINT) if all(row.get(k) for k in POINT) else ""
+                      for row in live[ident]})
+        if now != [had]:
+            diff.append(["coordinates", had, " | ".join(now)])
         for ours, theirs in GROUPS.items():
             had = sorted({x["name"] if isinstance(x, dict) else x for x in site[ours]} - {""})
             now = sorted({row.get(theirs) or "" for row in live[ident]} - {""})
@@ -158,7 +165,7 @@ def refresh(out, site=None):
         sites = json.loads((folder / "registry.json").read_text("utf-8"))["sites"]
         ours = json.loads((folder / "certification.json").read_text("utf-8"))["sites"]
         changes = state_changes(
-            sites, ours, table("general", ["fac_id", *FIELDS.values(), *GROUPS.values()]),
+            sites, ours, table("general", ["fac_id", *FIELDS.values(), *POINT, *GROUPS.values()]),
             table("certification", ["fac_id", "attribute_type", "attribute_value", "measure_value",
                                     "sub_type", "effective_date"]))
         (out / "state_changes.json").write_text(json.dumps(changes, indent=1, ensure_ascii=False), encoding="utf-8")

@@ -1,0 +1,53 @@
+{
+  "note": "State files behind the current directory update. The CSVs are public and too large to keep here, so each is pinned by hash. rows.csv?accessType=DOWNLOAD has returned HTTP 410 since December 22, 2026; these came from the v3 export.",
+  "retrieval": "hospitals-20261225T202351+0000",
+  "base": "hospitals-20261212T234725+0000",
+  "sources": {
+    "nys_general": {
+      "data": {
+        "file": "vn5v-hh5r.v3-export.csv",
+        "url": "https://health.data.ny.gov/api/v3/views/vn5v-hh5r/export.csv",
+        "retrieved_at": "2026-12-25T20:23:53+00:00",
+        "bytes": 2730313,
+        "sha256": "37466393f14bbeab9690de944efb320d8349d23c8d98b3aa8bd9a2b21aefc1eb"
+      },
+      "metadata": {
+        "file": "vn5v-hh5r.metadata.json",
+        "url": "https://health.data.ny.gov/api/views/vn5v-hh5r.json",
+        "retrieved_at": "2026-12-25T20:23:52+00:00",
+        "bytes": 69764,
+        "sha256": "f891887d38be689afaaf0988cd0110ddf67e212f32f9c1b3be36a71d85ac29e9"
+      },
+      "count": {
+        "file": "vn5v-hh5r.count.json",
+        "url": "https://health.data.ny.gov/resource/vn5v-hh5r.json?$select=count(*)",
+        "retrieved_at": "2026-12-25T20:23:53+00:00",
+        "bytes": 19,
+        "sha256": "65f646647411f8d64136ef22354b736521de057b74f95d8ac4b509f3fedda185"
+      }
+    },
+    "nys_certification": {
+      "data": {
+        "file": "2g9y-7kqm.v3-export.csv",
+        "url": "https://health.data.ny.gov/api/v3/views/2g9y-7kqm/export.csv",
+        "retrieved_at": "2026-12-25T20:23:53+00:00",
+        "bytes": 8656869,
+        "sha256": "14b462b028631a54c9bc3cf16cddfb99a3544f2bce6dbcd59afa78efc5a2a5f0"
+      },
+      "metadata": {
+        "file": "2g9y-7kqm.metadata.json",
+        "url": "https://health.data.ny.gov/api/views/2g9y-7kqm.json",
+        "retrieved_at": "2026-12-25T20:23:52+00:00",
+        "bytes": 25031,
+        "sha256": "557c633dee488720534aec63d0e28e83c960ba2212c146f36c04f38c45d75a24"
+      },
+      "count": {
+        "file": "2g9y-7kqm.count.json",
+        "url": "https://health.data.ny.gov/resource/2g9y-7kqm.json?$select=count(*)",
+        "retrieved_at": "2026-12-25T20:23:53+00:00",
+        "bytes": 20,
+        "sha256": "2371d0fbd9cc0a8e22877cd70b6d0821446fae26d374a21d5e53a8e6812b7fd9"
+      }
+    }
+  }
+}

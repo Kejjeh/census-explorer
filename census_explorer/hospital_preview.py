@@ -1,5 +1,6 @@
 """Stage the hospital site from the repository without publishing or reading private data."""
 import argparse
+import json
 import os
 import re
 from pathlib import Path
@@ -7,6 +8,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from . import state_update
 from .atlas_pages import dashboard, hfis, linked_pages, records, records_block
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +47,17 @@ def git(repo, *args):
                                    env={**os.environ, 'GIT_NO_LAZY_FETCH':'1'})
 
 
-def stage(repo, out, fetch=False):
+def update_directory(dest, state):
+    """Put the pinned state download into the staged registry and certification files."""
+    folder = dest/'data/hospitals'
+    code, day = git(ROOT, 'show', '-s', '--format=%H %cI', 'HEAD').decode().split()
+    files = state_update.update(json.loads((folder/'registry.json').read_bytes()),
+                                json.loads((dest/'data/geography/county.json').read_bytes()), state, code, day)
+    for name, content in zip(('registry.json', 'certification.json'), files):
+        (folder/name).write_bytes(json.dumps(content, separators=(',', ':')).encode())
+
+
+def stage(repo, out, fetch=False, state=None):
     if out.exists():
         raise FileExistsError(f'Choose a new destination, {out} already exists')
     if fetch:
@@ -73,12 +85,14 @@ def stage(repo, out, fetch=False):
             target = dest/name
             target.parent.mkdir(exist_ok=True, parents=True)
             target.write_bytes(source.read_bytes().replace(b'\r\n', b'\n'))
+        if state:
+            update_directory(dest, state)
         # Published records, current Atlas code. The records block must stay byte-identical,
         # because the Intelligence app pins its hash.
         atlas = dest/'atlas.html'
         published = atlas.read_text('utf8')
         seed = records(published)
-        page = dashboard(ROOT/'web', seed, hfis(dest/'data/hospitals', seed['release']))
+        page = dashboard(ROOT/'web', seed, hfis(dest/'data/hospitals', seed))
         if records_block(page) != records_block(published):
             raise ValueError('Atlas records changed while staging')
         atlas.write_bytes(page.encode())
@@ -102,5 +116,6 @@ if __name__ == '__main__':
     parser.add_argument('--pages-repo',type=Path,default=ROOT)
     parser.add_argument('--out',type=Path,default=ROOT/'artifacts/hospital-preview')
     parser.add_argument('--fetch',action='store_true',help='Explicitly fetch pinned public commit from origin')
+    parser.add_argument('--state',type=Path,help='State download pinned in config/state_retrieval.json')
     opts = parser.parse_args()
-    stage(opts.pages_repo.resolve(),opts.out.resolve(),opts.fetch)
+    stage(opts.pages_repo.resolve(),opts.out.resolve(),opts.fetch,opts.state)

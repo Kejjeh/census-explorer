@@ -8,6 +8,10 @@ from pathlib import Path
 from .atlas import encode, page, read, standalone, state_record
 from .config import CONFIG_DIR
 
+STATE_PINS = CONFIG_DIR / "state_retrieval.json"
+# Atlas record field -> registry field, for what the state can change without a link review.
+IDENTITY = dict(address="address1", city="city", zip="zip5", opened="open_date", ownership="ownership")
+
 
 def records_block(html):
     """The verified records of an Atlas page, exactly as embedded."""
@@ -18,18 +22,32 @@ def records(html):
     return json.loads(records_block(html))
 
 
-def hfis(hospitals, release):
-    """State identity for each hospital, plus the pinned file with its dated beds and services."""
+def hfis(hospitals, seed):
+    """State identity for each hospital, plus the pinned file with its dated beds and services.
+
+    The state files can be newer than the records, but only as the pinned update of that release
+    (config/state_retrieval.json). The records stay byte-identical, so each address or other
+    identity field that has changed since is listed under the hospital for the page to use.
+    """
     registry = read(hospitals / "registry.json")
     raw = (hospitals / "certification.json").read_bytes()
     certification = json.loads(raw)
-    if {registry["retrieval_manifest_id"], certification["retrieval_manifest_id"]} != {release}:
+    retrieval, pins = registry["retrieval_manifest_id"], read(STATE_PINS)
+    if certification["retrieval_manifest_id"] != retrieval or (
+            retrieval != seed["release"] and (pins["retrieval"], pins["base"]) != (retrieval, seed["release"])):
         raise ValueError("HFIS files and Atlas records come from different retrievals")
     for s in registry["sites"]:
         if len(certification["sites"].get(s["fac_id"], [])) != s["certification_rows"]:
             raise ValueError("Missing HFIS certification rows for " + s["fac_id"])
-    return dict(state_record(registry), certification=dict(
+    state = dict(state_record(registry), certification=dict(
         file="data/hospitals/certification.json", sha256=hashlib.sha256(raw).hexdigest()))
+    for s in registry["sites"]:
+        if s["type_group"] == "hospital" and retrieval != seed["release"]:
+            changed = {ours: s[theirs] for ours, theirs in IDENTITY.items()
+                       if seed["sites"][s["fac_id"]][ours] != s[theirs]}
+            if changed:
+                state["sites"][s["fac_id"]]["changed"] = changed
+    return state
 
 
 def dashboard(web, seed, state):
@@ -90,7 +108,7 @@ def prepare(site, hcris, out):
     for year, source in sources["finance"]["periods"].items():
         parts[year] = part("data/hospitals/peers/" + source["file"])
 
-    changes = {"atlas.html": dashboard(web, seed, hfis(p, seed["release"])), **linked_pages(web, site),
+    changes = {"atlas.html": dashboard(web, seed, hfis(p, seed)), **linked_pages(web, site),
                "intelligence/links.js": (web.parent / "intelligence/links.js").read_text("utf-8")}
     for filename in ("index.html", "app.js", "engine.js", "style.css"):
         key = "models/" + filename

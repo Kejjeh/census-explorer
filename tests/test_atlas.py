@@ -48,7 +48,7 @@ class AtlasTests(unittest.TestCase):
         def site(fac_id, group, main=""):
             return dict(fac_id=fac_id, type_group=group, main_site_fac_id=main, type="Hospital", phone="",
                         operators=[{"name": "Op"}], cooperators=[], operating_certificate="same", certification_rows=1)
-        registry = dict(retrieval_manifest_id="r1", sources={k: {"landing_page": k} for k in ("nys_certification", "nys_general")},
+        registry = dict(retrieval_manifest_id="r1", dates=dict(nys="d1", nys_certification="d2"), sources={k: {"landing_page": k} for k in ("nys_certification", "nys_general")},
                         sites=[site("1", "hospital"), site("2", "hospital", "1"), site("3", "hospital"),
                                site("4", "extension", "1")])
         sites = atlas.state_record(registry)["sites"]
@@ -64,12 +64,13 @@ class AtlasTests(unittest.TestCase):
                 (root / "certification.json").write_text(
                     json.dumps(dict(retrieval_manifest_id=release, sites=certified)), "utf-8")
             save()
-            self.assertEqual(len(atlas_pages.hfis(root, "r1")["certification"]["sha256"]), 64)
+            state = atlas_pages.hfis(root, {"release": "r1"})
+            self.assertEqual((len(state["certification"]["sha256"]), state["retrieval"]), (64, "r1"))
             with self.assertRaisesRegex(ValueError, "different retrievals"):
-                atlas_pages.hfis(root, "r2")
+                atlas_pages.hfis(root, {"release": "r2"})
             save(certified=dict(rows, **{"4": []}))
             with self.assertRaisesRegex(ValueError, "Missing HFIS certification rows for 4"):
-                atlas_pages.hfis(root, "r1")
+                atlas_pages.hfis(root, {"release": "r1"})
         registry["sites"][3]["main_site_fac_id"] = "9"
         with self.assertRaisesRegex(ValueError, "Unexpected HFIS main site"):
             atlas.state_record(registry)
@@ -97,23 +98,25 @@ class AtlasTests(unittest.TestCase):
         fields = dict(name="A", type="Hospital", address1="1 St", address2="", city="X", state="New York", zip="1",
                       phone="", county_name_hfis="X", main_site_fac_id="", main_site_name="",
                       operating_certificate="1H", open_date="2001-02-03", type_group="hospital",
-                      operators=[dict(name="Op")], cooperators=[], ownership_types=["Public"])
+                      operators=[dict(name="Op")], cooperators=[], ownership_types=["Public"], lat=42.5, lon=-73.75)
         sites = [dict(fields, fac_id=i) for i in ("1", "2", "3")]
         row = {theirs: fields[ours] for ours, theirs in atlas_refresh.FIELDS.items()}
-        row.update(fac_opn_dat="2001-02-03T00:00:00.000", operator_name="Op", ownership_type="Public")
+        row.update(fac_opn_dat="2001-02-03T00:00:00.000", operator_name="Op", ownership_type="Public",
+                   latitude="42.500", longitude="-73.75")
         # The API leaves empty columns out.
         row = {k: v for k, v in row.items() if v}
         bed = dict(attribute_type="Bed", attribute_value="ICU", sub_type="Permanent")
         ours = {"1": [dict(bed, effective_date="2020-01-01", measure_value_raw="34")],
                 "2": [dict(bed, effective_date="", measure_value_raw="0")]}
         old = dict(bed, fac_id="1", effective_date="2020-01-01T00:00:00.000", measure_value="34.0")
-        general = [dict(row, fac_id="1"), dict(row, fac_id="2", address1="2 St", cooperator_name="Co"),
+        unlocated = {k: v for k, v in row.items() if k != "latitude"}
+        general = [dict(row, fac_id="1"), dict(unlocated, fac_id="2", address1="2 St", cooperator_name="Co"),
                    dict(row, fac_id="9", facility_name="New"), dict(row, fac_id="8", description="Nursing home")]
         found = atlas_refresh.state_changes(sites, ours, general, [old, dict(bed, fac_id="2")])
         self.assertNotIn("1", found)
         # Zero beds and no count are different records.
         self.assertEqual(found["2"], [
-            ["address1", "1 St", "2 St"], ["cooperators", "", "Co"],
+            ["address1", "1 St", "2 St"], ["coordinates", "42.5, -73.75", ""], ["cooperators", "", "Co"],
             ["certificate record", "Bed · ICU · 0.0 · Permanent · no date", ""],
             ["certificate record", "", "Bed · ICU · no count · Permanent · no date"]])
         self.assertEqual(found["3"], [["listed by the state", "yes", "no"]])
