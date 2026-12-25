@@ -26,7 +26,8 @@ const p=require('../intelligence/payers'),s=require('../intelligence/scenarios')
       assert.ok(Math.abs(r.commercialImpact-Math.round(f.net*w.commercialWeight*.0005))<=1);
     }
   }
-  assert.deepEqual([seen.size,core.size],[121,105]);
+  // 121 and 105 before the link review: 7002002H (Mount Sinai Beth Israel) covers no current site.
+  assert.deepEqual([seen.size,core.size],[120,104]);
   const sbh=data.icr[2024][data.sites['1176'].certificate];
   const base=p.lookup(data,'1176');
   assert.equal(s.finance(sbh,{...p.weights(base,'core'),commercial:5}).commercialImpact,647752);

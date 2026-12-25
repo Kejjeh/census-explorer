@@ -69,6 +69,11 @@ const base='http://127.0.0.1:8020/intelligence/';
    await check('disclosures','.feature h2');
    assert.match(await page.innerText('#panel'),/91\.430/);
    await check('support','#su-year');
+   await page.selectOption('#su-scope','grants');await page.selectOption('#su-filter','all');
+   assert.equal(await page.locator('#su-table tbody tr').count(),127);
+   assert.equal(await page.locator('#su-table [data-focus]').count(),126); // Mount Sinai Beth Israel has no current site
+   assert.equal(await page.locator('#su-table [data-focus="undefined"]').count(),0);
+   await page.click('#su-reset');
    assert.equal(await page.locator('#su-table tbody tr').count(),23);
    assert.match(await page.innerText('.su .stats'),/450,892,460/);
    await page.fill('#su-budget','300');

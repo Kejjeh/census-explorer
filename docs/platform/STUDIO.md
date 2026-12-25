@@ -6,7 +6,7 @@
 
 Try **Lowest margins in Bronx 2024**. The result contains five eligible certificates whose current linked sites all fall in the Bronx. Check the year, location and count before interpreting the ranking. The service margin is the difference between net patient revenue and reported expenses divided by net patient revenue. Selecting a row opens its 2024 accounts or the historical finance page. A point can stand for several sites.
 
-For the commercial question, choose 2024, **Broad commercial proxy** horizontally and **Operating margin** vertically. The graph shows 121 matched certificates out of 127. Select the narrow definition to review the 105 comparable certificates. The selection also follows links and exported records. Switch the vertical axis to service margin and review the same cohort. Select [SBH Health System](https://kejjeh.github.io/census-explorer/intelligence/#accounts?site=1176) to trace a difference between service and operating results. See [payer construction](PAYERS.md) and [financial reconciliation](ACCOUNTS.md).
+For the commercial question, choose 2024, **Broad commercial proxy** horizontally and **Operating margin** vertically. The graph shows 120 matched certificates out of 126. Select the narrow definition to review the 104 comparable certificates. The selection also follows links and exported records. Switch the vertical axis to service margin and review the same cohort. Select [SBH Health System](https://kejjeh.github.io/census-explorer/intelligence/#accounts?site=1176) to trace a difference between service and operating results. See [payer construction](PAYERS.md) and [financial reconciliation](ACCOUNTS.md).
 
 Use slash to search hospitals, provider numbers, systems, certificates or workspace names. Arrow keys and Enter select a match. Escape closes results. The site picker and hospital links keep the selected PFI in the URL fragment. A star watches the individual site. A saved group freezes the sites linked to the current results. Filters, names and questions remain local. Groups and stars use browser storage when available. A share link carries no group membership, text searches or assumed rates. Clearing browser site data removes local lists.
 
@@ -22,7 +22,9 @@ Use CSV for full numeric values, a text brief for the selected cohort and first 
 
 ## Operating comparison · 2024
 
-From the 127 linked filings, 115 showed patient service losses, 51 showed operating losses and 46 showed net losses. The summed service balance was −$18,230,185,576. Adding $21,479,472,782 other operating revenue gave $3,249,287,206 operating income on $122,639,076,370 of operating revenue. The aggregate operating margin was 2.65%. These are linked filings only. Other revenue includes grants and some investment earnings and cannot be equated with subsidies.
+From the 126 linked filings, 114 showed patient service losses, 50 showed operating losses and 45 showed net losses. The summed service balance was −$17,932,851,522. Adding $21,334,104,327 other operating revenue gave $3,401,252,805 operating income on $121,947,575,568 of operating revenue. The aggregate operating margin was 2.79%. The [link review](ENTITY_LINKS.md) removed the Mount Sinai Beth Israel filing (7002002H), which covers no current site. With it, the 13 December figures were 127 filings and 2.65%. These are linked filings only. Other revenue includes grants and some investment earnings and cannot be equated with subsidies.
+
+The table and the loss counts below it are the 13 December estimates on 127 filings. They still include 7002002H and have not been refitted.
 
 | 2024 observed relationship | Certificates | Operating margin difference per 10 percentage points of estimated commercial share | 95% interval |
 |---|---:|---:|---:|

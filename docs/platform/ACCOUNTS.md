@@ -4,7 +4,7 @@
 
 ## Release boundary
 
-The 2024 NY Institutional Cost Report (ICR) archive contains 165 hospital files, a statewide rollup and two ancillary files. The [warehouse](WAREHOUSE.md) verified 164 hospital filings, of which 127 link to current directory certificates. One archive filing did not enter that verified set and 37 verified filings have no such link. Forty-four of the 127 cover multiple current sites. The linked results describe this cohort only.
+The 2024 NY Institutional Cost Report (ICR) archive contains 165 hospital files, a statewide rollup and two ancillary files. The [warehouse](WAREHOUSE.md) verified 164 hospital filings, of which 127 link to current directory certificates. One archive filing did not enter that verified set and 37 verified filings have no such link. Forty-four of the 127 cover multiple current sites. The linked results describe this cohort only. The later [link review](ENTITY_LINKS.md) found that one of the 127, Mount Sinai Beth Israel (7002002H), covers no current site. It stays in the accounts file and peer comparisons.
 
 Only 96 linked reports use calendar 2024. The others end in June 2024 (24), September 2024 (4), March 2025 (2) or August 2024 (1). Dates come from Exhibit 1. All dollar amounts are nominal. The cohort includes 115 patient service losses, 51 operating losses and 46 net losses. These are three different accounting measures. None establishes insolvency or dependence on any particular payment program.
 

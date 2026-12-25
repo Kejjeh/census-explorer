@@ -45,7 +45,7 @@ const pct=x=>x==null?'—':(100*x).toFixed(2)+'%';
 
 [Open the interactive analysis](https://kejjeh.github.io/census-explorer/intelligence/#support?site=1286) · [Interpretation and decision priorities](SUSTAINABILITY.md) · [Audit disclosures](DISCLOSURES.md) · [Rebuild](../../tests/support_report.cjs)
 
-**FY2024.** ${t.n} of ${original.length} linked New York operating certificates disclose a positive, reconciled VAP plus VAPAP amount. Withdrawing it leaves ${t.tested.filter(r=>r.group==='covers').length} covering operating expenses, ${t.tested.filter(r=>r.group==='cross').length} crossing below zero and ${t.tested.filter(r=>r.group==='existing').length} already in deficit. Other funding remains. The ${original.length-t.n} outside this test are unclassified. Each row covers the filing entity, which may serve multiple campuses.
+**FY2024.** ${t.n} of ${original.length} New York operating certificate filings disclose a positive, reconciled VAP plus VAPAP amount. Withdrawing it leaves ${t.tested.filter(r=>r.group==='covers').length} covering operating expenses, ${t.tested.filter(r=>r.group==='cross').length} crossing below zero and ${t.tested.filter(r=>r.group==='existing').length} already in deficit. Other funding remains. The ${original.length-t.n} outside this test are unclassified. ${original.filter(r=>r.site).length} of the ${original.length} filings link to a current directory site ([link review](ENTITY_LINKS.md)). Each row covers the filing entity, which may serve multiple campuses.
 
 ## Annual dollars needed under stated assumptions
 

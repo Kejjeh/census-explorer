@@ -1,5 +1,6 @@
 'use strict';
 globalThis.AtlasSupport=(()=>{
+ const AtlasLinks=typeof module!=='undefined'?require('./links.js'):globalThis.AtlasLinks;
  const cache=new WeakMap(),finite=Number.isFinite;
  function history(pack,cert){
    if(!pack?.history?.[cert])return [];
@@ -51,7 +52,8 @@ globalThis.AtlasSupport=(()=>{
    for(const cert of Object.keys(d.history.history)){
      const seq=series(d,cert,opts),r=seq.at(-1);
      if(r?.year!==(opts.year??2024))continue;
-     const site=Object.keys(d.sites).find(id=>d.sites[id].certificate===cert);
+     // Open only a site this year's filing covers. Some filers have no current directory site.
+     const site=Object.keys(d.sites).find(id=>d.sites[id].certificate===cert&&AtlasLinks.covers(id,r.year));
      rows.push({...r,site,name:d.icr[r.year]?.[cert]?.name||d.sites[site]?.name||cert,group:group(r),trend:trend(seq)});
    }
    return rows.sort((a,b)=>b.gap-a.gap||a.cert.localeCompare(b.cert));
@@ -120,7 +122,7 @@ globalThis.AtlasSupport=(()=>{
      <h2>Which hospitals could still cover expenses?</h2>
      <p>${n?`Removing ${o.fraction*100}% of reported ${program(o)} leaves <strong>${count('covers')} of ${n}</strong> tested certificates at or above operating break-even. <strong>${count('cross')}</strong> fall below zero and <strong>${count('existing')}</strong> already reported losses.`:'No eligible annual disclosures in this scope. Try a later year or the grant subtotal.'}</p>
      ${n?`<div class="su-ribbon" aria-hidden="true">${['covers','cross','existing'].map(k=>`<span style="width:${count(k)*100/n}%"></span>`).join('')}</div><div class="su-key">${['covers','cross','existing'].map(k=>`<span>${count(k)} · ${labels[k]}</span>`).join('')}</div>`:''}
-     <small>${rows.length-n} of ${rows.length} linked certificates remain outside this test. Missing or unreconciled detail cannot establish independence from aid.</small>
+     <small>${rows.length-n} of ${rows.length} certificate filings remain outside this test. ${rows.filter(r=>r.site).length} of ${rows.length} link to a current directory site for ${o.year}. Missing or unreconciled detail cannot establish independence from aid.</small>
    </section><div class="stats">
      ${stat('Annual gap to '+(o.margin?pct(o.margin):'break-even'),money(n?gap:null),n?usd(gap)+' across tested filings':'No tested filings')}
      ${stat('Before withdrawal',money(n?base:null),'Same filings and target')}
@@ -178,7 +180,8 @@ globalThis.AtlasSupport=(()=>{
    return `<p class="muted">${subset.length} certificates · largest target gaps first. Select a hospital for the drivers and possible remedies below. Group labels use zero operating income even when you choose a higher target.</p>`+
     (subset.length?table(['Filing entity','Status','Reported','Withdrawn','After','Target gap','3y losses','Commercial'],subset.map(r=>{
       const ok=r.full&&r.aid!=null;
-      return `<tr class="${cert===r.cert?'active':''}"><td><button class="link" data-focus="${esc(r.site)}" data-target="support">${esc(r.name)}</button><br><small>${r.cert}</small></td>
+      return `<tr class="${cert===r.cert?'active':''}"><td>${r.site?`<button class="link" data-focus="${esc(r.site)}" data-target="support">${esc(r.name)}</button><br><small>${r.cert}</small>`:
+        `${esc(r.name)}<br><small>${r.cert} · No current directory site for this filing</small>`}</td>
       <td>${labels[r.group]}${ok?'':'<br><small>'+(r.full?r.reason:'Partial period')+'</small>'}</td>
       <td>${money(r.operating)}</td><td>${money(ok?r.removed:null)}</td>
       <td class="${ok?color(r.adjusted):''}">${money(ok?r.adjusted:null)}</td><td><b>${money(ok?r.gap:null)}</b></td>
@@ -275,7 +278,10 @@ globalThis.AtlasSupport=(()=>{
  function mount(root,d,id){
    const cert=d.sites[id]?.certificate,o=state;
    if(o.cert!==cert){o.cert=cert;o.inputs={}}
-   const rows=cohort(d,o),t=totals(rows),r=rows.find(x=>x.cert===cert),seq=series(d,cert,o);
+   const rows=cohort(d,o),t=totals(rows),covers=y=>AtlasLinks.covers(id,y);
+   // Leave out years when this certificate's filing belongs to another hospital. The portfolio keeps every filing.
+   const seq=series(d,cert,o).filter(h=>covers(h.year)),filing=covers(o.year)?rows.find(x=>x.cert===cert):null;
+   const r=filing&&{...filing,trend:trend(seq)},active=r?cert:null,note=AtlasLinks.note(id);
    const $=key=>root.querySelector('#su-'+key);
    root.innerHTML=`<div class="su">
      <section class="card"><div class="eyebrow">Sustainability · annual funding needs</div>${controls(o)}
@@ -283,12 +289,13 @@ globalThis.AtlasSupport=(()=>{
      ${summary(rows,o)}
      <section class="card"><div class="cardtop"><div><div class="eyebrow">Portfolio · one row per certificate</div><h3>Where the gap falls</h3></div>
      <div class="su-controls">${choice('filter','Show',labels,o.filter)}<button id="su-csv">Export all filings ↓</button></div></div>
-     <div id="su-table">${ledger(rows,o.filter,cert)}</div>
+     <div id="su-table">${ledger(rows,o.filter,active)}</div>
      <p class="muted">Annual need sums positive gaps without netting one hospital’s surplus against another’s loss. Only continuous 365–366 day filings with a positive, reconciled amount enter the test. Three-year counts subtract eligible amounts where reported and otherwise keep the filed result. Select a row to review evidence coverage. The CSV uses the portfolio settings above.</p>
      </section>
      ${policyView(t,o,d)}
      ${r?selected(seq,r,o,d):'<section class="card">No linked filing for the selected hospital and year. Choose another hospital or period.</section>'}
-     <p class="muted">NY ICR · annual filings linked to the current hospital directory · nominal US dollars. Selected grants are reported accounting amounts. Separate audit evidence may cover other years and entities. <a href="https://github.com/Kejjeh/census-explorer/blob/review/atlas-workbench/docs/platform/SUSTAINABILITY.md">Read the methods and limitations ↗</a></p>
+     ${note?`<p class="muted" id="su-withheld">${esc(note)}</p>`:''}
+     <p class="muted">NY ICR · annual filings for certificates in the current hospital directory · nominal US dollars. Selected grants are reported accounting amounts. Separate audit evidence may cover other years and entities. <a href="https://github.com/Kejjeh/census-explorer/blob/review/atlas-workbench/docs/platform/SUSTAINABILITY.md">Read the methods and limitations ↗</a></p>
    </div>`;
    for(const key of ['scope','fraction','margin','year'])$(key).onchange=e=>{
      o[key]=key==='scope'?e.target.value:+e.target.value;
@@ -296,7 +303,7 @@ globalThis.AtlasSupport=(()=>{
      mount(root,d,id);$(key).focus({preventScroll:true});
    };
    $('reset').onclick=()=>{state=defaults();mount(root,d,id);$('reset').focus()};
-   $('filter').onchange=e=>{$('table').innerHTML=ledger(rows,o.filter=e.target.value,cert)};
+   $('filter').onchange=e=>{$('table').innerHTML=ledger(rows,o.filter=e.target.value,active)};
    $('csv').onclick=()=>exportRows(rows,o,d);
    const budget=()=>{
      o.budget=$('budget').value;

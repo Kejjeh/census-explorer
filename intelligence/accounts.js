@@ -139,7 +139,7 @@
     `<div class="sigfilters"><label>Compare with other filings<select id="ac-pool">
     <option value="scale">Half to twice this adjusted volume</option>
     <option value="period">Identical fiscal dates</option>
-    <option value="all">All linked filings</option></select></label></div>
+    <option value="all">All reconciled filings</option></select></label></div>
     <div class="scroll" role="region" tabindex="0" aria-label="Peer medians">
     <table><thead><tr><th scope="col">Measure</th><th scope="col">Filing</th><th scope="col">Median</th><th scope="col">Difference</th><th scope="col">Peers</th></tr></thead>
     <tbody id="ac-rows">${peerRows(a,pool,'scale')}</tbody></table></div>
@@ -157,6 +157,8 @@
      return;
    }
    const n=Object.values(data.sites).filter(s=>s.certificate===cert).length;
+   const listed=new Set(Object.values(data.sites).map(s=>s.certificate));
+   const linked=Object.keys(by).filter(k=>listed.has(k)).length;
    const pool=Object.entries(by).filter(([k,v])=>k!==cert&&valid(v,filings[k])).map(([,v])=>v);
    root.innerHTML=`<div class="ac-view">
      <p class="muted"><b>${esc(f.name)} · ${esc(cert)}</b> · ${esc(a.start)} through ${esc(a.end)} · Entire certificate covering ${n} currently linked ${n===1?'site':'sites'}</p>
@@ -168,7 +170,7 @@
      }</div><div class="widegrid">${bridge(a)}${other(a)}</div>
      <div class="grid2">${balance(a)}${checks(a)}</div>
      <div class="ac-cost">${costs(a)}${peers(a,pool)}</div>
-     ${muted(`NY Department of Health · <a href="https://healthweb-back.health.ny.gov/facilities/hospital/rate_setting/instructions/docs/2025-05-27_2024_icr.pdf">2024 ICR instructions (PDF)</a> · ${pool.length+1} linked filings out of ${num(data.accounts.filings)} archived hospital filings. CMS checks use <a href="https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report">hospital cost reports</a>. A dash means unavailable or not separately reported.`)}
+     ${muted(`NY Department of Health · <a href="https://healthweb-back.health.ny.gov/facilities/hospital/rate_setting/instructions/docs/2025-05-27_2024_icr.pdf">2024 ICR instructions (PDF)</a> · ${pool.length+1} reconciled filings out of ${num(data.accounts.filings)} archived hospital filings. ${linked} link to a current directory site. CMS checks use <a href="https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report">hospital cost reports</a>. A dash means unavailable or not separately reported.`)}
      </div>`;
    const sel=root.querySelector('#ac-pool');
    sel.addEventListener('change',()=>{
