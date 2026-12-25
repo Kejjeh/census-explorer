@@ -87,9 +87,9 @@ function reviewSites(catalog,links){
     s.unopened=kind==='site not open';
     s.withheld=Object.fromEntries(years.map(y=>[y,s.unopened?'This site had not opened in this filing year.':
       kind==='separate filing'?'Filing withheld. This hospital filed separately that year.':'Filing withheld. It covers another hospital.']));
-    if(!s.certificate)continue;
-    s.filing=s.certificate;
-    s.certificate+=' · PFI '+id;
+    // The review clears a certificate that never covered the site. Keep it as the key, so each year gives its reason.
+    s.filing=s.certificate||s.hfisCertificate;
+    s.certificate=s.filing+' · PFI '+id;
   }
   catalog.cms_sites={};
   for(const [id,s] of Object.entries(catalog.sites))if(s.ccn)(catalog.cms_sites[s.ccn]??=[]).push(id);
@@ -100,7 +100,7 @@ function reviewRows(data,sites){
     const own={...rows};
     for(const [id,s] of Object.entries(sites))if(s.filing){
       if(s.withheld[year])own[s.certificate]=[null,s.withheld[year]];
-      else if(rows[s.filing])own[s.certificate]=rows[s.filing];
+      else own[s.certificate]=rows[s.filing]||[null,'No filing under this certificate that year.'];
     }
     return [year,own];
   }));
@@ -111,7 +111,7 @@ function reporterKey(site,id,tab){return tab==='payer'?site.certificate:tab==='c
 // counts on its own. A site that had not opened, or has no verified identifier, counts as nothing.
 function reporterInYear(site,id,tab,year){
   if(tab==='payer'&&site.withheld?.[year])return site.unopened?null:'withheld:'+id;
-  return (tab==='payer'&&(site.filing||site.hfisCertificate))||reporterKey(site,id,tab)||null;
+  return (tab==='payer'&&site.filing)||reporterKey(site,id,tab)||null;
 }
 function reporterLabel(tab){return tab==='payer'?'certificate':tab==='cms_outcomes'?'CCN':'PFI';}
 function seriesFor(sites,state) {
@@ -148,9 +148,7 @@ function annualBenchmarks(sites,state,years,data){
     const value=count?(count%2?vals[mid]:(vals[mid-1]+vals[mid])/2):null;
     const details=[...groups.values()].map(g=>{
       const r=rows[g.key];let why='';
-      const withheld=state.tab==='payer'&&sites[g.ids[0]].withheld?.[year];
-      if(withheld)why=withheld;
-      else if(!g.key)why=state.tab==='payer'&&sites[g.ids[0]].hfisCertificate?'No filing under this certificate that year':'No verified '+reporterLabel(state.tab)+' link';
+      if(!g.key)why='No verified '+reporterLabel(state.tab)+' link';
       else if(g.key===anchorKey||r&&r===start)why='Shares the starting reporting entity';
       else if(!Number.isFinite(r?.[0]))why=r?.[1]||'No published numeric result';
       else if(['safety','readmissions'].includes(state.tab) && (!version||r[1]!==version))why='Software version unavailable or incompatible';
