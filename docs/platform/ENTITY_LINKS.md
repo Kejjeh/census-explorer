@@ -93,7 +93,7 @@ The "current directory" view added up filings by each member's current certifica
 - A member whose filing is withheld counts as expected but adds nothing, so coverage shows as partial. A member that had not opened is not expected.
 - The membership evidence says why a filing is withheld.
 
-Without the review, the same calculation gives all 9,625 published totals exactly. With it, 252 change. For adults and pediatrics discharges, 21 of 375 change, in four systems: Mount Sinai (14 years), University of Rochester (3), Montefiore (2) and Trinity (2). `tests/comparison_links.cjs` checks both. The view by AHRQ edition links filings by year and is unchanged.
+Without the review, the same calculation gives all 9,625 published totals exactly. With it, 252 change. The coverage text, such as "4 of 7 filing entities", changes in 3,805 more. For adults and pediatrics discharges, 21 of 375 change, in four systems: Mount Sinai (14 years), University of Rochester (3), Montefiore (2) and Trinity (2). `tests/comparison_links.cjs` checks both. The view by AHRQ edition links filings by year and is unchanged.
 
 ## Scope by filing year
 
