@@ -81,7 +81,13 @@ function eligiblePeers(sites,state) {
 function reviewSites(catalog,links){
   links.apply(catalog);
   for(const [id,s] of Object.entries(catalog.sites)){
-    if(!s.certificate||!links.withheld(id).length)continue;
+    const years=links.withheld(id);
+    if(!years.length)continue;
+    const kind=links.table.notes[id][0];
+    s.unopened=kind==='site not open';
+    s.withheld=Object.fromEntries(years.map(y=>[y,s.unopened?'This site had not opened in this filing year.':
+      kind==='separate filing'?'Filing withheld. This hospital filed separately that year.':'Filing withheld. It covers another hospital.']));
+    if(!s.certificate)continue;
     s.filing=s.certificate;
     s.certificate+=' · PFI '+id;
   }
@@ -89,11 +95,11 @@ function reviewSites(catalog,links){
   for(const [id,s] of Object.entries(catalog.sites))if(s.ccn)(catalog.cms_sites[s.ccn]??=[]).push(id);
   return catalog;
 }
-function reviewRows(data,sites,links){
+function reviewRows(data,sites){
   return Object.fromEntries(Object.entries(data).map(([year,rows])=>{
     const own={...rows};
     for(const [id,s] of Object.entries(sites))if(s.filing){
-      if(!links.covers(id,year))own[s.certificate]=[null,'Filing withheld. It covered another hospital that year.'];
+      if(s.withheld[year])own[s.certificate]=[null,s.withheld[year]];
       else if(rows[s.filing])own[s.certificate]=rows[s.filing];
     }
     return [year,own];
@@ -101,6 +107,12 @@ function reviewRows(data,sites,links){
 }
 
 function reporterKey(site,id,tab){return tab==='payer'?site.certificate:tab==='cms_outcomes'?site.ccn:id;}
+// The reporter a site belongs to in one year. A hospital whose filing is withheld still filed somewhere, so it
+// counts on its own. A site that had not opened, or has no verified identifier, counts as nothing.
+function reporterInYear(site,id,tab,year){
+  if(tab==='payer'&&site.withheld?.[year])return site.unopened?null:'withheld:'+id;
+  return (tab==='payer'&&(site.filing||site.hfisCertificate))||reporterKey(site,id,tab)||null;
+}
 function reporterLabel(tab){return tab==='payer'?'certificate':tab==='cms_outcomes'?'CCN':'PFI';}
 function seriesFor(sites,state) {
   const groups = new Map();
@@ -136,14 +148,17 @@ function annualBenchmarks(sites,state,years,data){
     const value=count?(count%2?vals[mid]:(vals[mid-1]+vals[mid])/2):null;
     const details=[...groups.values()].map(g=>{
       const r=rows[g.key];let why='';
-      if(!g.key)why='No verified '+reporterLabel(state.tab)+' link';
+      const withheld=state.tab==='payer'&&sites[g.ids[0]].withheld?.[year];
+      if(withheld)why=withheld;
+      else if(!g.key)why=state.tab==='payer'&&sites[g.ids[0]].hfisCertificate?'No filing under this certificate that year':'No verified '+reporterLabel(state.tab)+' link';
       else if(g.key===anchorKey||r&&r===start)why='Shares the starting reporting entity';
       else if(!Number.isFinite(r?.[0]))why=r?.[1]||'No published numeric result';
       else if(['safety','readmissions'].includes(state.tab) && (!version||r[1]!==version))why='Software version unavailable or incompatible';
       return {...g,why,value:r?.[0]??null};
     });
-    const peers=[...groups.values()].filter(g=>g.key&&g.key!==anchorKey&&!(start&&rows[g.key]===start));
-    const possible=new Set(peers.map(g=>sites[g.ids[0]].filing||g.key)).size;
+    const reporters=new Set(ids.map(id=>reporterInYear(sites[id],id,state.tab,year)).filter(Boolean));
+    reporters.delete(reporterInYear(sites[state.anchor],state.anchor,state.tab,year));
+    const possible=reporters.size;
     result[year]={value,count,possible,version,details,reason:reason || (count?'':'No eligible numeric results')};
   }
   return result;
@@ -560,7 +575,7 @@ function comparePage() {
       const mixPart=source?.services.find(s=>s.label===mixService);
       const archived=state.tab==='cms_outcomes'?catalog.archive?.measures:null;
       const part=archived?.find(m=>m.id===(state.archive||metric.label.split(' - ')[0]))||archived?.[0];
-      const reviewed=file=>state.tab==='payer'?fetchPart(file).then(rows=>reviewRows(rows,catalog.sites,AtlasLinks)):fetchPart(file);
+      const reviewed=file=>state.tab==='payer'?fetchPart(file).then(rows=>reviewRows(rows,catalog.sites)):fetchPart(file);
       const [data,mixData,archiveData]=await Promise.all([reviewed(metric),mixPart?reviewed(mixPart):null,part?fetchPart(part):null]);
       if(ticket!==request)return;
       const groups=seriesFor(catalog.sites,state);

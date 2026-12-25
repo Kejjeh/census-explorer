@@ -83,7 +83,7 @@ Mount Sinai Brooklyn stays on 330169. Its state filing has used that number in e
 
 ## Comparison and scorecard pages (added 2026-12-25)
 
-These two older pages had their own copy of both joins. For the adults and pediatrics discharge table alone, 371 yearly payer totals at 41 hospitals came from another hospital's filing. Their scripts are now in `web/` and load `links.js` first. A site with any withheld year gets its own reporting key, so those years read as withheld. A peer median counts each filing once, whichever site it is read through. The scorecard lists a member under a certificate only in the years the filing covered it. `tests/comparison_links.cjs` checks every hospital and year against both evidence tables.
+These two older pages had their own copy of both joins. For the adults and pediatrics discharge table alone, 371 yearly payer totals at 41 hospitals came from another hospital's filing. Their scripts are now in `web/` and load `links.js` first. A site with any withheld year gets its own reporting key, so those years read as withheld. A peer median counts each filing once, whichever site it is read through. The number of possible peers counts each certificate once, plus each hospital whose filing is withheld that year, because it filed elsewhere. A site that had not opened isn't counted. The number doesn't depend on the starting hospital. The scorecard lists a member under a certificate only in the years the review allows, and says whether a missing member's filing is withheld or the site had not opened. `tests/comparison_links.cjs` checks every hospital and year against both evidence tables.
 
 ## Scope by filing year
 

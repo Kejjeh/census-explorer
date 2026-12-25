@@ -3,17 +3,20 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const C=require('../../web/hospital-compare.js'),B=require('../../web/hospital-scorecard.js');
 // Site 2 joined certificate A in 2023. Site 4 files on its own but shares a certificate in the directory.
 const links={
-  withheld:id=>({2:[2021,2022],4:[2021,2022,2023]})[id]||[],
+  withheld:id=>({2:[2021,2022],4:[2021,2022,2023],5:[2021,2022]})[id]||[],
+  table:{notes:{2:['separate filing'],4:['separate filing'],5:['site not open']}},
   covers:(id,year)=>!links.withheld(id).includes(+year),
   apply(data){data.sites['4'].certificate=null;data.sites['4'].ccn='D';return data},
 };
-const catalog=()=>C.reviewSites({cms_sites:{Old:['4']},sites:{
+const catalog=(extra={})=>C.reviewSites({cms_sites:{Old:['4']},sites:{
   '1':{name:'Main',system:'S',certificate:'A',ccn:'M'},'2':{name:'Joined',system:'S',certificate:'A',ccn:'M'},
-  '3':{name:'Other',system:'S',certificate:'B',ccn:'N'},'4':{name:'Separate',system:'S',certificate:'A',ccn:'M'}}},links);
+  '3':{name:'Other',system:'S',certificate:'B',ccn:'N'},'4':{name:'Separate',system:'S',certificate:'A',ccn:'M'},...extra}},links);
+// Site 5 opened in 2023 on certificate A.
+const withClinic=()=>catalog({'5':{name:'New',system:'S',certificate:'A',ccn:'M'}});
 const raw={'2022':{A:[10,''],B:[30,'']},'2023':{A:[12,''],B:[40,'']}};
 
 test('a filing from before a site joined the certificate is withheld',()=>{
-  const {sites}=catalog(),data=C.reviewRows(raw,sites,links);
+  const {sites}=catalog(),data=C.reviewRows(raw,sites);
   const point=(id,year)=>C.pointFor(data,year,C.seriesFor(sites,{anchor:id,peers:[],tab:'payer'})[0]);
   assert.equal(point('1','2022')[0],10);
   assert.equal(point('2','2022')[0],null);
@@ -23,13 +26,36 @@ test('a filing from before a site joined the certificate is withheld',()=>{
   assert.deepEqual(raw['2022'],{A:[10,''],B:[30,'']});
 });
 test('a filing counts once in the peer median, whichever site it is read through',()=>{
-  const {sites}=catalog(),data=C.reviewRows(raw,sites,links);
+  const {sites}=catalog(),data=C.reviewRows(raw,sites);
   const bench=(anchor,year)=>C.annualBenchmarks(sites,{anchor,peers:[],scope:'all',tab:'payer'},[year],data)[year];
-  assert.deepEqual([bench('3','2023').value,bench('3','2023').count,bench('3','2023').possible],[12,1,1]);
-  assert.deepEqual([bench('1','2023').value,bench('1','2023').possible],[40,1]);
+  assert.deepEqual([bench('3','2023').value,bench('3','2023').count,bench('3','2023').possible],[12,1,2]);
+  assert.deepEqual([bench('1','2023').value,bench('1','2023').possible],[40,2]);
   assert.match(bench('1','2023').details.find(g=>g.ids.includes('2')).why,/Shares/);
   // In 2022 site 2 was not on the certificate, so the main hospital's filing is a peer.
-  assert.deepEqual([bench('2','2022').value,bench('2','2022').count,bench('2','2022').possible],[20,2,2]);
+  assert.deepEqual([bench('2','2022').value,bench('2','2022').count,bench('2','2022').possible],[20,2,3]);
+});
+test('the number of possible reporters does not depend on the starting hospital',()=>{
+  const {sites}=withClinic(),data=C.reviewRows(raw,sites);
+  const bench=(anchor,year)=>C.annualBenchmarks(sites,{anchor,peers:[],scope:'all',tab:'payer'},[year],data)[year];
+  // 2022 has four reporters: A, B, and sites 2 and 4, which filed separately. Site 5 had not opened.
+  for(const anchor of ['1','2','3','4'])assert.equal(bench(anchor,'2022').possible,3,anchor);
+  assert.equal(bench('5','2022').possible,4);
+  // 2023 has three: A with sites 1, 2 and 5, then B, then site 4.
+  for(const anchor of ['1','2','3','4','5'])assert.equal(bench(anchor,'2023').possible,2,anchor);
+  const why=id=>bench('3','2022').details.find(g=>g.ids.includes(id)).why;
+  assert.match(why('2'),/filed separately/);
+  assert.match(why('4'),/filed separately/);
+  assert.match(why('5'),/not opened/);
+});
+test('the scorecard says why a member has no filing',()=>{
+  assert.deepEqual(B.missingFilers(['2','4','5','9'],'2022',links),{withheld:['2','4'],unopened:['5'],unverified:['9']});
+});
+test('a certificate with no filing still counts as a reporter',()=>{
+  const sites={'1':{system:'S',certificate:'A'},'2':{system:'S',certificate:null,hfisCertificate:'Z'}};
+  const b=C.annualBenchmarks(sites,{anchor:'1',peers:[],scope:'all',tab:'payer'},['2022'],raw)['2022'];
+  assert.deepEqual([b.count,b.possible],[0,1]);
+  assert.match(b.details[0].why,/^No filing/);
+  assert.equal(B.sitesInYear(sites,'2023',links)['2'].certificate,'Z');
 });
 test('Medicare lookups and the scorecard follow the reviewed links',()=>{
   const data=catalog();

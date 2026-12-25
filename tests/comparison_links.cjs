@@ -15,7 +15,7 @@ for(const r of csv('financial_links.csv'))(covered[r.pfi]??={})[r.year]=r.status
 const medicare=Object.fromEntries(csv('medicare_links.csv').map(r=>[r.pfi,r.ccn]));
 
 const catalog=read('index.json'),mix=catalog.mixes.payer.services.find(m=>m.label.includes('Adults & peds discharges'));
-const raw=read(mix.file),{sites}=C.reviewSites(catalog,links),data=C.reviewRows(raw,sites,links);
+const raw=read(mix.file),{sites}=C.reviewSites(catalog,links),data=C.reviewRows(raw,sites);
 let shown=0;
 for(const [id,years] of Object.entries(covered)){
   const filer=C.seriesFor(sites,{anchor:id,peers:[],tab:'payer'})[0];
@@ -38,4 +38,22 @@ for(const id of Object.keys(board)){
     else assert.ok(!own||!raw[year]?.[own],`${id} ${year} scorecard filing`);
   }
 }
+
+// The peer count must match the evidence table from every starting hospital, in every scope and year.
+const reporter=new Map();
+for(const r of csv('financial_links.csv')){
+  if(r.status==='withheld: site not open')continue;
+  reporter.set(r.pfi+' '+r.year,r.status.startsWith('withheld')?'own '+r.pfi:r.certificate);
+}
+let views=0;
+for(const anchor of Object.keys(sites))for(const scope of ['system','nearby','local','all']){
+  const state={anchor,peers:[],scope,radius:25,tab:'payer'},ids=C.cohortSites(sites,state),years=Object.keys(raw);
+  const bench=C.annualBenchmarks(sites,state,years,data);
+  for(const year of years){
+    const own=reporter.get(anchor+' '+year),expected=new Set(ids.map(id=>reporter.get(id+' '+year)).filter(Boolean));
+    expected.delete(own);
+    assert.equal(bench[year].possible,expected.size,`${anchor} ${scope} ${year}`);views++;
+  }
+}
+console.log(`${views} peer counts match the review.`);
 console.log(`${shown} audited payer totals and ${Object.values(medicare).filter(Boolean).length} Medicare links on the comparison pages match the review.`);
