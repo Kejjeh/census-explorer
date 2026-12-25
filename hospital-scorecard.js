@@ -1,5 +1,15 @@
 'use strict';
 
+// Certificates count only in the years the link review allows. The review clears a certificate with no filing
+// that covers the site, so restore it for the years that simply have no filing.
+function sitesInYear(sites,year,links){
+  return Object.fromEntries(Object.entries(sites).map(([id,s])=>[id,{...s,certificate:links.covers(id,year)?s.hfisCertificate||s.certificate:null}]));
+}
+function missingFilers(ids,year,links){
+  const out={withheld:[],unopened:[],unverified:[]};
+  for(const id of ids)out[links.covers(id,year)?'unverified':links.table.notes[id][0]==='site not open'?'unopened':'withheld'].push(id);
+  return out;
+}
 function systemReporters(sites,system,field){
   const reporters=new Map(),missing=[];
   for(const [id,s] of Object.entries(sites)){
@@ -17,7 +27,7 @@ async function scorecard(){
   const params=new URLSearchParams(location.search);
   const set=(id,pairs,preferred)=>{const s=$(id);s.replaceChildren(...pairs.map(([v,n])=>new Option(n,v)));s.value=pairs.some(([v])=>v===preferred)?preferred:pairs[0]?.[0]||'';};
   const index=await verifiedJson('scorecard-index.json',document.querySelector('meta[name="comparison-digest"]').content);
-  const {sites,mixes,categories}=index;
+  const {sites,mixes,categories}=AtlasLinks.apply(index);
   const systems=[...new Set(Object.values(sites).map(s=>s.system).filter(Boolean))].sort();
   if(params.has('system')&&!systems.includes(params.get('system')))throw Error('The linked system is unavailable in this release. Open the hospital directory to choose a confirmed system.');
   set('system',systems.map(n=>[n,n]),params.get('system'));
@@ -71,8 +81,8 @@ async function scorecard(){
     bar.setAttribute('role','img');bar.setAttribute('aria-label',text.join(', '));cell.append(bar);
     const details=el('details','');details.append(el('summary','Shares and counts'),el('p',text.join(' · ')));if(omitted.length)details.append(el('p','Unreported lines: '+omitted.join(', ')));cell.append(details);
   }
-  function scopeNote(section,missing){
-    if(missing.length){const det=el('details','');det.append(el('summary',missing.length+' member sites without a verified reporting ID'),siteLinks(missing));section.append(det);}
+  function scopeNote(section,ids,label){
+    if(ids.length){const det=el('details','');det.append(el('summary','Member sites '+label+': '+ids.length),siteLinks(ids));section.append(det);}
   }
   function entityCell(row,g){
     const cell=row.insertCell();cell.append(el('strong',g.key),siteLinks(g.ids));
@@ -113,15 +123,19 @@ async function scorecard(){
         const obs=sp[year]?.[id];mixCell(row,obs);bar(row.cells[1],obs?.[0],maxVolume,'Discharges relative to largest member');
       }
       volume.append(vtable);
-      const filers=systemReporters(sites,system,'certificate');
+      const filers=systemReporters(sitesInYear(sites,year,AtlasLinks),system,'certificate');
       const audited=section('Audited payer mix by filer',service.label+' · '+year+'. An operating certificate can cover several sites. Each filer appears once.',mixes.payer.sources[year]);
       if(!mixes.payer.sources[year])audited.append(el('p','No audited ICR release is available for '+year+'.'));
       audited.append(legend.cloneNode(true));
       const [atable,abody]=makeTable(['Filing certificate and linked members','Service volume','Reported payer mix']);
       for(const g of filers.groups){const row=abody.insertRow();entityCell(row,g);mixCell(row,icr[year]?.[g.key]);}
-      audited.append(atable);scopeNote(audited,filers.missing);
+      audited.append(atable);
+      const absent=missingFilers(filers.missing,year,AtlasLinks);
+      scopeNote(audited,absent.withheld,'with the '+year+' filing withheld, because it covers another hospital');
+      scopeNote(audited,absent.unopened,'not open in the '+year+' filing year');
+      scopeNote(audited,absent.unverified,'without a verified reporting ID');
       const medicare=systemReporters(sites,system,'ccn');
-      const outcomes=section('Medicare readmissions by reporting entity',metric.label+' · '+period+'. The audited 2023 crosswalk identifies the CCN. A shared CCN reports one risk-standardized rate.','https://data.cms.gov/provider-data/dataset/632h-zaca');
+      const outcomes=section('Medicare readmissions by reporting entity',metric.label+' · '+period+'. The reviewed provider links identify the CCN. A shared CCN reports one risk-standardized rate.','https://data.cms.gov/provider-data/dataset/632h-zaca');
       const [ctable,cbody]=makeTable(['Medicare CCN and linked members','Rate','95% limits','Denominator','History']);
       const sourceFor=key=>{
         if(cms[period])return {r:cms[period][key],url:'https://data.cms.gov/provider-data/dataset/632h-zaca',label:'Current release'};
@@ -143,11 +157,11 @@ async function scorecard(){
         if(metric.live)query.set('cms_outcomes',metric.live.id);
         evidence.append(link('View releases','hospital-compare.html?'+query));
       }
-      outcomes.append(ctable);scopeNote(outcomes,medicare.missing);host.append(volume,audited,outcomes);
+      outcomes.append(ctable);scopeNote(outcomes,medicare.missing,'without a verified reporting ID');host.append(volume,audited,outcomes);
     }catch(err){if(turn===generation)$('status').textContent=err.message+' Change a selection or reload to retry.';}
   }
   for(const id of ['system','year','service','measure','period'])$(id).onchange=draw;
   await draw();
 }
-if(typeof module!=='undefined')module.exports={systemReporters};
+if(typeof module!=='undefined')module.exports={sitesInYear,missingFilers,systemReporters};
 if(typeof document!=='undefined')scorecard().catch(err=>{document.getElementById('status').textContent=err.message;});
