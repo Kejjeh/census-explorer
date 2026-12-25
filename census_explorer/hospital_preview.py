@@ -7,6 +7,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from .atlas_pages import dashboard, records, records_block
+
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = 'f14778b0fc83c0294f7f52538ded038a501c2909'
 # The four comparison pages load shared scripts and styles from the site root.
@@ -71,6 +73,14 @@ def stage(repo, out, fetch=False):
             target = dest/name
             target.parent.mkdir(exist_ok=True, parents=True)
             target.write_bytes(source.read_bytes().replace(b'\r\n', b'\n'))
+        # Published records, current Atlas code. The records block must stay byte-identical,
+        # because the Intelligence app pins its hash.
+        atlas = dest/'atlas.html'
+        published = atlas.read_text('utf8')
+        page = dashboard(ROOT/'web', records(published))
+        if records_block(page) != records_block(published):
+            raise ValueError('Atlas records changed while staging')
+        atlas.write_bytes(page.encode())
         for name in ('atlas.html','models/index.html','intelligence/index.html',
                      'intelligence/ledger.html','intelligence/five-year.html'):
             if not (dest/name).is_file():

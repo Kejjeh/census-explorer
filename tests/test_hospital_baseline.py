@@ -147,7 +147,7 @@ class ReleaseDataChecks(unittest.TestCase):
         self.node('--test', '--test-reporter=tap', *suites)
 
     def test_payer_and_financial_views(self):
-        for script in ('verify_payer_ui.cjs', 'atlas_intelligence.cjs'):
+        for script in ('verify_payer_ui.cjs', 'atlas_intelligence.cjs', 'atlas_filings.cjs'):
             with self.subTest(script):
                 self.node('tests/' + script, self.site, self.site)
 

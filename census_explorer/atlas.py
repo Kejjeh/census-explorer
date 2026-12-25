@@ -158,6 +158,15 @@ def extensions(registry, datasets, rows):
                 links={k: datasets[k]["url"] for k in [*parts, "timely"]})
 
 
+def page(web, encoded):
+    """Put escaped records into the Atlas page. The reviewed filing links ship with the code."""
+    html, css, js = [(web / ("atlas." + ext)).read_text("utf-8") for ext in ("html", "css", "js")]
+    links = (web.parent / "intelligence/links.js").read_text("utf-8")
+    js = "\n".join([links, *((web / name).read_text("utf-8") for name in
+                             ("atlas-analysis.js", "atlas-markets.js", "atlas-exports.js")), js])
+    return html.replace("__STYLE__", css).replace("__APP__", js).replace("__RECORDS__", encoded)
+
+
 def build(data, registry, comparison, datasets, geo, web, costs=None):
     peer = data / "hospitals" / "peers"
     comp = peer.parent / "compare"
@@ -225,10 +234,7 @@ def build(data, registry, comparison, datasets, geo, web, costs=None):
                    systemSources=system["sources"], fields=CMS_FIELDS, hybrid=readmissions,
                    archive=comparison["archive"]["catalog"])
     encoded = json.dumps(payload, ensure_ascii=True, separators=(",", ":"), allow_nan=False, sort_keys=True)
-    html, css, js = [(web / ("atlas." + ext)).read_text("utf-8") for ext in ("html", "css", "js")]
-    js = "\n".join((web / name).read_text("utf8") for name in
-                   ("atlas-analysis.js", "atlas-markets.js", "atlas-exports.js")) + "\n" + js
-    return html.replace("__STYLE__", css).replace("__APP__", js).replace("__RECORDS__", encoded.replace("<", r"\u003c"))
+    return page(web, encoded.replace("<", r"\u003c"))
 
 
 def standalone(site, source):

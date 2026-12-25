@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from .atlas import read, standalone
+from .atlas import page, read, standalone
 from .config import CONFIG_DIR
 
 
@@ -13,13 +13,28 @@ def encode(obj):
     return json.dumps(obj, ensure_ascii=True, separators=(",", ":")).replace("<", r"\u003c")
 
 
+def records_block(html):
+    """The verified records of an Atlas page, exactly as embedded."""
+    return re.search(r'id="records">(.+?)</script>', html, re.S)[1]
+
+
+def records(html):
+    return json.loads(records_block(html))
+
+
+def dashboard(web, seed):
+    """Build atlas.html from the current source around one set of verified records."""
+    html = page(web, encode(seed))
+    html = html.replace("<script>", "<script>" + (web / "atlas-pages.js").read_text("utf-8") + "\n", 1)
+    html = html.replace("<noscript>", '<p class="lead" role="status">Loading verified hospital records…</p><noscript>')
+    return html.replace("<title>New York", '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>New York')
+
+
 def prepare(site, hcris, out):
     if out.resolve().is_relative_to(site.resolve()):
         raise ValueError("Use a separate staging directory")
     web = CONFIG_DIR.parent / "web"
-    html = standalone(site, hcris)
-    match = re.search(r'id="records">(.+?)</script>', html, re.S)
-    seed = json.loads(match[1])
+    seed = records(standalone(site, hcris))
     digests = read(site / "data/digests.json")
     p = site / "data/hospitals"
     index = read(p / "compare/index.json")
@@ -45,11 +60,7 @@ def prepare(site, hcris, out):
     for year, source in sources["finance"]["periods"].items():
         parts[year] = part("data/hospitals/peers/" + source["file"])
 
-    page = html[:match.start(1)] + encode(seed) + html[match.end(1):]
-    page = page.replace("<script>", "<script>" + (web / "atlas-pages.js").read_text("utf-8") + "\n", 1)
-    page = page.replace("<noscript>", '<p class="lead" role="status">Loading verified hospital records…</p><noscript>')
-    page = page.replace("<title>New York", '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>New York')
-    changes = {"atlas.html": page}
+    changes = {"atlas.html": dashboard(web, seed)}
     for filename in ("index.html", "app.js", "engine.js", "style.css"):
         key = "models/" + filename
         changes[key] = (web.parent / key).read_text("utf-8")

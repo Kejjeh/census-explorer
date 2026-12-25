@@ -4,7 +4,7 @@ from unittest import mock
 import tempfile
 import json
 from pathlib import Path
-from census_explorer import atlas, atlas_refresh
+from census_explorer import atlas, atlas_pages, atlas_refresh
 
 
 class AtlasTests(unittest.TestCase):
@@ -32,6 +32,15 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(atlas.finance([good, good]), {})
         self.assertIsNone(atlas.finance([good])["A"]["assets"])
         self.assertEqual(atlas.finance([good])["A"]["liabilities"], 0)
+
+    def test_dashboard_ships_the_link_review_and_keeps_records(self):
+        seed = {"sites": {"1": {"name": "A </script> & B"}}, "note": "é"}
+        html = atlas_pages.dashboard(atlas.CONFIG_DIR.parent / "web", seed)
+        self.assertEqual(atlas_pages.records(html), seed)
+        self.assertEqual(html.count("</script>"), 2)
+        self.assertEqual(html.count("globalThis.AtlasLinks=("), 1)
+        self.assertLess(html.index("globalThis.AtlasLinks=("), html.index("AtlasLinks.apply(D)"))
+        self.assertNotIn("__APP__", html)
 
     def test_missing_survey_values(self):
         self.assertIsNone(atlas.as_number("Not Available"))
