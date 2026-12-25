@@ -101,6 +101,18 @@ Use these optional helpers when installed. The repository instructions and tests
 3. No new network call outside `census_explorer/retrieve/`; no new third-party dependency.
 4. `git diff --stat` -> only files you meant to change; nothing under `data/`, `artifacts/` or `site/`.
 
+## Check your work end to end
+
+Run the `verify` skill first (`node .claude/skills/verify/verify.mjs`, ~8 s, offline): it opens the real pages and uses them, the Census map and hospital directory on invented rows and Hospital Intelligence on the committed release. Expect `VERIFY PASSED`. What to build, how it should read and what is worth protecting: `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/SECURITY.md`.
+
+## Lessons from past mistakes
+
+When a review finds a mistake that could happen again, the fix PR adds a test for it. If a test can't catch it, the PR adds one line here instead. Keep this list short, and drop a line once a test covers it.
+
+- A site's current operating certificate is not its past one. A site that joined another certificate must not show that hospital's filings, in any view (#9, then #17 for two views the first fix missed). When a rule is added, list every view that reads the same data.
+- A skipped check looks green. Two release checks were failing while CI passed, because CI skipped them (#18).
+- Growth over years runs from each report's own fiscal year end, not from the calendar year (#10).
+
 ## Model routing
 
 Safe for Sonnet: docs, UI copy and CSS, adding offline tests, running the offline commands above,
