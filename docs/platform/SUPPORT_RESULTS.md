@@ -2,7 +2,7 @@
 
 [Open the interactive analysis](https://kejjeh.github.io/census-explorer/intelligence/#support?site=1286) · [Interpretation and decision priorities](SUSTAINABILITY.md) · [Audit disclosures](DISCLOSURES.md) · [Rebuild](../../tests/support_report.cjs)
 
-**FY2024.** 23 of 127 linked New York operating certificates disclose a positive, reconciled VAP plus VAPAP amount. Withdrawing it leaves 10 covering operating expenses, 6 crossing below zero and 7 already in deficit. Other funding remains. The 104 outside this test are unclassified. Each row covers the filing entity, which may serve multiple campuses.
+**FY2024.** 23 of 127 New York operating certificate filings disclose a positive, reconciled VAP plus VAPAP amount. Withdrawing it leaves 10 covering operating expenses, 6 crossing below zero and 7 already in deficit. Other funding remains. The 104 outside this test are unclassified. 126 of the 127 filings link to a current directory site ([link review](ENTITY_LINKS.md)). Each row covers the filing entity, which may serve multiple campuses.
 
 ## Annual dollars needed under stated assumptions
 

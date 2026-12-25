@@ -98,3 +98,41 @@ test('three-year repeated pressure, funding retained, and combined action totals
    assert.equal(Math.round(v.gap),commercialMode==='core'?357776682:353261188);
  }
 });
+// Real PFIs, so the reviewed link table applies. 7002054H is NewYork-Presbyterian and 7002002H is Mount Sinai Beth Israel.
+const linked={...d,sites:{1306:{name:'Brooklyn Methodist',certificate:'7002054H'},1286:{name:'Brookdale',certificate:'7001002H'},1324:{name:'Mount Sinai Brooklyn',certificate:null}}};
+function render(id,choose={}){
+ const els={},root={innerHTML:'',querySelector:k=>!root.innerHTML.includes('id="'+k.slice(1)+'"')?null:els[k]??={addEventListener(){},setAttribute(){},focus(){},scrollIntoView(){},checkValidity:()=>true,value:'0',valueAsNumber:0}};
+ model.mount(root,linked,id);
+ for(const [k,value] of Object.entries(choose))els['#su-'+k].onchange({target:{value}});
+ const html=root.innerHTML;
+ els['#su-filter'].onchange({target:{value:'all'}});
+ const table=els['#su-table'].innerHTML;
+ els['#su-reset'].onclick();
+ return {html,table};
+}
+test('portfolio rows open only a site that the filing covers in that year',()=>{
+ const row=(cert,year)=>model.cohort(linked,{year}).find(r=>r.cert===cert);
+ assert.equal(row('7002054H',2024).site,'1306');
+ assert.equal(row('7002054H',2022).site,undefined);
+ assert.equal(row('7002002H',2024).site,undefined);
+ // Every filing stays in the totals. Only its link changes.
+ assert.equal(model.cohort(linked).length,127);
+ assert.equal(model.totals(model.cohort(linked)).gap,450892460);
+ const {html,table}=render('1286');
+ assert.match(html,/104 of 127 certificate filings remain outside this test\. 2 of 127 link to a current directory site for 2024/);
+ assert.doesNotMatch(html+table,/undefined/);
+ assert.match(table,/7002002H · No current directory site/);
+ assert.match(table,/data-focus="1306"/);
+});
+test('a site never shows a filing from a year when it filed separately',()=>{
+ const now=render('1306').html;
+ assert.match(now,/id="su-file"/);
+ assert.match(now,/Review 2 filings through 2024/);
+ assert.match(now,/Three contiguous full periods are unavailable/);
+ assert.match(now,/id="su-withheld">Financial filings for 2010–2022 are withheld/);
+ const before=render('1306',{year:'2020'}).html;
+ assert.doesNotMatch(before,/id="su-file"/);
+ assert.match(before,/No linked filing for the selected hospital and year/);
+ assert.match(render('1286').html,/Review 15 filings through 2024/);
+ assert.doesNotMatch(render('1286').html,/su-withheld/);
+});

@@ -33,7 +33,8 @@ test('stale, unlinked or invalid records fail closed and names remain escaped',(
   data.icr[2024]['7000014H']={...a,name:'<img onerror="test"> & system'};
   mount(root,data,'1176');
   assert.match(root.innerHTML,/&lt;img/);
-  assert.match(root.innerHTML,/127 linked filings/);
+  // Every filing stays in the peer pool. Only one certificate has a site in this synthetic directory.
+  assert.match(root.innerHTML,/127 reconciled filings out of 165 archived hospital filings\. 1 link to a current directory site/);
   assert.doesNotMatch(root.innerHTML,/<img|undefined|NaN|Infinity/);
   data.icr[2024]['7000014H'].expense++;
   mount(root,data,'1176');
@@ -60,11 +61,12 @@ if(process.env.ATLAS_BASE_RELEASE&&process.env.ATLAS_OVERLAY){
       for(const [id,site] of Object.entries(data.sites)){
         mount(root,data,id);
         if(by[site.certificate]){
-          assert.match(root.innerHTML,/127 linked filings/);
+          assert.match(root.innerHTML,/127 reconciled filings out of 165 archived hospital filings\. 126 link to a current directory site/);
           seen.add(site.certificate);
         }else assert.match(root.innerHTML,/No reconciled filing/);
       }
-      assert.equal(seen.size,127);
+      // 7002002H (Mount Sinai Beth Israel) covers no current site since the link review.
+      assert.equal(seen.size,126);
     }finally{global.fetch=old}
   });
 }

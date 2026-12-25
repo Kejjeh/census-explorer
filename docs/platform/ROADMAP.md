@@ -40,7 +40,7 @@ Read the [validation log](VALIDATION.md) for exact checks. A released feature ha
 
 | Phase | Reviewed output | Open work |
 |---|---|---|
-| 10 | [Accounts](ACCOUNTS.md) balances all 127 linked 2024 results. 51 exact-scope CMS comparisons, 44 agreements and seven differences. | Resolve cross-statement differences with audited notes. Extend Exhibit 26A through prior years with versioned dictionaries. |
+| 10 | [Accounts](ACCOUNTS.md) balances all 127 reviewed 2024 filings. 126 link to a current site since the [link review](ENTITY_LINKS.md). 51 exact-scope CMS comparisons, 44 agreements and seven differences. | Resolve cross-statement differences with audited notes. Extend Exhibit 26A through prior years with versioned dictionaries. |
 | 11 | [Funding](FUNDING.md) covers 1,883 filing-years, 112 repeated-pool exercises and 13 project announcements. Historical MMC per-unit schedules tracked separately. | Actual directed receipts, the full DSH payment ledger, capital disbursements and contractual settlements remain unverified. Do not sum announcements. |
 | 12 | [Prices](PRICE_BENCHMARKS.md) compares 1,241 Medicare provider groups, 660 NYC rates, 132 additional commercial case rates and 60 eligible Medicare-linked proxy ratios. Corrected the Cigna unit error. | Statewide commercial contract coverage, independent insurer corroboration and same-period realized payment ratios remain incomplete. |
 | 13 | [Workforce and costs](ACCOUNTS.md) includes charge-adjusted output, service composition, staffing, capital and conditional peer comparisons. | Establish severity, wage, teaching and provider-scope adjustments before interpreting efficiency. |
