@@ -3,10 +3,14 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const C=require('../../web/hospital-compare.js'),B=require('../../web/hospital-scorecard.js');
 // Site 2 joined certificate A in 2023. Site 4 files on its own but shares a certificate in the directory.
 const links={
-  withheld:id=>({2:[2021,2022],4:[2021,2022,2023],5:[2021,2022]})[id]||[],
-  table:{notes:{2:['separate filing'],4:['separate filing'],5:['site not open']}},
+  withheld:id=>({2:[2021,2022],4:[2021,2022,2023],5:[2021,2022],6:[2023]})[id]||[],
+  table:{notes:{2:['separate filing'],4:['separate filing'],5:['site not open'],6:['separate filing']}},
   covers:(id,year)=>!links.withheld(id).includes(+year),
-  apply(data){data.sites['4'].certificate=null;data.sites['4'].ccn='D';return data},
+  apply(data){
+    data.sites['4'].ccn='D';
+    for(const id of ['4','6'])if(data.sites[id]){data.sites[id].hfisCertificate=data.sites[id].certificate;data.sites[id].certificate=null}
+    return data;
+  },
 };
 const catalog=(extra={})=>C.reviewSites({cms_sites:{Old:['4']},sites:{
   '1':{name:'Main',system:'S',certificate:'A',ccn:'M'},'2':{name:'Joined',system:'S',certificate:'A',ccn:'M'},
@@ -50,12 +54,22 @@ test('the number of possible reporters does not depend on the starting hospital'
 test('the scorecard says why a member has no filing',()=>{
   assert.deepEqual(B.missingFilers(['2','4','5','9'],'2022',links),{withheld:['2','4'],unopened:['5'],unverified:['9']});
 });
-test('a certificate with no filing still counts as a reporter',()=>{
-  const sites={'1':{system:'S',certificate:'A'},'2':{system:'S',certificate:null,hfisCertificate:'Z'}};
-  const b=C.annualBenchmarks(sites,{anchor:'1',peers:[],scope:'all',tab:'payer'},['2022'],raw)['2022'];
-  assert.deepEqual([b.count,b.possible],[0,1]);
-  assert.match(b.details[0].why,/^No filing/);
-  assert.equal(B.sitesInYear(sites,'2023',links)['2'].certificate,'Z');
+test('a hospital whose certificate was cleared says why in every year',()=>{
+  // Site 6 is on certificate Z, which filed only in 2023, for another hospital.
+  const {sites}=catalog({'6':{name:'Cleared',system:'S',certificate:'Z',ccn:'M'}});
+  const data=C.reviewRows({'2022':raw['2022'],'2023':{...raw['2023'],Z:[99,'']}},sites);
+  const point=(id,year)=>C.pointFor(data,year,C.seriesFor(sites,{anchor:id,peers:[],tab:'payer'})[0]);
+  assert.match(point('4','2022')[1],/filed separately/);
+  assert.match(point('6','2022')[1],/^No filing/);
+  assert.deepEqual([point('6','2023')[0],/filed separately/.test(point('6','2023')[1])],[null,true]);
+  const b=C.annualBenchmarks(sites,{anchor:'3',peers:[],scope:'all',tab:'payer'},['2022'],data)['2022'];
+  assert.match(b.details.find(g=>g.ids.includes('6')).why,/^No filing/);
+  assert.equal(b.possible,4);
+  // A site without a Medicare number keeps its own message.
+  assert.match(C.pointFor({'2022':{}},'2022',{key:''})[1],/No verified/);
+  const board={'6':{certificate:null,hfisCertificate:'Z'}};
+  assert.equal(B.sitesInYear(board,'2022',links)['6'].certificate,'Z');
+  assert.equal(B.sitesInYear(board,'2023',links)['6'].certificate,null);
 });
 test('Medicare lookups and the scorecard follow the reviewed links',()=>{
   const data=catalog();
