@@ -259,6 +259,56 @@ python -m census_explorer.cli site build --base /census-explorer/ \
   `app.js`, `app.css`, `static.js`, `index.html`, `data/manifest.json` and
   `data/digests.json`.
 
+### Refreshing HFIS independently of CMS
+
+To refresh the New York files using an existing CMS release, supply its local
+hospital retrieval manifest explicitly. For example, a checkout with the
+September 26 retrieval and its raw artifacts can run:
+
+```sh
+python -m census_explorer.cli hospitals fetch --reuse-cms-from hospitals-20260926T011722+0000
+python -m census_explorer.cli verify manifests
+python -m census_explorer.cli hospitals build
+```
+
+This fetches and validates the New York sources and terms. It copies the
+original CMS data, metadata and dictionary after checking their hashes,
+sizes, source identity, mode and configuration. The new manifest records
+the earlier CMS manifest, release and original retrieval timestamps. A
+regular fetch still refreshes every source. A first checkout needs a complete
+prior retrieval to use the reuse option.
+
+### December 2026 independent refresh
+
+The December 12 review used the December 7 HFIS General file and December 8
+Certification file. The full fetch encountered an HTTP 403 at the CMS metadata
+endpoint on the review machine. The explicit refresh above retained the
+verified August 13 CMS files and their original dates. The resulting
+`hospitals-20261212T233801+0000` manifest and all seven other local manifests
+passed verification. Counts apply to that release.
+
+| Item | Count |
+| --- | ---: |
+| HFIS hospital-type sites | 218 |
+| HFIS extension sites | 1,356 |
+| Sites with county-checked map points | 1,518 |
+| Sites withheld for a conflicting county | 47 |
+| Sites without coordinates | 9 |
+| Certification rows for registry sites | 10,460 |
+| Bed records for registry sites | 1,136 |
+| Supplemental CMS NY entities (August release) | 192 |
+
+Albany Medical Center Hospital (HFIS 1) has 14 extension sites and one
+hospital division, South Clinical Campus. Its certification lists 13 bed
+records and 46 services. The county-filter and CSV browser checks and the
+390 px keyboard journeys passed with real data in the local app and static
+preview. The first parallel desktop local check timed out while loading;
+a standalone rerun passed. These checks cover the existing census map overlay.
+
+The static review build used all 53 published Census input hashes in
+`docs/acs5_2023-release-ddac376b-inputs.sha256`. It preserved all 104
+published Census data files byte for byte. The preview is a local artifact.
+
 ## Release candidate (not published)
 
 This candidate is built at code `3b8d965` against the pinned census release

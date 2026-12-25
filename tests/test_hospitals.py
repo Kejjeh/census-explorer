@@ -216,6 +216,33 @@ class RetrievalChecks(unittest.TestCase):
             with self.assertRaisesRegex(R.SourceCheckFailed, "immutable"):
                 fetch(root)
 
+    def test_refresh_ny_from_explicit_verified_cms(self):
+        with offline(), temp_root() as root:
+            old = fetch(root)
+            fake = FakeFetcher()
+            stamp = "20261212T180000+0000"
+            new = R.fetch_all(root, fetcher=fake, stamp=stamp, reuse_cms_from=old.manifest_id)
+            self.assertFalse(any("data.cms.gov" in url for url in fake.requested))
+            self.assertTrue(any("health.data.ny.gov" in url for url in fake.requested))
+            self.assertEqual(new.verify(root), [])
+            cached = [r for r in new.records if r["artifact_id"].startswith("cms_")]
+            self.assertEqual(len(cached), 5)
+            for rec in cached:
+                original = next(r for r in old.records if r["artifact_id"] == rec["artifact_id"])
+                self.assertIn(stamp, rec["cache_path"])
+                self.assertEqual(rec["sha256"], original["sha256"])
+                self.assertEqual(rec["retrieved_at"], original["retrieved_at"])
+            self.assertEqual(new.inputs["sources"]["cms_general"]["reused_from_manifest"],
+                             old.manifest_id)
+            with self.assertRaisesRegex(R.SourceCheckFailed, "data mode"):
+                R.fetch_all(root, stamp="20261213T180000+0000", reuse_cms_from=old.manifest_id)
+            rec = next(r for r in old.records if r["artifact_id"] == "cms_general:data")
+            (root / rec["cache_path"]).write_bytes(b"changed")
+            with self.assertRaisesRegex(R.SourceCheckFailed, "checksum mismatch"):
+                R.fetch_all(root, fetcher=fake, stamp="20261214T180000+0000",
+                            reuse_cms_from=old.manifest_id)
+            self.assertFalse((root / "data/manifests/hospitals-20261214T180000+0000.json").exists())
+
     def _assert_nothing_kept(self, root):
         self.assertFalse((root / "data/manifests").exists()
                          and any((root / "data/manifests").iterdir()))
