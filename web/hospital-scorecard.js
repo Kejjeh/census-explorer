@@ -1,8 +1,14 @@
 'use strict';
 
-// Certificates count only in the years the link review confirms.
+// Certificates count only in the years the link review allows. The review clears a certificate with no filing
+// that covers the site, so restore it for the years that simply have no filing.
 function sitesInYear(sites,year,links){
-  return Object.fromEntries(Object.entries(sites).map(([id,s])=>[id,links.covers(id,year)?s:{...s,certificate:null}]));
+  return Object.fromEntries(Object.entries(sites).map(([id,s])=>[id,{...s,certificate:links.covers(id,year)?s.hfisCertificate||s.certificate:null}]));
+}
+function missingFilers(ids,year,links){
+  const out={withheld:[],unopened:[],unverified:[]};
+  for(const id of ids)out[links.covers(id,year)?'unverified':links.table.notes[id][0]==='site not open'?'unopened':'withheld'].push(id);
+  return out;
 }
 function systemReporters(sites,system,field){
   const reporters=new Map(),missing=[];
@@ -75,8 +81,8 @@ async function scorecard(){
     bar.setAttribute('role','img');bar.setAttribute('aria-label',text.join(', '));cell.append(bar);
     const details=el('details','');details.append(el('summary','Shares and counts'),el('p',text.join(' · ')));if(omitted.length)details.append(el('p','Unreported lines: '+omitted.join(', ')));cell.append(details);
   }
-  function scopeNote(section,missing){
-    if(missing.length){const det=el('details','');det.append(el('summary',missing.length+' member sites without a verified reporting ID'),siteLinks(missing));section.append(det);}
+  function scopeNote(section,ids,label){
+    if(ids.length){const det=el('details','');det.append(el('summary','Member sites '+label+': '+ids.length),siteLinks(ids));section.append(det);}
   }
   function entityCell(row,g){
     const cell=row.insertCell();cell.append(el('strong',g.key),siteLinks(g.ids));
@@ -123,7 +129,11 @@ async function scorecard(){
       audited.append(legend.cloneNode(true));
       const [atable,abody]=makeTable(['Filing certificate and linked members','Service volume','Reported payer mix']);
       for(const g of filers.groups){const row=abody.insertRow();entityCell(row,g);mixCell(row,icr[year]?.[g.key]);}
-      audited.append(atable);scopeNote(audited,filers.missing);
+      audited.append(atable);
+      const absent=missingFilers(filers.missing,year,AtlasLinks);
+      scopeNote(audited,absent.withheld,'with the '+year+' filing withheld, because it covers another hospital');
+      scopeNote(audited,absent.unopened,'not open in the '+year+' filing year');
+      scopeNote(audited,absent.unverified,'without a verified reporting ID');
       const medicare=systemReporters(sites,system,'ccn');
       const outcomes=section('Medicare readmissions by reporting entity',metric.label+' · '+period+'. The reviewed provider links identify the CCN. A shared CCN reports one risk-standardized rate.','https://data.cms.gov/provider-data/dataset/632h-zaca');
       const [ctable,cbody]=makeTable(['Medicare CCN and linked members','Rate','95% limits','Denominator','History']);
@@ -147,11 +157,11 @@ async function scorecard(){
         if(metric.live)query.set('cms_outcomes',metric.live.id);
         evidence.append(link('View releases','hospital-compare.html?'+query));
       }
-      outcomes.append(ctable);scopeNote(outcomes,medicare.missing);host.append(volume,audited,outcomes);
+      outcomes.append(ctable);scopeNote(outcomes,medicare.missing,'without a verified reporting ID');host.append(volume,audited,outcomes);
     }catch(err){if(turn===generation)$('status').textContent=err.message+' Change a selection or reload to retry.';}
   }
   for(const id of ['system','year','service','measure','period'])$(id).onchange=draw;
   await draw();
 }
-if(typeof module!=='undefined')module.exports={sitesInYear,systemReporters};
+if(typeof module!=='undefined')module.exports={sitesInYear,missingFilers,systemReporters};
 if(typeof document!=='undefined')scorecard().catch(err=>{document.getElementById('status').textContent=err.message;});
