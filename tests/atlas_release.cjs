@@ -12,7 +12,7 @@ global.document={getElementById:el,querySelectorAll:()=>[],addEventListener:(k,v
 global.window={addEventListener:(k,v)=>events[k]=v,scrollTo(){}};
 global.location={protocol:'file:',hash:''};
 global.localStorage={getItem:k=>stores[k],setItem:(k,v)=>stores[k]=v};
-const code=['atlas-analysis','atlas-markets','atlas-exports','atlas'].map(name=>fs.readFileSync(require.resolve('../web/'+name+'.js'),'utf8').replace(/\r\n/g,'\n')).join('\n');
+const code=['intelligence/links','web/atlas-analysis','web/atlas-markets','web/atlas-exports','web/atlas'].map(name=>fs.readFileSync(require.resolve('../'+name+'.js'),'utf8').replace(/\r\n/g,'\n')).join('\n');
 const app={},path=require('node:path'),root=process.argv[3];
 let captured;
 document.createElement=()=>({click(){}});

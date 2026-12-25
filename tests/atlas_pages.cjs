@@ -28,7 +28,7 @@ async function check() {
   };
   const data=await hydrateAtlas(structuredClone(seed),checked);
   // Render each cold route both ways. Use local source, never scripts from a remote page.
-  const code=['atlas-analysis','atlas-markets','atlas-exports','atlas'].map(k=>fs.readFileSync(require.resolve('../web/'+k+'.js'),'utf8')).join('\n');
+  const code=['intelligence/links','web/atlas-analysis','web/atlas-markets','web/atlas-exports','web/atlas'].map(k=>fs.readFileSync(require.resolve('../'+k+'.js'),'utf8')).join('\n');
   const view=(state,hash)=>{
     const ctx={URLSearchParams,TextEncoder,Blob,console};
     require('node:vm').runInNewContext(code,ctx);
