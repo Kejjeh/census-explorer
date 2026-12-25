@@ -83,10 +83,68 @@ class AtlasTests(unittest.TestCase):
         row = {"facility_pfi": "01", "as_of_date": "2026-01-01", "total_staffed_acute_care": "0"}
         check = lambda rows: atlas_refresh.validate_beds(rows, "2026-01-01")
         self.assertEqual(check([row])["reporting"], 1)
-        for bad in ([], [row, dict(row, facility_pfi="1")], [dict(row, total_staffed_acute_care="-1")],
+        # The live report has sent whole counts with a decimal since at least December 24, 2026.
+        self.assertEqual(check([dict(row, total_staffed_acute_care="652.0")])["reported_beds"], 652)
+        for value in ("-1", "1.5", "652.", "", "n/a", "1e3", "-1.0"):
+            with self.assertRaises(ValueError, msg=value):
+                check([dict(row, total_staffed_acute_care=value)])
+        for bad in ([], [row, dict(row, facility_pfi="1")],
                     [dict(row, as_of_date="2025-12-31")]):
             with self.assertRaises(ValueError):
                 check(bad)
+
+    def test_state_changes_reports_every_kind_of_drift(self):
+        fields = dict(name="A", type="Hospital", address1="1 St", address2="", city="X", state="New York", zip="1",
+                      phone="", county_name_hfis="X", main_site_fac_id="", main_site_name="",
+                      operating_certificate="1H", open_date="2001-02-03", type_group="hospital",
+                      operators=[dict(name="Op")], cooperators=[], ownership_types=["Public"])
+        sites = [dict(fields, fac_id=i) for i in ("1", "2", "3")]
+        row = {theirs: fields[ours] for ours, theirs in atlas_refresh.FIELDS.items()}
+        row.update(fac_opn_dat="2001-02-03T00:00:00.000", operator_name="Op", ownership_type="Public")
+        # The API leaves empty columns out.
+        row = {k: v for k, v in row.items() if v}
+        bed = dict(attribute_type="Bed", attribute_value="ICU", sub_type="Permanent")
+        ours = {"1": [dict(bed, effective_date="2020-01-01", measure_value_raw="34")],
+                "2": [dict(bed, effective_date="", measure_value_raw="0")]}
+        old = dict(bed, fac_id="1", effective_date="2020-01-01T00:00:00.000", measure_value="34.0")
+        general = [dict(row, fac_id="1"), dict(row, fac_id="2", address1="2 St", cooperator_name="Co"),
+                   dict(row, fac_id="9", facility_name="New"), dict(row, fac_id="8", description="Nursing home")]
+        found = atlas_refresh.state_changes(sites, ours, general, [old, dict(bed, fac_id="2")])
+        self.assertNotIn("1", found)
+        # Zero beds and no count are different records.
+        self.assertEqual(found["2"], [
+            ["address1", "1 St", "2 St"], ["cooperators", "", "Co"],
+            ["certificate record", "Bed · ICU · 0.0 · Permanent · no date", ""],
+            ["certificate record", "", "Bed · ICU · no count · Permanent · no date"]])
+        self.assertEqual(found["3"], [["listed by the state", "yes", "no"]])
+        self.assertEqual(found["9"], [["name", "", "New"], ["type", "", "Hospital"]])
+        self.assertEqual(set(found), {"2", "3", "9"})
+        report = "\n".join(atlas_refresh.change_report(sites, found))
+        self.assertIn("2 of 3 hospitals differ from the published copy. New hospitals: 1. Other new or changed sites: 0.", report)
+        self.assertIn("New, new (9)", report)
+
+    def test_refresh_compares_state_rows_and_refuses_a_short_download(self):
+        from io import BytesIO
+        for general, message in (([dict(fac_id="5", description="Hospital", facility_name="New")], None), ([], "general")):
+            items = [dict(id=k, rowsUpdatedAt=1700000000) for k in atlas_refresh.CATALOG.values()]
+            items += [[dict(latest="2026-01-01")],
+                      [dict(facility_pfi="01", as_of_date="2026-01-01", total_staffed_acute_care="12.0")],
+                      [dict(n="1")], general, [dict(n="1")],
+                      [dict(fac_id="5", attribute_type="Bed", attribute_value="ICU")]]
+            respond = lambda url, timeout: BytesIO(json.dumps(items.pop(0)).encode())
+            with tempfile.TemporaryDirectory() as temp, mock.patch.object(atlas_refresh, "urlopen", respond):
+                root = Path(temp)
+                folder = root / "site/data/hospitals"
+                folder.mkdir(parents=True)
+                (folder / "registry.json").write_text(json.dumps(dict(sites=[])))
+                (folder / "certification.json").write_text(json.dumps(dict(sites={})))
+                if message:
+                    with self.assertRaisesRegex(ValueError, message):
+                        atlas_refresh.refresh(root / "out", root / "site")
+                    continue
+                atlas_refresh.refresh(root / "out", root / "site")
+                self.assertEqual(atlas.read(root / "out/state_changes.json"), {})
+                self.assertIn("State records", (root / "out/report.md").read_text("utf-8"))
 
     def test_refresh_saves_candidate_and_manifest(self):
         items = [dict(id=k, rowsUpdatedAt=1700000000) for k in atlas_refresh.CATALOG.values()]

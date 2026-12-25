@@ -105,4 +105,13 @@ The source review workflow runs at 13:17 UTC on Mondays once installed on the de
 python -B -m census_explorer.atlas_refresh --fetch --out review-candidate
 ```
 
+Add a staged site to compare every published state record with the live rows. The scheduled workflow doesn't do this.
+
+```sh
+python -B -m census_explorer.hospital_preview --out ../atlas-preview
+python -B -m census_explorer.atlas_refresh --fetch --out review-candidate --site ../atlas-preview
+```
+
+This lists each hospital whose name, address, certificate, operators, beds or services differ, and saves every site's differences in `state_changes.json`. New hospitals are named too. Map coordinates and the regional office are not compared. It stops if a download has fewer rows than the state counts. Correct a change with a new reviewed retrieval of both files, never by editing single records.
+
 It retrieves NYSDOH catalog metadata for HFIS, certification, SPARCS and capacity, plus the latest statewide capacity response. It records checksums, a timestamp, source URLs and a coverage report. Review dated coverage against the existing release before promoting any candidate. A new source date may be partial. Changes to CMS, annual filings, Census products, payer categories and release periods require a separate review. The workflow never modifies release pins, site files or Pages. No patient-level data are required.
