@@ -180,7 +180,9 @@ def state_record(registry):
             linked[main]["hospitals"].append(s["fac_id"])
         else:
             linked[main]["extensions"] += 1
-    return dict(source=registry["sources"]["nys_certification"]["landing_page"],
+    return dict(retrieval=registry["retrieval_manifest_id"],
+                dates={k: registry["dates"][k] for k in ("nys", "nys_certification")},
+                source=registry["sources"]["nys_certification"]["landing_page"],
                 general=registry["sources"]["nys_general"]["landing_page"],
                 sites={k: dict(type=s["type"], main=s["main_site_fac_id"], phone=s["phone"],
                                operators=[o["name"] for o in s["operators"]], cooperators=s["cooperators"],
