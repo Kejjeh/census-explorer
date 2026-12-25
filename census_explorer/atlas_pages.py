@@ -40,6 +40,19 @@ def dashboard(web, seed, state):
     return html.replace("<title>New York", '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>New York')
 
 
+def linked_pages(web, site):
+    """The comparison and scorecard pages, with the reviewed links loaded before their scripts."""
+    tag = '<script defer src="hospital-data.js"></script>'
+    changes = {}
+    for name in ("hospital-compare", "hospital-scorecard"):
+        html = (site / (name + ".html")).read_text("utf-8")
+        if html.count(tag) != 1:
+            raise ValueError("Unexpected scripts in " + name)
+        changes[name + ".html"] = html.replace(tag, '<script defer src="intelligence/links.js"></script>' + tag)
+        changes[name + ".js"] = (web / (name + ".js")).read_text("utf-8")
+    return changes
+
+
 def prepare(site, hcris, out):
     if out.resolve().is_relative_to(site.resolve()):
         raise ValueError("Use a separate staging directory")
@@ -70,7 +83,8 @@ def prepare(site, hcris, out):
     for year, source in sources["finance"]["periods"].items():
         parts[year] = part("data/hospitals/peers/" + source["file"])
 
-    changes = {"atlas.html": dashboard(web, seed, hfis(p, seed["release"]))}
+    changes = {"atlas.html": dashboard(web, seed, hfis(p, seed["release"])), **linked_pages(web, site),
+               "intelligence/links.js": (web.parent / "intelligence/links.js").read_text("utf-8")}
     for filename in ("index.html", "app.js", "engine.js", "style.css"):
         key = "models/" + filename
         changes[key] = (web.parent / key).read_text("utf-8")
@@ -78,7 +92,7 @@ def prepare(site, hcris, out):
         raise ValueError("Review model coverage and pin the new SPARCS checksum")
     for name in ("hospital-systems", "hospital-peers", "hospital-scorecard", "hospital-compare"):
         key = name + ".html"
-        old = (site / key).read_text("utf-8")
+        old = changes.get(key) or (site / key).read_text("utf-8")
         changes[key] = old.replace("</div></header>", '<a href="atlas.html">Dashboard</a></div></header>', 1)
         if old == changes[key]:
             raise ValueError(f"Missing navigation in {key}")

@@ -51,5 +51,16 @@ class PinnedPreview(unittest.TestCase):
             out = Path(tmp)/'stage'
             hp.stage(hp.ROOT, out)
             self.assertEqual(hp.missing_references(out), [])
+            # The comparison and scorecard pages run workbench code. Only one script tag is added to their HTML.
+            rebuilt = [f'hospital-{page}.{kind}' for page in ('compare', 'scorecard') for kind in ('html', 'js')]
             for name in PAGES+hp.LEGACY:
-                self.assertEqual((out/name).read_bytes(), hp.git(hp.ROOT, 'show', hp.PAGES+':'+name), name)
+                published = hp.git(hp.ROOT, 'show', hp.PAGES+':'+name)
+                staged = (out/name).read_bytes()
+                if name not in rebuilt:
+                    self.assertEqual(staged, published, name)
+                elif name.endswith('.js'):
+                    self.assertEqual(staged, (hp.ROOT/'web'/name).read_bytes().replace(b'\r\n', b'\n'), name)
+                else:
+                    tag = b'<script defer src="intelligence/links.js"></script>'
+                    self.assertEqual(staged.count(tag), 1, name)
+                    self.assertEqual(staged.replace(tag, b''), published.replace(b'\r\n', b'\n'), name)
