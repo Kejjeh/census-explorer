@@ -127,7 +127,7 @@ def render(rows):
         for i, key in enumerate(['first_usd','second_usd']):
             if r[key]:
                 events.append(dict(id=r['id'], fy=int(r['first_fy'])+i, measure=r['measure'],
-                                   precision=r['precision'], page=r['page'],
+                                   precision=r['precision'], page=r['page'], basis=r['basis'],
                                    url=urls[r['report']]+'#page='+r['page']))
     debt = read('pilot_obligations')
     for r in debt:

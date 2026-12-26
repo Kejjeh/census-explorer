@@ -59,21 +59,24 @@ def dashboard(web, seed, state):
 
 
 def linked_pages(web, site):
-    """The comparison, scorecard and systems pages, with the reviewed links loaded before their scripts."""
-    tag = '<script defer src="hospital-data.js"></script>'
+    """The comparison, scorecard and systems pages, with the reviewed links loaded before their scripts.
+
+    The site may already hold pages made here, so earlier insertions are taken out first.
+    """
+    tag, links = ('<script defer src="' + name + '"></script>' for name in ("hospital-data.js", "intelligence/links.js"))
     changes = {}
     digest = re.search(r'<meta name="comparison-digest" content="[0-9a-f]{64}">',
                        (site / "hospital-compare.html").read_text("utf-8"))[0]
     for name in ("hospital-compare", "hospital-scorecard", "hospital-systems"):
-        html = (site / (name + ".html")).read_text("utf-8")
+        html = (site / (name + ".html")).read_text("utf-8").replace(links, "")
         if name == "hospital-systems":
             # The systems page adds up filings from the comparison catalog, so it checks that file too.
             if html.count("<title>") != 1:
                 raise ValueError("Unexpected layout in " + name)
-            html = html.replace("<title>", digest + "<title>")
+            html = html.replace(digest, "").replace("<title>", digest + "<title>")
         if html.count(tag) != 1:
             raise ValueError("Unexpected scripts in " + name)
-        changes[name + ".html"] = html.replace(tag, '<script defer src="intelligence/links.js"></script>' + tag)
+        changes[name + ".html"] = html.replace(tag, links + tag)
         changes[name + ".js"] = (web / (name + ".js")).read_text("utf-8")
     return changes
 

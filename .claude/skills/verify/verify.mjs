@@ -338,6 +338,9 @@ async function reviews() {
     set('#org', 'flu', 'input');
     has('an amount nobody published is not zero', text('#scenario'), 'No verified amount');
     check('and cannot be withdrawn', $('#cut').disabled && text('#percent') === 'unavailable' && !/\$0\.000/.test(text('#scenario')));
+    // Episcopal's 2025 statement: operating result 10.561, and 97.600 of VAPAP that its note calls "received".
+    set('#org', 'ehs', 'input'); set('#year', '2025', 'input'); set('#cut', '100', 'input');
+    has('a judged amount says what the report states', text('#scenario'), '$10.561', '$97.600', '−$87.039', 'The note says "received"');
     quiet('ledger');
   });
   await visit('Five-year outlook', `${site}intelligence/five-year.html`, release(), async ({ $$, text, click, set, quiet }) => {
