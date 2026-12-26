@@ -9,7 +9,7 @@ Review checkpoint, December 2026. [Source inventory](ACQUISITION.md). Preserve t
 
 ## Review release
 
-[Standalone interactive page](../../intelligence/ledger.html) · [Ledger CSV](evidence/support_ledger.csv) · [Source inventory](ACQUISITION.md) · [Settlement request draft](SETTLEMENT_REQUEST.md)
+[Standalone interactive page](../../intelligence/ledger.html) · [Ledger CSV](evidence/support_ledger.csv) · [Source inventory](ACQUISITION.md)
 
 Download the HTML and open it locally. All rows are embedded. Source links require internet access. Building it here does not change the published site. It gets there only in a release the owner approves. [Browser checks](https://github.com/Kejjeh/census-explorer/actions/runs/49183973708) covered 120 combinations at each of 375 and 1360 pixels. [Offline suite](https://github.com/Kejjeh/census-explorer/actions/runs/49183981136) ran 595 tests, 17 skipped. The private working database hospital-ledger.duckdb retains the earlier voucher data and separate ledger tables. Independent DuckDB checks tied 24 operating and cash calculations and reproduced 125 seven-field IRS matches.
 

@@ -83,4 +83,4 @@ For a full source rebuild use the prior verified warehouse and separate plain UT
 python -B -m census_explorer.five_year --warehouse ../warehouse/atlas.duckdb --captures ../2022.log ../2023.log ../2024.log
 ```
 
-The [browser run](https://github.com/Kejjeh/census-explorer/actions/runs/49187839009) exercises all filing presets, empty search, 13 audit groups and both CSV downloads on mobile and desktop. Roll back the standalone changes on the review branch without a production migration. Next priorities are refreshed reporting units, provider-plan remittances, debt schedules, restricted balances and financed capital plans. Preserve existing [settlement request](SETTLEMENT_REQUEST.md) controls.
+The [browser run](https://github.com/Kejjeh/census-explorer/actions/runs/49187839009) exercises all filing presets, empty search, 13 audit groups and both CSV downloads on mobile and desktop. Roll back the standalone changes on the review branch without a production migration. Next priorities are refreshed reporting units, provider-plan remittances, debt schedules, restricted balances and financed capital plans.
