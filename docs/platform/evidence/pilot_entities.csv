@@ -1,0 +1,7 @@
+id,ein,entity,certificate,ccn,sites,scope
+obh,815323275,One Brooklyn Health System,7001002H,330233,1286 Brookdale | 1309 Interfaith | 1315 Kingsbrook,Consolidated system. Three campuses share one current certificate. Capital grants can finance reported purchases.
+jam,111631788,Jamaica Hospital Medical Center,7003003H,330014,1629 Jamaica,Separate MediSys statement. Includes capitation. FY2024 patient note differs from operations by $1000.
+flu,111631781,Flushing Hospital Medical Center,7003001H,330193,1628 Flushing,Consolidated MediSys affiliate. Keep separate from Jamaica. Includes capitation.
+cro,160960470,Crouse Health System and Affiliates,3301008H,330203,636 Crouse | 9059 Commonwealth,Hospital EIN locates the broader system audit. Two campuses share a current certificate. FY2025 receipt has malformed digits on p15.
+wyc,111631837,Wyckoff Heights Medical Center,7001035H,330221,1318 Wyckoff,Consolidated. Use FY2025 operating deficiency before other changes. ICR VAP and audit VAPAP labels conflict.
+ehs,111665825,Episcopal Health Services,7001024H,330395,1635 St Johns Episcopal South Shore,Consolidated corporation. Includes related entities. Keep separate from the campus.

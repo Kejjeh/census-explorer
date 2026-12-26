@@ -1,0 +1,107 @@
+{
+  "2010": {
+    "bytes": 24957687,
+    "file": "2010-reports.zip",
+    "sha256": "842081175c1c7bfcd510204cdb0292c159d512cba676c420d8586d034208aae8",
+    "url": "https://health.data.ny.gov/download/j5hh-bsea/application%2Fzip%3B%20charset%3Dbinary",
+    "cached_utc": "2026-12-13T00:28:51.329579+00:00"
+  },
+  "2011": {
+    "bytes": 27762876,
+    "file": "2011-reports.zip",
+    "sha256": "5c26c515ef6c5602d07346d80d3b825cb295facf118165d5366e360d7ea14b7c",
+    "url": "https://health.data.ny.gov/download/nnxj-wfzg/application%2Fzip%3B%20charset%3Dbinary",
+    "cached_utc": "2026-12-13T00:28:52.516372+00:00"
+  },
+  "2012": {
+    "bytes": 23733940,
+    "file": "2012-reports.zip",
+    "sha256": "576cbf2ac7d27c833b8d1475529b899c00cce7a08084fa85cad096ada13b3bc2",
+    "url": "https://health.data.ny.gov/download/rrp4-73x9/application%2Fzip%3B%20charset%3Dbinary",
+    "cached_utc": "2026-12-13T00:28:55.723425+00:00"
+  },
+  "2013": {
+    "bytes": 23656410,
+    "file": "2013-reports.zip",
+    "sha256": "62a85a3697241249f62889c1a26bb9f83bbdd239c99344d22568fa95105c3572",
+    "url": "https://health.data.ny.gov/download/x984-gges/application%2Fzip%3B%20charset%3Dbinary",
+    "cached_utc": "2026-12-13T00:28:57.152434+00:00"
+  },
+  "2014": {
+    "bytes": 23429325,
+    "file": "2014-reports.zip",
+    "sha256": "20d463959061376e4daec9ddf0d9c9df1a668ebb17927039b8daf5d138d4f650",
+    "url": "https://health.data.ny.gov/download/vgkh-fzcx/application%2Fzip%3B%20charset%3Dbinary",
+    "cached_utc": "2026-12-13T00:29:00.907553+00:00"
+  },
+  "2015": {
+    "bytes": 18247253,
+    "file": "2015-reports.zip",
+    "sha256": "d6940d0fc9a3f471732ba1edc38e51a1250c99ae2fb06914cf2545f675ad11e7",
+    "url": "https://health.data.ny.gov/download/aavy-wvp4/application%2Fzip%3B%20charset%3Dbinary",
+    "cached_utc": "2026-12-13T00:28:59.043420+00:00"
+  },
+  "2016": {
+    "bytes": 23009669,
+    "file": "2016-reports.zip",
+    "sha256": "14168718389cfcc66a07aead8529f0bf1fadbb53416108c0e4a70e382cd763ba",
+    "url": "https://health.data.ny.gov/download/qitt-4j5b/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:28:54.531332+00:00"
+  },
+  "2017": {
+    "bytes": 23073343,
+    "file": "2017-reports.zip",
+    "sha256": "0c14fcb5736446e38f6840a8c78d56bea2c13c14afa89347766629656879c17b",
+    "url": "https://health.data.ny.gov/download/ry5a-hbaa/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:29:01.936703+00:00"
+  },
+  "2018": {
+    "bytes": 22771835,
+    "file": "2018-reports.zip",
+    "sha256": "0891c7b7aab86daac496f93988d69adf9625cb03204695bbc5fbf9a6650e0007",
+    "url": "https://health.data.ny.gov/download/c3fj-vbca/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:29:07.079746+00:00"
+  },
+  "2019": {
+    "bytes": 23501779,
+    "file": "2019-reports.zip",
+    "sha256": "794ff0e1652e258cc6611c09571ec32f9e89bcadec75e3dcfb98b3f6ff11f271",
+    "url": "https://health.data.ny.gov/download/hbbs-vpi2/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:28:59.744030+00:00"
+  },
+  "2020": {
+    "bytes": 23206531,
+    "file": "2020-reports.zip",
+    "sha256": "55d5e20de8af1a3fd6d36c780ad394c656f4ce90ec20c1731bd7ed35b52b3091",
+    "url": "https://health.data.ny.gov/download/s9rf-bq3n/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:29:03.093724+00:00"
+  },
+  "2021": {
+    "bytes": 22841019,
+    "file": "2021-reports.zip",
+    "sha256": "8c56a54988cde0ffdfa1d885f620a148456ce4422df81cdc05a5be8852823e03",
+    "url": "https://health.data.ny.gov/download/3ngu-ihm3/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:29:04.572721+00:00"
+  },
+  "2022": {
+    "bytes": 20274522,
+    "file": "2022-reports.zip",
+    "sha256": "44fd750ad866a7e43bc61c5aa0e824d6cfb2d0e857cb7edca1ae97bb08ccfe03",
+    "url": "https://health.data.ny.gov/download/buec-cu46/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:29:06.515187+00:00"
+  },
+  "2023": {
+    "bytes": 20220749,
+    "file": "2023-reports.zip",
+    "sha256": "f51f2eb52163bc851ddea5c8b4711ca6d92ef37becfae5a896fea1a222deb477",
+    "url": "https://health.data.ny.gov/download/779r-bx9s/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:29:02.915341+00:00"
+  },
+  "2024": {
+    "bytes": 20236085,
+    "file": "2024-reports.zip",
+    "sha256": "cb6bd3a9fdeb829cb78ddde1c5dbb8d9d4961c9536bf214c7346dc9fc21b79a5",
+    "url": "https://health.data.ny.gov/download/whw3-ek2d/application%2Fx-zip-compressed",
+    "cached_utc": "2026-12-13T00:29:09.110965+00:00"
+  }
+}

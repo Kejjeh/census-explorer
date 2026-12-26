@@ -1,0 +1,27 @@
+key,entity,fy,pdf_page,measure,usd
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2025,7,operating_revenue_support,1455065000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2025,7,operating_expenses,1409068000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2025,7,operating_result,45997000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2025,7,grant_revenue,384539000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2025,14,vapap_received_recognized,186000000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2025,14,vap_recognized,11400000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2025,14,nyher_recognized,175000000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2025,19,dpt_recognized,154600000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2024,7,operating_revenue_support,1161773000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2024,7,operating_expenses,1349685000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2024,7,operating_result,-187912000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2024,7,grant_revenue,192270000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2024,14,vapap_received_recognized,0
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2024,14,vap_recognized,72400000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2024,14,nyher_recognized,100000000
+2025-12-GSAFAC-0000430514,One Brooklyn Health consolidated,2024,19,dpt_recognized,118900000
+emmaNYP,NewYork-Presbyterian,2024,7,current_portion_long_term_debt,77893000
+emmaNYP,NewYork-Presbyterian,2024,7,long_term_debt_noncurrent,3759592000
+emmaNYP,NewYork-Presbyterian,2023,7,current_portion_long_term_debt,74372000
+emmaNYP,NewYork-Presbyterian,2023,7,long_term_debt_noncurrent,3826648000
+emmaAdditional,NewYork-Presbyterian,2022,7,current_portion_long_term_debt,84487000
+emmaAdditional,NewYork-Presbyterian,2022,7,long_term_debt_noncurrent,3908311000
+emmaAdditional,NewYork-Presbyterian,2021,7,current_portion_long_term_debt,262502000
+emmaAdditional,NewYork-Presbyterian,2021,7,long_term_debt_noncurrent,3604749000
+emmaBrookdale12,Brookdale,2012,4,current_portion_long_term_debt,136069000
+emmaBrookdale12,Brookdale,2011,4,current_portion_long_term_debt,89386000

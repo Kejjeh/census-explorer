@@ -1,0 +1,19 @@
+name: County access evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/ny-access.yml','census_explorer/access_context.py']
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Check the two Census county access denominators'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python -B -m unittest tests.test_access_context
+      - run: python -B -m census_explorer.access_context "$RUNNER_TEMP/acs" --fetch

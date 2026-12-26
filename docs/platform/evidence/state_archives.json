@@ -1,0 +1,62 @@
+[
+  {
+    "year": 2021,
+    "file": "Fiscal Year 2021 - 2022.txt.zip",
+    "bytes": 47407697,
+    "sha256": "176e603315e8e96cb802c152cb6e01a223d17e089193d82c273af76398cbc4e9",
+    "url": "https://wwe2.osc.state.ny.us/transparency/checkbook/chkbkMain.cfm",
+    "as_of": "Date Last Updated: December 11, 2026 12:00 AM",
+    "created": "Run Date of file creation: December 12, 2026 7:12 AM",
+    "rows": 4464431,
+    "selected": 17347,
+    "cents": 239564898469
+  },
+  {
+    "year": 2022,
+    "file": "Fiscal Year 2022 - 2023.txt.zip",
+    "bytes": 49435145,
+    "sha256": "036f1a7dd1cd78f44279a04881f11f82c45d45df8d5ed01d50fa6c1add100910",
+    "url": "https://wwe2.osc.state.ny.us/transparency/checkbook/chkbkMain.cfm",
+    "as_of": "Date Last Updated: December 11, 2026 12:00 AM",
+    "created": "Run Date of file creation: December 12, 2026 7:12 AM",
+    "rows": 4882817,
+    "selected": 14563,
+    "cents": 272565682928
+  },
+  {
+    "year": 2023,
+    "file": "Fiscal Year 2023 - 2024.txt.zip",
+    "bytes": 48950014,
+    "sha256": "8092e6978da3623226ea329487f67f9685592b08e8318d476121e2648ba052c8",
+    "url": "https://wwe2.osc.state.ny.us/transparency/checkbook/chkbkMain.cfm",
+    "as_of": "Date Last Updated: December 11, 2026 12:00 AM",
+    "created": "Run Date of file creation: December 12, 2026 7:12 AM",
+    "rows": 4662770,
+    "selected": 11283,
+    "cents": 186558030428
+  },
+  {
+    "year": 2024,
+    "file": "Fiscal Year 2024 - 2025.txt.zip",
+    "bytes": 49752183,
+    "sha256": "a761dd6f921782d8001e1299f4a2212aea6809490b1ddf6cf403fea4e2e76b33",
+    "url": "https://wwe2.osc.state.ny.us/transparency/checkbook/chkbkMain.cfm",
+    "as_of": "Date Last Updated: December 11, 2026 12:00 AM",
+    "created": "Run Date of file creation: December 12, 2026 8:37 AM",
+    "rows": 4741979,
+    "selected": 17557,
+    "cents": 64568897238
+  },
+  {
+    "year": 2025,
+    "file": "Fiscal Year 2025 - 2026.txt.zip",
+    "bytes": 47659153,
+    "sha256": "a1b00a142bc8fce793602c3a0e7607cc90d91503547964216d9d0c186b57d100",
+    "url": "https://wwe2.osc.state.ny.us/transparency/checkbook/chkbkMain.cfm",
+    "as_of": "Date Last Updated: December 11, 2026 12:00 AM",
+    "created": "Run Date of file creation: December 12, 2026 7:12 AM",
+    "rows": 4502542,
+    "selected": 13453,
+    "cents": 126773230404
+  }
+]

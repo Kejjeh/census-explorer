@@ -1,0 +1,23 @@
+name: Check NY managed care schedules
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/directed-rates.yml','census_explorer/directed_rates.py','intelligence/directed.json']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Check public managed care') || startsWith(github.event.head_commit.message, 'Verify financial workspaces')
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils
+          fi
+          python -B -m census_explorer.directed_rates "$RUNNER_TEMP/nyrates" --fetch
