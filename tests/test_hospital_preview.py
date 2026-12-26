@@ -4,8 +4,10 @@ import hashlib
 import re
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from census_explorer import hospital_preview as hp
+from census_explorer.atlas_pages import linked_pages
 
 PAGES = ['hospital-compare.html', 'hospital-peers.html', 'hospital-scorecard.html', 'hospital-systems.html']
 
@@ -33,6 +35,37 @@ class References(unittest.TestCase):
             self.assertEqual(hp.missing_references(root), [('hospital-compare.html', 'hospital-compare.js')])
             (root/'hospital-compare.js').write_text('')
             self.assertEqual(hp.missing_references(root), [])
+
+
+class LinkedPages(unittest.TestCase):
+    def test_pages_already_on_the_live_site_come_out_the_same(self):
+        meta = '<meta name="comparison-digest" content="'+'a'*64+'">'
+        script = '<script defer src="hospital-data.js"></script>'
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            for name in ('hospital-compare', 'hospital-scorecard', 'hospital-systems'):
+                head = meta if name == 'hospital-compare' else ''
+                (site/(name+'.html')).write_text(head+'<title>x</title>'+script)
+            first = linked_pages(hp.ROOT/'web', site)
+            self.assertEqual(first['hospital-systems.html'],
+                             meta+'<title>x</title><script defer src="intelligence/links.js"></script>'+script)
+            for name, text in first.items():
+                (site/name).write_text(text, encoding='utf8')
+            self.assertEqual(linked_pages(hp.ROOT/'web', site), first)
+
+
+class BuildTime(unittest.TestCase):
+    def test_directory_build_time_is_utc(self):
+        # A merge made on GitHub carries the author's own offset.
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            for name in ('data/hospitals/registry.json', 'data/geography/county.json'):
+                (dest/name).parent.mkdir(parents=True, exist_ok=True)
+                (dest/name).write_text('{}')
+            with patch.object(hp, 'git', return_value=b'abc 2026-12-25T17:18:37-05:00\n'), \
+                    patch.object(hp.state_update, 'update', return_value=({}, {})) as update:
+                hp.update_directory(dest, 'download')
+        self.assertEqual(update.call_args.args[-2:], ('abc', '2026-12-25T22:18:37+00:00'))
 
 
 @unittest.skipUnless(pinned_available(), 'Needs the pinned Pages commit from a normal clone')

@@ -105,6 +105,8 @@ The source review workflow runs at 13:17 UTC on Mondays once installed on the de
 python -B -m census_explorer.atlas_refresh --fetch --out review-candidate
 ```
 
+It retrieves NYSDOH catalog metadata for HFIS, certification, SPARCS and capacity, plus the latest statewide capacity response. It records checksums, a timestamp, source URLs and a coverage report. Review dated coverage against the existing release before promoting any candidate. A new source date may be partial. Changes to CMS, annual filings, Census products, payer categories and release periods require a separate review. The workflow never modifies release pins, site files or Pages. No patient-level data are required.
+
 Add a staged site to compare every published state record with the live rows. The scheduled workflow doesn't do this.
 
 ```sh
@@ -133,9 +135,9 @@ The December 25 update changes 5 of 218 hospitals: Stony Brook University Hospit
 ### Collect a release candidate
 
 ```sh
-python -B -m census_explorer.release_candidate --state <download> --out <new folder>
+python -B -m census_explorer.release_candidate --out <new folder> [--state <download>]
 ```
 
-This writes every file that differs from the pinned Pages commit, with updated digests and manifest. It publishes nothing. Copy the files over a checkout of that commit to review them.
+This writes every file that differs from the live site, with updated digests and manifest. It publishes nothing. Copy the files over a checkout of the live commit to review them. Leave out `--state` to keep the live directory files as they are.
 
-It retrieves NYSDOH catalog metadata for HFIS, certification, SPARCS and capacity, plus the latest statewide capacity response. It records checksums, a timestamp, source URLs and a coverage report. Review dated coverage against the existing release before promoting any candidate. A new source date may be partial. Changes to CMS, annual filings, Census products, payer categories and release periods require a separate review. The workflow never modifies release pins, site files or Pages. No patient-level data are required.
+`LIVE` in `release_candidate.py` names the live commit. Move it to the new gh-pages commit after each release. It is separate from the older preview pin in `hospital_preview.py`, which the reviewed filing and Medicare links were checked against.

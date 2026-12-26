@@ -1,5 +1,6 @@
 """Stage the hospital site from the repository without publishing or reading private data."""
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -51,26 +52,27 @@ def update_directory(dest, state):
     """Put the pinned state download into the staged registry and certification files."""
     folder = dest/'data/hospitals'
     code, day = git(ROOT, 'show', '-s', '--format=%H %cI', 'HEAD').decode().split()
+    day = datetime.fromisoformat(day).astimezone(timezone.utc).isoformat()
     files = state_update.update(json.loads((folder/'registry.json').read_bytes()),
                                 json.loads((dest/'data/geography/county.json').read_bytes()), state, code, day)
     for name, content in zip(('registry.json', 'certification.json'), files):
         (folder/name).write_bytes(json.dumps(content, separators=(',', ':')).encode())
 
 
-def stage(repo, out, fetch=False, state=None):
+def stage(repo, out, fetch=False, state=None, pages=PAGES):
     if out.exists():
         raise FileExistsError(f'Choose a new destination, {out} already exists')
     if fetch:
-        git(repo, 'fetch', '--no-tags', '--depth=1', 'origin', PAGES)
+        git(repo, 'fetch', '--no-tags', '--depth=1', 'origin', pages)
     try:
-        git(repo, 'cat-file', '-e', PAGES+'^{commit}')
+        git(repo, 'cat-file', '-e', pages+'^{commit}')
     except subprocess.CalledProcessError:
         raise SystemExit('Missing reviewed Pages commit. Run again with --fetch.') from None
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as tmp:
         archive = Path(tmp)/'pages.zip'
         dest = Path(tmp)/'public'
-        git(repo, 'archive', '--format=zip', '--output='+str(archive), PAGES, '--', *PUBLIC)
+        git(repo, 'archive', '--format=zip', '--output='+str(archive), pages, '--', *PUBLIC)
         with ZipFile(archive) as z:
             z.extractall(dest)
         # Explicitly copy tracked browser assets only, taking current worktree edits.
@@ -108,7 +110,7 @@ def stage(repo, out, fetch=False, state=None):
         subprocess.run(['node', str(ROOT/'tests/verify_financial.cjs'), str(dest), str(dest)],
                        check=True, cwd=dest)
         dest.rename(out)
-    print('Staged', out, 'from', PAGES)
+    print('Staged', out, 'from', pages)
 
 
 if __name__ == '__main__':

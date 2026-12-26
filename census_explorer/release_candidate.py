@@ -1,8 +1,8 @@
-"""Collect every file a release would change against the pinned Pages commit. Publishes nothing.
+"""Collect every file a release would change on the live site. Publishes nothing.
 
 The staged preview holds the pages and data. This adds the three files that vouch for them on the published site:
 the digest list, the manifest and the digests embedded in index.html. Output holds only new or changed files, to be
-copied over a checkout of the pinned commit for review.
+copied over a checkout of the live commit for review.
 """
 import argparse
 import hashlib
@@ -10,7 +10,11 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .hospital_preview import PAGES, ROOT, git, stage
+from .hospital_preview import ROOT, git, stage
+
+# What gh-pages serves now. Move it after each release. The preview keeps its own older pin, PAGES, because the
+# reviewed filing and Medicare links were checked against that one.
+LIVE = "7fdce1cc243d48231e8c58ce91b26439519e6839"
 
 DIRECTORY = ("registry.json", "certification.json")
 SOURCE_FIELDS = ("rows_updated_at", "rows", "sha256")
@@ -25,7 +29,7 @@ def compact(doc):
 
 
 def changed_files(folder, published):
-    """Staged files that are new or differ from the pinned commit, by Git blob ID."""
+    """Staged files that are new or differ from the live commit, by Git blob ID."""
     out = {}
     for path in sorted(p for p in folder.rglob("*") if p.is_file()):
         raw = path.read_bytes()
@@ -71,18 +75,18 @@ def prepare(repo, out, state=None):
     if out.exists():
         raise FileExistsError(f"Choose a new destination, {out} already exists")
     published = {}
-    for line in git(repo, "ls-tree", "-r", "-z", PAGES).decode().split("\0"):
+    for line in git(repo, "ls-tree", "-r", "-z", LIVE).decode().split("\0"):
         if line:
             meta, name = line.split("\t", 1)
             published[name] = meta.split()[2]
 
     def show(name):
-        return git(repo, "show", f"{PAGES}:{name}")
+        return git(repo, "show", f"{LIVE}:{name}")
 
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as tmp:
         folder = Path(tmp) / "site"
-        stage(repo, folder, state=state)
+        stage(repo, folder, state=state, pages=LIVE)
         staged = {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
         files = vouch(changed_files(folder, published), staged, json.loads(show("data/digests.json")),
                       json.loads(show("data/manifest.json")), show("index.html").decode())
@@ -90,7 +94,7 @@ def prepare(repo, out, state=None):
         path = out / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(raw)
-    print(f"{len(files)} files differ from {PAGES}, {sum(n not in published for n in files)} of them new.")
+    print(f"{len(files)} files differ from {LIVE}, {sum(n not in published for n in files)} of them new.")
 
 
 if __name__ == "__main__":
