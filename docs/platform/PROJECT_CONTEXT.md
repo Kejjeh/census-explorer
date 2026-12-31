@@ -1,4 +1,4 @@
-# New York Hospital Atlas · project context
+# Inside New York Hospitals · project context
 
 The Atlas serves people investigating NY hospital activity, finances, access and market competition. Start with an auditable question at a named hospital. Follow it into a reporting entity, geography or historical series without silently changing scope.
 

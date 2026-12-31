@@ -1,4 +1,4 @@
-# Handoff · New York Hospital Atlas
+# Handoff · Inside New York Hospitals
 
 ## Developer checkpoint · 2026-12-14
 

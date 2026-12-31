@@ -212,7 +212,7 @@ const AtlasLinks=typeof module!=='undefined'?require('./links.js'):globalThis.At
      const {rows,rejected:a}=cohort(d,c,who),s=summary(rows);
      const info=report(rows,c,scope,d);
      const stat=(label,value,note)=>`<div class="stat"><div class="statlabel">${label}</div><strong>${value}</strong><small>${note}</small></div>`;
-     const aid=()=>`<section class="card askbox"><div class="eyebrow">Ask the Atlas · Local calculation</div>
+     const aid=()=>`<section class="card askbox"><div class="eyebrow">Ask Inside New York Hospitals · Local calculation</div>
       <form id="ask"><label for="question">Rank filings by a financial measure</label><div class="inline"><input id="question" maxlength="110" required placeholder="Which hospitals had the lowest margins in Bronx in 2024?" value="${text(draft)}"><button class="primary">Run question</button></div></form>
       <div class="examples">${examples.map((v,i)=>`<button data-example="${i}">${v}</button>`).join('')}</div>
       <small>Each question starts with all linked certificates. Choose a county and year in your question or use the current year statewide. Results include every eligible row, with ties ordered by certificate. No question is sent to a server.</small>

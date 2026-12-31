@@ -256,7 +256,7 @@ async function render(restore){
  $('tabs').innerHTML=group.map(k=>`<button data-tab="${k}">${tabs[k]}</button>`).join('');
  $('workspaces').innerHTML=spaces.map(([label,keys])=>`<button data-tab="${keys[0]}" ${keys===group?'aria-current="page"':''}>${label}</button>`).join('');
  if(globalThis.AtlasStudio)AtlasStudio.current(id);
- document.title=broad?tabs[view]+' · NY Hospital Atlas':(tabs[view]||'Methods')+' · '+site().name+' · NY Hospital Atlas';
+ document.title=broad?tabs[view]+' · Inside New York Hospitals':(tabs[view]||'Methods')+' · '+site().name+' · Inside New York Hospitals';
  for(const el of $('tabs').querySelectorAll('button')){
    if(el.dataset.tab===view)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
  }
@@ -323,7 +323,7 @@ async function render(restore){
  }catch(e){if(token===seq)failure(e)}
 }
 function failure(e){
- root.innerHTML=card('Data check','This view could not load',`<p>${esc(e.message)}</p><button id="retry">Retry</button> · <a href="../atlas.html">Open Atlas</a>`);
+ root.innerHTML=card('Data check','This view could not load',`<p>${esc(e.message)}</p><button id="retry">Retry</button> · <a href="../atlas.html">Open Inside New York Hospitals</a>`);
  $('retry').onclick=()=>location.reload();
 }
 async function init(){

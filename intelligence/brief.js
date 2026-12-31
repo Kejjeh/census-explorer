@@ -126,17 +126,17 @@ function deck(d){
       text(x,423,140,20,r.year,12,slate,false,'ctr');
     });
   }
-  page('NEW YORK HOSPITAL ATLAS     /     INPATIENT ACTIVITY     /     PFI '+d.id,d.name,'NYSDOH SPARCS 2019–24   ·   '+d.a.source);
+  page('INSIDE NEW YORK HOSPITALS     /     INPATIENT ACTIVITY     /     PFI '+d.id,d.name,'NYSDOH SPARCS 2019–24   ·   '+d.a.source);
   tiles([['2024 stays',f(d.a.stays)],['2023 stays',f(d.b.stays)],['2024 Medicaid stays',f(d.a.mcd)],['Medicaid share',pct(d.a.share)]]);
   text(36,230,888,44,d.countText,19,ink,true);
   history(d.activity,'stays',f);
   text(36,454,888,36,d.warning||'Stays include repeat discharges. Medicaid refers to the primary payer. Dashes mark unavailable or withheld values.',14,slate);
-  page('NEW YORK HOSPITAL ATLAS     /     PATIENT SERVICE FINANCES',d.y.name||'Financial filing unavailable','NYSDOH ICR 2019–24   ·   '+d.y.source);
+  page('INSIDE NEW YORK HOSPITALS     /     PATIENT SERVICE FINANCES',d.y.name||'Financial filing unavailable','NYSDOH ICR 2019–24   ·   '+d.y.source);
   tiles([['2024 net revenue',money(d.y.net)],['Expenses',money(d.y.expense)],['Service result',money(d.y.result)],['Service margin',pct(d.y.margin)]]);
   text(36,226,888,53,d.marginText,18,ink,true);
   history(d.finance,'margin',pct);
   text(36,451,888,47,d.scope+' '+d.commercial+' Margin excludes other income. Nominal dollars.',13,slate);
-  page('NEW YORK HOSPITAL ATLAS     /     RESEARCH ESTIMATES','Discharge outlook for PFI '+d.id,'Derived from NYSDOH SPARCS and NY ICR   ·   '+d.release);
+  page('INSIDE NEW YORK HOSPITALS     /     RESEARCH ESTIMATES','Discharge outlook for PFI '+d.id,'Derived from NYSDOH SPARCS and NY ICR   ·   '+d.release);
   if(d.forecasts.length){
     const left=[45,186,380,680],widths=[125,175,280,225];
     ['Year','Estimated stays','80% range','Historical coverage'].forEach((t,i)=>text(left[i],129,widths[i],28,t,14,slate,true));
@@ -149,7 +149,7 @@ function deck(d){
   text(36,345,888,28,'CERTIFICATE '+(d.cert||'UNAVAILABLE')+'     /     EXPERIMENTAL FINANCIAL INDICATOR',13,teal,true);
   text(36,374,888,47,d.riskText,17,ink,true);
   text(36,422,888,64,d.riskNote,13,slate);
-  page('NEW YORK HOSPITAL ATLAS     /     SOURCES AND LIMITS',hospitalName(d),'Release   ·   '+d.release);
+  page('INSIDE NEW YORK HOSPITALS     /     SOURCES AND LIMITS',hospitalName(d),'Release   ·   '+d.release);
   text(36,131,888,26,'REVIEW BEFORE USE',14,teal,true);
   text(36,158,888,57,d.alert||d.warning||'Confirm that the filing certificate covers the intended campuses. Changes in identifiers and classification can affect comparisons.',17,ink);
   text(36,223,888,23,'DATA AND SCOPE',14,teal,true);
@@ -172,7 +172,7 @@ function markup(d){
     </div></div>
     <div role="status" class="bf-status"></div>
     <article class="bf-paper">
-      <div class="bf-lead"><div class="eyebrow">New York Hospital Atlas &nbsp; / &nbsp; 2024 review</div>
+      <div class="bf-lead"><div class="eyebrow">Inside New York Hospitals &nbsp; / &nbsp; 2024 review</div>
         <h3>${esc(d.name)}</h3>
         <p>${esc(d.county)} · PFI ${esc(d.id)} &nbsp; / &nbsp; ${esc(d.scope)}</p>
       </div>
@@ -208,7 +208,7 @@ function mount(root,data,id,m){
     if(ext==='print'){window.print();return}
     try{
       const blob=ext==='xlsx'?workbook(d):deck(d),url=URL.createObjectURL(blob);
-      const a=document.createElement('a');a.href=url;a.download='NY-Atlas-PFI-'+id+'-brief.'+ext;
+      const a=document.createElement('a');a.href=url;a.download='Inside-New-York-Hospitals-PFI-'+id+'-brief.'+ext;
       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
       root.querySelector('.bf-status').textContent='Prepared '+a.download;
     }catch{root.querySelector('.bf-status').textContent='The export failed. Print the briefing or retry in a new tab.'}

@@ -498,7 +498,7 @@ function makeMarkets(ui){
     const shareURL='https://kejjeh.github.io/census-explorer/atlas.html#markets/'+x+'?'+new URLSearchParams({...params(),view:'brief',...(other?{peer:other}:{})});
     const selected=years.filter(y=>matrix(y));
     return `<article class="marketPaper">
-      <div class="paperBrand"><b>New York Hospital Atlas</b><span>Market brief &nbsp; / &nbsp; ${base} → ${year}</span></div>
+      <div class="paperBrand"><b>Inside New York Hospitals</b><span>Market brief &nbsp; / &nbsp; ${base} → ${year}</span></div>
       <h2>${esc(S[x].name)}</h2>
       <div class="eyebrow">PFI ${x} · ZIP ${zip} · ${payerLabel()} · Inpatient discharges</div>
       <div class="paperLead"><h3>${shift?shiftText(shift):'A matched comparison is unavailable for this selection.'}</h3>

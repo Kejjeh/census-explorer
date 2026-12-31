@@ -7,7 +7,7 @@ Lines marked **(inferred)** were read from the code and history, not from anythi
 ## Who it is for
 
 - **Census Explorer:** someone who must turn a question about a place into a brief that others will check. This audience is still a hypothesis.
-- **The hospital Atlas:** someone investigating the activity, finances, access and competition of a named New York hospital.
+- **Inside New York Hospitals:** someone investigating the activity, finances, access and competition of a named New York hospital.
 
 ## Principles
 

@@ -130,7 +130,7 @@ def refresh(out, site=None):
         manifest["files"][name] = dict(url=url, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
         return json.loads(raw)
 
-    summary = ["## New York Hospital Atlas refresh candidate", "",
+    summary = ["## Inside New York Hospitals refresh candidate", "",
                "Source | Latest NY update (UTC) | Baseline | Review",
                "---|---|---|---"]
     for key, code in CATALOG.items():

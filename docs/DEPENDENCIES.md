@@ -3,7 +3,7 @@
 ## What this project uses
 
 The core Census build uses the Python standard library and the browser's own platform.
-The Hospital Atlas has a separate, optional [analytics environment](../requirements-analytics.txt).
+Inside New York Hospitals has a separate, optional [analytics environment](../requirements-analytics.txt).
 Use `python -m pip install -r requirements-analytics.txt` with CPython 3.13 for that path.
 DuckDB writes the local analytical store. PyArrow checks the dated CMS panel.
 NumPy and SciPy provide an independent reproduction of the browser calculations.

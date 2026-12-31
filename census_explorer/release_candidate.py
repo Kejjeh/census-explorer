@@ -14,7 +14,7 @@ from .hospital_preview import ROOT, git, stage
 
 # What gh-pages serves now. Move it after each release. The preview keeps its own older pin, PAGES, because the
 # reviewed filing and Medicare links were checked against that one.
-LIVE = "7fdce1cc243d48231e8c58ce91b26439519e6839"
+LIVE = "ffa34d4ff7d4af81dab0d96f725f3050194e8b03"
 
 DIRECTORY = ("registry.json", "certification.json")
 SOURCE_FIELDS = ("rows_updated_at", "rows", "sha256")
