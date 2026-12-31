@@ -382,7 +382,7 @@ function workbook(){
  const ccns=[...new Set(chosen.map(x=>S[x].ccn).filter(Boolean))];
  const sheets={
   ...lab.extraSheets(chosen),
-  Readme:[['New York Hospital Atlas',D.release],['Missing value','Blank'],['Beds','Staffed acute care '+D.capacity.date],['Discharges','SPARCS by site and primary payer'],['Finance','Verified ICR certificate, annual dollars. Years in which the current certificate did not cover the site are left out.'],['CMS','Provider report, FY 2024. Do not sum adjustments into revenue.'],['Payer',D.groups[payer]||'All'],['Period',prior+' to '+year],['Registry',D.dates.nys]],
+  Readme:[['Inside New York Hospitals',D.release],['Missing value','Blank'],['Beds','Staffed acute care '+D.capacity.date],['Discharges','SPARCS by site and primary payer'],['Finance','Verified ICR certificate, annual dollars. Years in which the current certificate did not cover the site are left out.'],['CMS','Provider report, FY 2024. Do not sum adjustments into revenue.'],['Payer',D.groups[payer]||'All'],['Period',prior+' to '+year],['Registry',D.dates.nys]],
   Sites:[['PFI','Site','County','System','Staffed beds','Certificate','CCN','Withheld filing years'],...chosen.map(x=>[x,S[x].name,S[x].county,S[x].system,S[x].beds,certificate(x),S[x].ccn,AtlasLinks.withheld(x).join(', ')])],
   Change:[['PFI',prior,year,'Change','All payer change'],...changes(chosen,D.mix,prior,year,payer).map(r=>[r.id,r.before,r.after,r.delta,r.all])],
   SPARCS:[['PFI','Year','Total',...D.groups],...chosen.flatMap(x=>years.filter(y=>D.mix[y][x]).map(y=>[x,y,D.mix[y][x][0],...D.groups.map((_,i)=>usingPayer(D.mix[y][x],i))]))],
@@ -390,7 +390,7 @@ function workbook(){
   CMS:[['CCN','Report ID','Start','End',...Object.values(D.fields)],...ccns.flatMap(k=>(D.reports[k]||[]).map(r=>[k,r.id,r.start,r.end,...Object.keys(D.fields).map(key=>r[key])]))],
   Sources:[['Source','URL'],...Object.values(D.sources).map(s=>[s.title,s.url]),...Object.entries(D.icrSources).map(([y,url])=>['ICR '+y,url]),...Object.entries(D.sparcsSources).map(([y,url])=>['SPARCS '+y,url])]
  };
- download('NY-hospital-atlas.xlsx',atlasWorkbook(sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ download('Inside-New-York-Hospitals.xlsx',atlasWorkbook(sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 function brief(){
  const f=filing(id,'2024'),s=S[id],change=changes([id],D.mix,'2023','2024',-1)[0];
@@ -417,7 +417,7 @@ function dataPage(){
  const sources=Object.values(D.sources);
  return head('Documentation','Data library','Review reporting units, release dates, exclusions and original sources.')+
  stats(tile('Current sites',ids.length,'HFIS hospitals'),tile('2024 sites',matched.length,'Matched to SPARCS'),tile('Outside roster',fmt(all-sum(matched.map(x=>D.mix['2024'][x][0]))),'Of '+fmt(all)+' statewide stays'),tile('Filed reports',Object.keys(D.icr['2024']).length,D.excluded['2024']+' excluded in 2024'))+
- panel('How to read the Atlas',Object.values(D.dates).map(v=>note(esc(v))).join('')+note('PFI identifies a hospital site. An operating certificate and a Medicare CCN can each represent multiple sites. Discharge history follows current identifiers. Financial filings are left out for years in which a site’s current certificate did not cover it. A dash means missing or unavailable. Rates require a positive denominator. A hospital’s county describes its location.')+
+ panel('How to read Inside New York Hospitals',Object.values(D.dates).map(v=>note(esc(v))).join('')+note('PFI identifies a hospital site. An operating certificate and a Medicare CCN can each represent multiple sites. Discharge history follows current identifiers. Financial filings are left out for years in which a site’s current certificate did not cover it. A dash means missing or unavailable. Rates require a positive denominator. A hospital’s county describes its location.')+
  note('The NY ICR service margin divides income from service to patients by net patient service revenue. The length of stay statistic uses the first day reaching 50% of published discharges. The longest stays are grouped at 120 days.')+
  note('Release · '+esc(D.release))+
  `<a href="${legacy('hospital-peers.html')}">Open detailed peer tables and source notes →</a>`)+
@@ -452,7 +452,7 @@ function render(){
  const extra=entries.slice(4,7).map(navEntry).join('');
  $('nav').innerHTML=primary+'<span class="navwide">'+extra+'</span><details class="more"><summary>More</summary><div class="moremenu">'+entries.slice(4).concat([entries[1],entries[3]]).map(navEntry).join('')+'</div></details>';
  $('tray').textContent='Compare · '+tray.length;$('saved').textContent='Saved · '+watch.length;
- document.title=tabs[tab]+' · New York Hospital Atlas';
+ document.title=tabs[tab]+' · Inside New York Hospitals';
  $('main').innerHTML=pages[tab]()+ (D.parts?note('Counts of 1–10 are hidden in SPARCS volume and diagnosis tables. Additional payer cells may be hidden to prevent reconstruction. A dash also marks unavailable data.'):'');
 }
 function route(){
@@ -568,7 +568,7 @@ document.addEventListener('click',e=>{
  }else if(key==='brief'){
    const el=$('brief').cloneNode(true);
    el.querySelectorAll('details').forEach(d=>d.open=true);
-   download('NY-PFI-'+id+'.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(S[id].name)+'</title><style>'+document.querySelector('style').textContent+'</style><main class="wrap"><h1>New York Hospital Atlas</h1>'+el.innerHTML+'</main></html>','text/html');return;
+   download('NY-PFI-'+id+'.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(S[id].name)+'</title><style>'+document.querySelector('style').textContent+'</style><main class="wrap"><h1>Inside New York Hospitals</h1>'+el.innerHTML+'</main></html>','text/html');return;
  }
  shareFilters();
  const scroller=e.target.closest('.scroll'),pos=scroller?.scrollTop;

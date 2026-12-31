@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from . import state_update
-from .atlas_pages import dashboard, hfis, linked_pages, records, records_block
+from .atlas_pages import dashboard, hfis, linked_pages, records, records_block, renamed
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = 'f14778b0fc83c0294f7f52538ded038a501c2909'
@@ -20,7 +20,9 @@ LEGACY = ['hospital-compare.css', 'hospital-compare.js', 'hospital-data.js', 'ho
           'hospital-visuals.js']
 PUBLIC = ['atlas.html', 'data/hospitals', 'data/geography/county.json',
           'hospital-compare.html', 'hospital-systems.html', 'hospital-peers.html',
-          'hospital-scorecard.html', 'hospitals', *LEGACY]
+          'hospital-scorecard.html', 'hospitals', 'hospitals.js', *LEGACY]
+# Published files with no source here that show the site's name. Line endings stay as published.
+NAMED = ['hospital-peers.html', 'hospitals/index.html', 'hospitals.js']
 # Links to the Census Explorer home are expected to be absent from this hospital-only preview.
 OMITTED = {'', './', '../', 'index.html', '../index.html'}
 REFERENCE = re.compile(r'(?:src|href)="([^"]+)"')
@@ -100,6 +102,8 @@ def stage(repo, out, fetch=False, state=None, pages=PAGES):
         atlas.write_bytes(page.encode())
         for name, text in linked_pages(ROOT/'web', dest).items():
             (dest/name).write_bytes(text.replace('\r\n', '\n').encode())
+        for name in NAMED:
+            (dest/name).write_bytes(renamed((dest/name).read_bytes().decode()).encode())
         for name in ('atlas.html','models/index.html','intelligence/index.html',
                      'intelligence/ledger.html','intelligence/five-year.html'):
             if not (dest/name).is_file():

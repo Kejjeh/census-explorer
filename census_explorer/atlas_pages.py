@@ -9,8 +9,20 @@ from .atlas import encode, page, read, standalone, state_record
 from .config import CONFIG_DIR
 
 STATE_PINS = CONFIG_DIR / "state_retrieval.json"
+# What every page calls the site. File names, addresses and saved browser settings keep "atlas".
+NAME = "Inside New York Hospitals"
 # Atlas record field -> registry field, for what the state can change without a link review.
 IDENTITY = dict(address="address1", city="city", zip="zip5", opened="open_date", ownership="ownership")
+
+
+def renamed(html):
+    """A page kept from the published site, with the site's earlier name replaced by NAME.
+
+    Several pages have no source here, so a build from any published commit takes the name from this function.
+    """
+    for old in ("New York <br>Hospital Atlas", "New York Hospital Atlas", "Hospital Atlas"):
+        html = html.replace(old, "Inside New York <br>Hospitals" if "<br>" in old else NAME)
+    return html
 
 
 def records_block(html):
@@ -54,8 +66,10 @@ def dashboard(web, seed, state):
     """Build atlas.html from the current source around one set of verified records."""
     html = page(web, encode(seed), state)
     html = html.replace("<script>", "<script>" + (web / "atlas-pages.js").read_text("utf-8") + "\n", 1)
+    if html.count("<title>" + NAME) != 1:
+        raise ValueError("Unexpected title in atlas.html")
     html = html.replace("<noscript>", '<p class="lead" role="status">Loading verified hospital records…</p><noscript>')
-    return html.replace("<title>New York", '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>New York')
+    return html.replace("<title>" + NAME, '<meta name="description" content="Compare New York hospitals by discharge volume, payer mix, finances and quality. Explore county maps and download hospital briefs."><title>' + NAME)
 
 
 def linked_pages(web, site):
@@ -68,7 +82,7 @@ def linked_pages(web, site):
     digest = re.search(r'<meta name="comparison-digest" content="[0-9a-f]{64}">',
                        (site / "hospital-compare.html").read_text("utf-8"))[0]
     for name in ("hospital-compare", "hospital-scorecard", "hospital-systems"):
-        html = (site / (name + ".html")).read_text("utf-8").replace(links, "")
+        html = renamed((site / (name + ".html")).read_text("utf-8")).replace(links, "")
         if name == "hospital-systems":
             # The systems page adds up filings from the comparison catalog, so it checks that file too.
             if html.count("<title>") != 1:
@@ -120,11 +134,11 @@ def prepare(site, hcris, out):
         raise ValueError("Review model coverage and pin the new SPARCS checksum")
     for name in ("hospital-systems", "hospital-peers", "hospital-scorecard", "hospital-compare"):
         key = name + ".html"
-        old = changes.get(key) or (site / key).read_text("utf-8")
+        old = changes.get(key) or renamed((site / key).read_text("utf-8"))
         changes[key] = old.replace("</div></header>", '<a href="atlas.html">Dashboard</a></div></header>', 1)
         if old == changes[key]:
             raise ValueError(f"Missing navigation in {key}")
-    home = (site / "hospitals/index.html").read_text("utf-8")
+    home = renamed((site / "hospitals/index.html").read_text("utf-8"))
     marker = '<a class="primary" href="../hospital-peers.html#mapCard">'
     if marker not in home:
         raise ValueError("Unexpected directory layout")

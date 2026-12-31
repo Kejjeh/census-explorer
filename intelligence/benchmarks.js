@@ -58,7 +58,7 @@
           const [n,total,program]=rows[code];
           const sites=Object.values(data.sites).filter(s=>s.ccn===key);
           return `<tr class="${key===ccn?'bmActive':''}"><th scope="row">${esc(key)}${key===ccn?' · Selected':''}
-          <small>${sites.map(s=>esc(s.name)).join(' / ')||'Outside the Atlas crosswalk'}</small></th>
+          <small>${sites.map(s=>esc(s.name)).join(' / ')||'Outside the hospital crosswalk'}</small></th>
           <td>${n}</td><td>${money(total)}</td><td>${money(program)}</td></tr>`;
         }))}
       </details>`;

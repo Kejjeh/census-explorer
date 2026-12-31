@@ -83,10 +83,10 @@ function theme(){
   const scheme=['dk1','lt1','dk2','lt2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'];
   const font=k=>`<a:${k}Font><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:${k}Font>`;
   const fill='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
-  return `<a:theme xmlns:a="${ns}drawingml/2006/main" name="Atlas"><a:themeElements><a:clrScheme name="Atlas">`+
+  return `<a:theme xmlns:a="${ns}drawingml/2006/main" name="Inside New York Hospitals"><a:themeElements><a:clrScheme name="Inside New York Hospitals">`+
     scheme.map((s,i)=>`<a:${s}><a:srgbClr val="${palette[i]}"/></a:${s}>`).join('')+
-    `</a:clrScheme><a:fontScheme name="Atlas">${font('major')}${font('minor')}</a:fontScheme>
-    <a:fmtScheme name="Atlas"><a:fillStyleLst>${fill.repeat(3)}</a:fillStyleLst>
+    `</a:clrScheme><a:fontScheme name="Inside New York Hospitals">${font('major')}${font('minor')}</a:fontScheme>
+    <a:fmtScheme name="Inside New York Hospitals"><a:fillStyleLst>${fill.repeat(3)}</a:fillStyleLst>
     <a:lnStyleLst>${[12700,25400,38100].map(w=>`<a:ln w="${w}">${fill}<a:prstDash val="solid"/></a:ln>`).join('')}</a:lnStyleLst>
     <a:effectStyleLst>${'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)}</a:effectStyleLst>
     <a:bgFillStyleLst>${fill.repeat(3)}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;

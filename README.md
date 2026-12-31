@@ -1,6 +1,6 @@
 # Census Explorer
 
-## New York Hospital Atlas
+## Inside New York Hospitals
 
 **Start here for Codex and Claude Code** · [Clone, preview, rebuild and test](docs/platform/DEVELOPMENT.md).
 Use `review/atlas-workbench` for the hospital application. Run `python -B -m census_explorer.hospital_preview`

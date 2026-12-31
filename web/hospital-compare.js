@@ -668,7 +668,7 @@ function comparePage() {
   }
   function exportBrief(){
     const brief=makeBrief();if(!brief)return;
-    const doc=document.implementation.createHTMLDocument('New York Hospital Atlas · '+currentBrief.metric.label);
+    const doc=document.implementation.createHTMLDocument('Inside New York Hospitals · '+currentBrief.metric.label);
     doc.documentElement.lang='en';const charset=doc.createElement('meta');charset.setAttribute('charset','utf-8');
     const style=doc.createElement('style');style.textContent=briefCss;doc.head.prepend(charset);doc.head.append(style);
     doc.body.className='offline';doc.body.append(brief);

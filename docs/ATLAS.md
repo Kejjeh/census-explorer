@@ -1,4 +1,4 @@
-# New York Hospital Atlas workbench
+# Inside New York Hospitals workbench
 
 For a hospital preview from a normal GitHub clone, use [the development guide](platform/DEVELOPMENT.md). The workbench stages the reviewed Atlas from pinned Pages files. The [December generator archive](https://github.com/Kejjeh/census-explorer/tree/283395f9042519fd3936c778faf6c8516f23551a) preserves the original directory source and configuration. The instructions below cover a separate full Atlas rebuild requiring additional inputs.
 

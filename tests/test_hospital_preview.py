@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from census_explorer import hospital_preview as hp
-from census_explorer.atlas_pages import linked_pages
+from census_explorer.atlas_pages import linked_pages, renamed
 
 PAGES = ['hospital-compare.html', 'hospital-peers.html', 'hospital-scorecard.html', 'hospital-systems.html']
 
@@ -54,6 +54,31 @@ class LinkedPages(unittest.TestCase):
             self.assertEqual(linked_pages(hp.ROOT/'web', site), first)
 
 
+class SiteName(unittest.TestCase):
+    def test_earlier_name_is_replaced_once(self):
+        old = ('<title>New York Hospital Atlas</title><h1>New York <br>Hospital Atlas</h1><a href="atlas.html">'
+               'Hospital Atlas home</a><p>Every New York hospital</p>')
+        new = ('<title>Inside New York Hospitals</title><h1>Inside New York <br>Hospitals</h1><a href="atlas.html">'
+               'Inside New York Hospitals home</a><p>Every New York hospital</p>')
+        self.assertEqual(renamed(old), new)
+        self.assertEqual(renamed(new), new)
+
+    def test_no_source_page_shows_the_earlier_name(self):
+        for path in hp.git(hp.ROOT, 'ls-files', '-z', '--', 'web', 'intelligence', 'models').decode().split('\0'):
+            if path:
+                text = re.sub(r'(?m)^\s*//.*$', '', (hp.ROOT/path).read_text('utf8'))
+                self.assertIsNone(re.search(r'\bAtlas\b|hospital atlas', text), path)
+
+
+class ModelAssets(unittest.TestCase):
+    def test_model_lab_stamps_match_the_files(self):
+        # Model Lab stamps are the first eight digits of the Git blob ID. An old one serves a cached script.
+        html = (hp.ROOT/'models/index.html').read_text('utf8')
+        for name in ('app.js', 'style.css'):
+            raw = (hp.ROOT/'models'/name).read_bytes().replace(b'\r\n', b'\n')
+            self.assertIn(name+'?v='+hashlib.sha1(b'blob %d\0' % len(raw)+raw).hexdigest()[:8], html)
+
+
 class BuildTime(unittest.TestCase):
     def test_directory_build_time_is_utc(self):
         # A merge made on GitHub carries the author's own offset.
@@ -85,10 +110,13 @@ class PinnedPreview(unittest.TestCase):
             out = Path(tmp)/'stage'
             hp.stage(hp.ROOT, out)
             self.assertEqual(hp.missing_references(out), [])
+            for path in out.rglob('*'):
+                if path.suffix in {'.html', '.js'}:
+                    self.assertNotIn(b'hospital atlas', path.read_bytes().lower(), path.name)
             # These pages run workbench code. Their HTML only gains one script tag, and the systems page a digest.
             rebuilt = [f'hospital-{page}.{kind}' for page in ('compare', 'scorecard', 'systems') for kind in ('html', 'js')]
-            for name in PAGES+hp.LEGACY:
-                published = hp.git(hp.ROOT, 'show', hp.PAGES+':'+name)
+            for name in PAGES+hp.LEGACY+['hospitals/index.html', 'hospitals.js']:
+                published = renamed(hp.git(hp.ROOT, 'show', hp.PAGES+':'+name).decode()).encode()
                 staged = (out/name).read_bytes()
                 if name not in rebuilt:
                     self.assertEqual(staged, published, name)
