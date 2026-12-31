@@ -70,6 +70,15 @@ class SiteName(unittest.TestCase):
                 self.assertIsNone(re.search(r'\bAtlas\b|hospital atlas', text), path)
 
 
+class ModelAssets(unittest.TestCase):
+    def test_model_lab_stamps_match_the_files(self):
+        # Model Lab stamps are the first eight digits of the Git blob ID. An old one serves a cached script.
+        html = (hp.ROOT/'models/index.html').read_text('utf8')
+        for name in ('app.js', 'style.css'):
+            raw = (hp.ROOT/'models'/name).read_bytes().replace(b'\r\n', b'\n')
+            self.assertIn(name+'?v='+hashlib.sha1(b'blob %d\0' % len(raw)+raw).hexdigest()[:8], html)
+
+
 class BuildTime(unittest.TestCase):
     def test_directory_build_time_is_utc(self):
         # A merge made on GitHub carries the author's own offset.
