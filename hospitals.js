@@ -709,7 +709,7 @@ function createHospitalLayer() {
     section.innerHTML = `
       ${warn ? `<p class="hosp-fixture" role="alert">${hEsc(warn)}</p>` : ''}
       <div class="hosp-head">
-        ${reg.peer_dashboard ? '<p><a href="hospitals/">New York Hospital Atlas home</a></p>' : ''}
+        ${reg.peer_dashboard ? '<p><a href="hospitals/">Inside New York Hospitals home</a></p>' : ''}
         <h2 id="hosp-title" tabindex="-1">Hospitals${warn ? ' (synthetic test data)' : ''}</h2>
         <p class="muted tiny">${hEsc(reg.dates.nys)} ${hEsc(reg.dates.cms)} ${hEsc(reg.dates.acs)}</p>
         <p class="muted tiny">NYSDOH HFIS is the base directory: one entry per HFIS site (fac_id). CMS reporting entities are a separate list with their own counts.</p>

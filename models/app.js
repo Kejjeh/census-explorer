@@ -33,7 +33,7 @@ $('timeline').innerHTML=years.map(y=>`<div><b>${y}</b>${Array.from({length:13},(
 $('year').innerHTML=options(years.toReversed().map(y=>[y,y+(y===2024?' · Final':'')]),year);
 async function loadSource(){
   const response=await fetch('../atlas.html',{mode:'same-origin'});
-  if(!response.ok)throw Error('Could not read the Atlas directory.');
+  if(!response.ok)throw Error('Could not read the hospital directory.');
   const content=(await response.text()).match(/id="records">(.+?)<\/script>/s);
   if(!content)throw Error('Directory metadata unavailable.');
   const d=JSON.parse(content[1]),part=d.parts.mix;
@@ -68,7 +68,7 @@ function train(task){
 async function start(){
   const task=$('task').value;
   for(const id of ['run','task','year','site','share'])$(id).disabled=true;
-  $('status').textContent='Verifying the Atlas release…';
+  $('status').textContent='Verifying the data release…';
   $('progress').hidden=false;$('progress').querySelector('progress').value=0;
   $('analysis').hidden=true;
   try{
