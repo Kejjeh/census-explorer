@@ -6,7 +6,7 @@
   <meta name="referrer" content="same-origin">
   <title>Model lab · Inside New York Hospitals</title>
   <link rel="stylesheet" href="style.css?v=2760e6e1">
-  <script defer src="app.js?v=cbda4fe8"></script>
+  <script defer src="app.js?v=1b39efb8"></script>
 </head>
 <body>
 <a class="skip" href="#analysis">Skip to results</a>
@@ -30,7 +30,7 @@
    <section class="hero"><div><div class="kicker">Six annual tests &nbsp; / &nbsp; One benchmark</div>
     <h2>Can a model beat last year’s count?</h2>
     <p>Step back to 2018. Use three years of hospital history to estimate 2019 discharges. Advance a year, retrain, and repeat through 2024.</p>
-    <p class="muted">Run the test to load the Atlas directory and one verified statewide table. Models fit in your browser. Hospital and payer selections stay on this device unless you share a link.</p>
+    <p class="muted">Run the test to load the hospital directory and one verified statewide table. Models fit in your browser. Hospital and payer selections stay on this device unless you share a link.</p>
    </div>
    <div class="steps">
      <div class="kicker">How the test moves forward</div>
@@ -56,7 +56,7 @@
     <h3>What is being predicted?</h3>
     <p>Each example represents a hospital identifier and year. Volume models estimate the change relative to the prior year and convert it to whole stays, floored at zero. Risk models estimate the probability that stays fall at least 5%. The risk baseline is the observed event rate across training examples. The volume baseline carries last year’s count forward.</p>
     <h3>Who is included?</h3>
-    <p>Use the Atlas SPARCS inpatient series linked to current facilities. Each of the three previous years needs at least 500 all-payer discharges and 100 for the selected series. The latest prior year needs reportable shares for Medicaid, Medicare and commercial coverage. The Atlas masks small counts and complementary cells. Unavailable test outcomes are excluded from scoring. A hospital missing from the list may lack sufficient history.</p>
+    <p>Use the SPARCS inpatient series from Inside New York Hospitals, linked to current facilities. Each of the three previous years needs at least 500 all-payer discharges and 100 for the selected series. The latest prior year needs reportable shares for Medicaid, Medicare and commercial coverage. Inside New York Hospitals masks small counts and complementary cells. Unavailable test outcomes are excluded from scoring. A hospital missing from the list may lack sufficient history.</p>
     <p>Counts represent stays, including repeat stays. The current directory introduces survivorship bias. A new facility identifier, partial reporting or a merger can resemble a volume shock. Annual values use the current release and may include revisions unavailable in real time. The test assumes the previous year has been released by the prediction date.</p>
     <h3>How is the comparison kept fair?</h3>
     <p>Models train on outcomes from 2012 through the year immediately before each test. Each hospital-year has equal weight. All models use log prior volume, two lagged annual changes and the three prior payer shares. Payer models add their own log volume and two growth rates. Scaling uses training records only. Hospital ID, ownership, current beds and financial data are excluded.</p>

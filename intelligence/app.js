@@ -186,7 +186,7 @@ function serviceView(raw,ref){
 function methods(){
  return card('Sources and methods','What does each number cover?',
  `<div class="howto"><h3>December 2026 release</h3>
- <p>Release ${esc(data.release)}. These pages read the published Atlas directory and verify each linked table against a pinned checksum. The latest financial filings and SPARCS inpatient records here are 2024. The staffed-bed snapshot is dated ${esc(data.capacity.date)}.</p>
+ <p>Release ${esc(data.release)}. These pages read the published hospital directory and verify each linked table against a pinned checksum. The latest financial filings and SPARCS inpatient records here are 2024. The staffed-bed snapshot is dated ${esc(data.capacity.date)}.</p>
  <h3>Reporting scope</h3><p>A PFI identifies a hospital site. NY ICR financial statements cover an operating certificate. A Medicare cost report covers a provider number. These can each cover several campuses. The directory reflects current links, which can differ from historical ownership.</p>
  <h3>Support and commercial definitions</h3>
  <p>The broad proxy includes both indemnity categories, self-insured plans and HMO/PHSP Other. That last category can include public coverage. Narrow excludes it entirely. Separate Essential Plan reporting was optional in 2021 and required from 2022. SPARCS uses primary private insurance or Blue Cross/Blue Shield. Contracts use specific reviewed products.</p>

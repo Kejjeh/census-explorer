@@ -66,7 +66,8 @@ class SiteName(unittest.TestCase):
     def test_no_source_page_shows_the_earlier_name(self):
         for path in hp.git(hp.ROOT, 'ls-files', '-z', '--', 'web', 'intelligence', 'models').decode().split('\0'):
             if path:
-                self.assertNotIn(b'hospital atlas', (hp.ROOT/path).read_bytes().lower(), path)
+                text = re.sub(r'(?m)^\s*//.*$', '', (hp.ROOT/path).read_text('utf8'))
+                self.assertIsNone(re.search(r'\bAtlas\b|hospital atlas', text), path)
 
 
 class BuildTime(unittest.TestCase):

@@ -73,7 +73,7 @@ async function hydrateAtlas(data, readPart, keys=Object.keys(data.parts)) {
 
 async function readPublishedPart({file,sha256}) {
   const response=await fetch(file,{mode:'same-origin'});
-  if(!response.ok) throw Error('Missing Atlas file');
+  if(!response.ok) throw Error('Missing data file');
   const buf=await response.arrayBuffer();
   const actual=await crypto.subtle.digest('SHA-256',buf);
   const hex=Array.from(new Uint8Array(actual),v=>v.toString(16).padStart(2,'0')).join('');

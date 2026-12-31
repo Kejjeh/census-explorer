@@ -207,7 +207,7 @@
   }
   function csv(b,p,lever,rows,bands,manual=false){
     const cells=[
-      ['Atlas projection','Scenario only','Nominal USD','Mix and cost weights in percent','Signed service and support changes in millions'],
+      ['Inside New York Hospitals projection','Scenario only','Nominal USD','Mix and cost weights in percent','Signed service and support changes in millions'],
       ['release',b.release],['site',b.id],['certificate',b.cert],['source','NY ICR 2024, Exhibits 26/26A and 46'],
       ['sourceURL','https://health.data.ny.gov/d/whw3-ek2d'],['version',1],
       ['baseStart',b.account?.start],['baseEnd',b.account?.end],['year convention','ICR cycles'],

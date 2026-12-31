@@ -146,7 +146,7 @@ function competitorView(data,id,s,stats){
     ${select('rank','Rank by',[['overlap','Origin overlap'],['gain','Gains in loss areas']],s.rank)}</div>
     <p>Overlap measures how much of two hospitals’ origin profiles is shared across reportable ZIPs. In areas where the focus site lost share, the last two columns count where each peer gained share and estimate those gains in stays.</p>
     ${rows?table(['Hospital','Shared ZIPs','Overlap floor','Gains / paired','Gain effect'],rows):'<p class="muted">No overlapping sites have reportable counts.</p>'}
-    <small>Peer gains can coincide with focus-site declines for many reasons. They do not identify patients switching hospitals. Open any peer to compare in the original Atlas and load its reported years.</small></section>`;
+    <small>Peer gains can coincide with focus-site declines for many reasons. They do not identify patients switching hospitals. Open any peer to compare in the main dashboard and load its reported years.</small></section>`;
 }
 // Destination county, never a residential county inferred from ZIP or from an anchor.
 function countyFlows(data,plan){
