@@ -1,0 +1,19 @@
+name: New York rate source review
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/ny-rates.yml','census_explorer/rate_review.py','config/ny_rate*.json']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Check public New York payer source formats'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Review public data formats and availability without publishing files
+        run: python -B -m census_explorer.rate_review --fetch

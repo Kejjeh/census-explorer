@@ -1,0 +1,350 @@
+{
+ "release": "hospitals-20261212T234725+0000",
+ "reviewed": "2026-12-13",
+ "period": [
+  "2024-04-01",
+  "2025-03-31"
+ ],
+ "inpatientSnapshot": "2024-10-01",
+ "sources": {
+  "outpatient": "https://healthweb-back.health.ny.gov/health_care/medicaid/rates/updates/2024/medicaid_hmo_safety_net_rate_add-ons_apr2024-mar2025.htm",
+  "visits": "https://www.health.ny.gov/health_care/medicaid/rates/updates/2024/docs/2024-09-20_hp_ltr.pdf",
+  "inpatient": "https://healthweb-back.health.ny.gov/facilities/hospital/reimbursement/apr-drg/rates/ffs/2024/10-01/pub_ip_mmc_oct2024.pdf",
+  "rules": "https://www.health.ny.gov/facilities/hospital/reimbursement/apr-drg/letters/2024/docs/2024-09-20_health_plan_letter-apr.pdf",
+  "safety25": "https://healthweb-back.health.ny.gov/health_care/medicaid/rates/updates/2025/2025-10-16_safety_net_ltr.htm",
+  "acr25": "https://healthweb-back.health.ny.gov/health_care/medicaid/rates/updates/2026/acr_nyc_hh_add-ons.htm"
+ },
+ "fields": [
+  "source label",
+  "clinic per visit",
+  "surgery per visit",
+  "emergency per visit",
+  "acute per discharge",
+  "exempt psychiatry per day"
+ ],
+ "schedule": {
+  "1401002": [
+   "John R Oishei Childrens Hosp",
+   112,
+   844,
+   141,
+   8416,
+   0
+  ],
+  "3102000": [
+   "Niagara Falls Medical Center",
+   225,
+   1687,
+   281,
+   10520,
+   1800
+  ],
+  "3121001": [
+   "Mount St Mary's Hospital",
+   225,
+   1687,
+   281,
+   10520,
+   0
+  ],
+  "3301008": [
+   "Crouse Hospital",
+   112,
+   844,
+   141,
+   8416,
+   0
+  ],
+  "5903001": [
+   "Montefiore Mount Vernon Hospital",
+   225,
+   1687,
+   281,
+   10520,
+   1800
+  ],
+  "5907001": [
+   "St Johns Riverside Hospital",
+   225,
+   1687,
+   281,
+   10520,
+   0
+  ],
+  "5907002": [
+   "St Josephs Medical Center",
+   225,
+   1687,
+   281,
+   10520,
+   1800
+  ],
+  "7000001": [
+   "Bronxcare Hospital Center",
+   112,
+   844,
+   141,
+   8416,
+   1440
+  ],
+  "7000006": [
+   "Montefiore Medical Center",
+   112,
+   844,
+   141,
+   8416,
+   1440
+  ],
+  "7000014": [
+   "SBH Health System",
+   337,
+   1687,
+   422,
+   12624,
+   2160
+  ],
+  "7001002": [
+   "Brookdale Hospital Medical Center",
+   337,
+   1687,
+   422,
+   12624,
+   2160
+  ],
+  "7001003": [
+   "Brooklyn Hospital Center",
+   225,
+   1687,
+   281,
+   10520,
+   0
+  ],
+  "7001020": [
+   "Maimonides Medical Center",
+   337,
+   1687,
+   422,
+   12624,
+   2160
+  ],
+  "7001024": [
+   "St Johns Episcopal Hospital So Shore",
+   337,
+   1687,
+   422,
+   12624,
+   2160
+  ],
+  "7001035": [
+   "Wyckoff Heights Medical Center",
+   225,
+   1687,
+   281,
+   10520,
+   0
+  ],
+  "7003001": [
+   "Flushing Hospital Medical Center",
+   337,
+   1687,
+   422,
+   12624,
+   0
+  ],
+  "7003003": [
+   "Jamaica Hospital Medical Center",
+   225,
+   1687,
+   281,
+   10520,
+   1800
+  ],
+  "7004010": [
+   "Richmond University Medical Center",
+   225,
+   1687,
+   281,
+   10520,
+   1800
+  ],
+  "0602001": [
+   "UPMC Chautauqua at WCA",
+   225,
+   1687,
+   281,
+   10520,
+   1800
+  ]
+ },
+ "sha256": {
+  "op24": "855a7f323e214efff6f0eae41864ba1528de0cf3a9ba5a093156ac5bba25d183",
+  "op25": "5a6e5e5ca0a994e1759e609b96a4f17072233c81516a89206f6e0c0f1f746ac1",
+  "hh25": "188655e6367412a8f05732bdfc32bdcd5a598baa7e2008045f4aece9a8e17df9",
+  "ip24": "5db82759037c3352e8e2ce30f6e44c4e8453f79713c76c4f62bee29abc8b85b2"
+ },
+ "outpatientPeriod2": [
+  "2025-04-01",
+  "2026-03-31"
+ ],
+ "safety25": {
+  "1401002": [
+   118,
+   886,
+   148
+  ],
+  "3102000": [
+   236,
+   1772,
+   296
+  ],
+  "3121001": [
+   236,
+   1772,
+   296
+  ],
+  "3301008": [
+   118,
+   886,
+   148
+  ],
+  "5903001": [
+   236,
+   1772,
+   296
+  ],
+  "5907001": [
+   236,
+   1772,
+   296
+  ],
+  "5907002": [
+   236,
+   1772,
+   296
+  ],
+  "7000001": [
+   118,
+   886,
+   148
+  ],
+  "7000006": [
+   118,
+   886,
+   148
+  ],
+  "7000014": [
+   354,
+   2658,
+   444
+  ],
+  "7001002": [
+   354,
+   2658,
+   444
+  ],
+  "7001003": [
+   236,
+   1772,
+   296
+  ],
+  "7001020": [
+   354,
+   2658,
+   444
+  ],
+  "7001024": [
+   354,
+   2658,
+   444
+  ],
+  "7001035": [
+   236,
+   1772,
+   296
+  ],
+  "7003001": [
+   354,
+   2658,
+   444
+  ],
+  "7003003": [
+   236,
+   1772,
+   296
+  ],
+  "7004010": [
+   236,
+   1772,
+   296
+  ],
+  "0602001": [
+   236,
+   1772,
+   296
+  ]
+ },
+ "acr25": {
+  "7000002": [
+   620,
+   6706,
+   1375
+  ],
+  "7000008": [
+   620,
+   6706,
+   1375
+  ],
+  "7001009": [
+   620,
+   6706,
+   1375
+  ],
+  "7001016": [
+   620,
+   6706,
+   1375
+  ],
+  "7001045": [
+   620,
+   6706,
+   1375
+  ],
+  "7002001": [
+   620,
+   6706,
+   1375
+  ],
+  "7002009": [
+   620,
+   6706,
+   1375
+  ],
+  "7002021": [
+   620,
+   6706,
+   1375
+  ],
+  "7003000": [
+   620,
+   6706,
+   1375
+  ],
+  "7003007": [
+   620,
+   6706,
+   1375
+  ]
+ },
+ "namedPFI": {
+  "7000002": "1165",
+  "7000008": "1172",
+  "7001009": "1294",
+  "7001016": "1301",
+  "7001045": "1692",
+  "7002001": "1438",
+  "7002009": "1445",
+  "7002021": "1454",
+  "7003000": "1626",
+  "7003007": "1633"
+ }
+}

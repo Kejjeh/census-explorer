@@ -1,0 +1,31 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('../intelligence/funding.js');
+const {stress}=globalThis.AtlasFunding;
+const pack=require('../intelligence/funding.json');
+const accounts=require('../intelligence/accounts.json').byCert;
+let eligible=0;
+for(const [cert,base] of Object.entries(accounts)){
+  const history=pack.history[cert],latest=history.at(-1);
+  assert.equal(latest[0],2024);
+  assert.equal(latest[4]['90']??null,base.grants);
+  const neutral=stress(history,base,2024,0);
+  if(latest[4].scope)assert.equal(neutral,null);
+  if(!neutral)continue;
+  eligible++;
+  assert.equal(neutral.net,base.net);
+  assert.equal(neutral.result,base.result);
+  const half=stress(history,base,2024,50);
+  assert.equal(half.loss,neutral.exposed/2);
+  assert.equal(half.net-base.expense,half.result);
+  assert.equal(half.margin,half.result/half.net);
+}
+const sbh=pack.history['7000014H'],base=accounts['7000014H'];
+assert.equal(stress(sbh,base,2024,100).loss,12078330+10419415);
+assert.equal(stress(sbh.slice(-2),base,2024,100),null);
+assert.equal(stress(sbh,base,2024,101),null);
+assert.equal(stress(sbh,{...base,result:0},2024,20),null);
+const scenario=[[2022,4,8,50,{}],[2023,1,null,50,{}],[2024,10,9,50,{'90':11}]];
+assert.equal(stress(scenario,base,2024,50).loss,5);
+assert.equal(stress(scenario,{net:10,expense:3,result:7},2024,100),null);
+console.log('Verified 127 funding ledgers. Repeated pool scenarios available for',eligible);

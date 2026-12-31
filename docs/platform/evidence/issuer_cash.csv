@@ -1,0 +1,14 @@
+id,entity,fac,unit,cash_page,cash,cfo_page,cfo,capex_page,capex,principal_page,principal_scope,y2026,y2027,y2028,y2029,y2030
+obh,One Brooklyn Health System,430514,1000,6,130041,9,16425,9,54841,27,Long-term debt,527,630,630,145560,630
+jam,Jamaica Hospital,424316,1000,7,6073,9,-621,9,44189,26,Debt with finance leases. 2030 grouped into thereafter.,7398,16421,6349,11349,
+flu,Flushing Hospital Medical Center,424664,1000,7,33688,9,-62011,9,14385,20,Debt with finance leases,2045,1724,1139,966,33
+cro,Crouse Health System and Affiliates,429290,1,6,67484483,9,54891005,9,31860288,24,Long-term obligations. Pension settlement separate.,1494749,1593591,1697997,1812990,1520000
+wyc,Wyckoff Heights Medical Center,431830,1000,7,14867,9,6913,9,25908,28,Debt schedule excludes separate lease obligations,57166,401,213,144,3238
+ehs,Episcopal Health Services,429744,1000,6,48317,10,58172,10,32624,30,Main debt only. Separate tax credit debt. Cash via OCR.,3788,3878,3973,4074,2495
+sbh,St. Barnabas Hospital,421450,1000,6,94127,9,37881,9,18686,30,Long-term debt,1692,1782,1876,1976,2082
+bronx,BronxCare Health System,423735,1,5,464945832,9,-17747760,10,37822763,30,Long-term debt,2284142,15315257,48244,52083,56227
+bk,Brooklyn Health Inc.,429954,1000,6,3519,9,-5201,9,5304,22,Debt and finance leases. No separate 2030 amount.,6436,2523,10024,50,
+nyp,NewYork-Presbyterian,422561,1000,6,887215,10,1144359,10,864800,39,Debt excluding finance leases,9183,9269,9360,35217,192571
+mai,Maimonides Medical Center,418725,1000,6,120128,8,-114386,8,98137,22,Debt and finance leases excluding unsecured loan,12814,11420,11271,10574,10932
+chs,Catholic Health System Inc. and Subsidiaries,428515,1000,5,153166,8,41851,8,60864,30,Long-term amortization including finance leases,17763,13626,11488,10800,9970
+kal,Kaleida Health,431619,1000,15,52709,19,-64135,,,41,Debt and finance leases. Capital spending unverified.,29707,23691,24479,25392,27243

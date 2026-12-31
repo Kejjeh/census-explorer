@@ -1,0 +1,107 @@
+{
+  "2010": {
+    "bytes": 3380105,
+    "file": "2010-dictionary.zip",
+    "sha256": "dbcd7e6d6ba4c6340c54d927dce6a4a3bf4e8ec850175ca06253c08a75701d39",
+    "url": "https://health.data.ny.gov/api/views/j5hh-bsea/files/281-bWukxjQMVNkn3Oako79OjshQF1ygYlPAinVwHTk?download=true",
+    "cached_utc": "2026-12-13T00:28:52.416337+00:00"
+  },
+  "2011": {
+    "bytes": 3694306,
+    "file": "2011-dictionary.zip",
+    "sha256": "c6340c762c26f54bfd890421587f6d1ea3d6c23fd7acaa89bab0cd72f6b762ae",
+    "url": "https://health.data.ny.gov/api/views/nnxj-wfzg/files/361a2b30-69d9-40ab-893f-0b3b10c53a41?download=true",
+    "cached_utc": "2026-12-13T00:28:53.031468+00:00"
+  },
+  "2012": {
+    "bytes": 3693660,
+    "file": "2012-dictionary.zip",
+    "sha256": "aaf60b95ec72ff74b794a6d8f11b71388d0fbc8a5f03b730ceb18aae462e1f0a",
+    "url": "https://health.data.ny.gov/api/views/rrp4-73x9/files/f6a81456-69f9-4f90-b6fc-594673f1ea96?download=true",
+    "cached_utc": "2026-12-13T00:28:56.321910+00:00"
+  },
+  "2013": {
+    "bytes": 3694937,
+    "file": "2013-dictionary.zip",
+    "sha256": "3bdfced62bb6a3c9283913ff878a84a912b280a9ee6ecf1293103c30cef71fc8",
+    "url": "https://health.data.ny.gov/api/views/x984-gges/files/ab7b5986-500d-45d5-9a99-8cb358ffed64?download=true",
+    "cached_utc": "2026-12-13T00:28:57.624267+00:00"
+  },
+  "2014": {
+    "bytes": 3695056,
+    "file": "2014-dictionary.zip",
+    "sha256": "c71333f1288d00ee2ce8f01a1bd43c5ee193314186a6d0f4a11e9dea57cb48f2",
+    "url": "https://health.data.ny.gov/api/views/vgkh-fzcx/files/436ac4d0-42bb-44b0-af26-d0fa0ebe3a5f?download=true",
+    "cached_utc": "2026-12-13T00:29:02.164735+00:00"
+  },
+  "2015": {
+    "bytes": 3695078,
+    "file": "2015-dictionary.zip",
+    "sha256": "c1843e352a254a9f75d020dc09bfe4f1a46bb1dd55c8a05a971d68fd06869058",
+    "url": "https://health.data.ny.gov/api/views/aavy-wvp4/files/0f6d1114-c4f2-4140-8f9d-9b4c558a2969?download=true",
+    "cached_utc": "2026-12-13T00:29:00.696974+00:00"
+  },
+  "2016": {
+    "bytes": 3699861,
+    "file": "2016-dictionary.zip",
+    "sha256": "d0d3d5929417aa7bd9f37dc7f535abf1d1ed4db8e44808aef08548e40ffb1ce8",
+    "url": "https://health.data.ny.gov/api/views/qitt-4j5b/files/2b3e74d3-ac6d-47ab-846d-57b2f8d31237?download=true",
+    "cached_utc": "2026-12-13T00:28:55.013290+00:00"
+  },
+  "2017": {
+    "bytes": 3713287,
+    "file": "2017-dictionary.zip",
+    "sha256": "b9acc9601bc0377aa23b6c284f1cf1a5cfa1391edfe81270e807079c0a94e82b",
+    "url": "https://health.data.ny.gov/api/views/ry5a-hbaa/files/b4f7e359-8373-4347-ab8e-6f689606fbfb?download=true",
+    "cached_utc": "2026-12-13T00:29:02.671299+00:00"
+  },
+  "2018": {
+    "bytes": 3708970,
+    "file": "2018-dictionary.zip",
+    "sha256": "ae79c8011c4607642755c3b521565c12ab8e4138ac72acbbe4f0c2fe383ff1b4",
+    "url": "https://health.data.ny.gov/api/views/c3fj-vbca/files/98240c52-dc16-4cec-a437-96ec616150fb?download=true",
+    "cached_utc": "2026-12-13T00:29:08.123761+00:00"
+  },
+  "2019": {
+    "bytes": 3729663,
+    "file": "2019-dictionary.zip",
+    "sha256": "13082b8b3c83c8e0c2f60061bc594d32d87c61bea88bc7dde3e22a6c7b9686da",
+    "url": "https://health.data.ny.gov/api/views/hbbs-vpi2/files/9a076b5e-4dc3-414b-b629-cec8b9b8f7c5?download=true",
+    "cached_utc": "2026-12-13T00:29:01.340594+00:00"
+  },
+  "2020": {
+    "bytes": 3791076,
+    "file": "2020-dictionary.zip",
+    "sha256": "e6b72407f12e290ec05913db5a3cc85540d23e8a63caa5bac47867eeba9dc1f5",
+    "url": "https://health.data.ny.gov/api/views/s9rf-bq3n/files/7aa10343-5362-4ad7-b6d7-ccdd0f6afc4b?download=true",
+    "cached_utc": "2026-12-13T00:29:03.756244+00:00"
+  },
+  "2021": {
+    "bytes": 3791061,
+    "file": "2021-dictionary.zip",
+    "sha256": "f5c2460b12d17450678c5609395bbff0497cb8f8471a0f9c9154b6f47aba3a91",
+    "url": "https://health.data.ny.gov/api/views/3ngu-ihm3/files/3c8903fd-6cbe-4741-8898-bdb3047746d6?download=true",
+    "cached_utc": "2026-12-13T00:29:05.172579+00:00"
+  },
+  "2022": {
+    "bytes": 3807242,
+    "file": "2022-dictionary.zip",
+    "sha256": "01246fa7e37449bd33b64f6a51d7fa51b2645897555f89257eddeee4477a86e6",
+    "url": "https://health.data.ny.gov/api/views/buec-cu46/files/fe474e38-ce42-4e73-9f7e-0aa9fb78eb7a?download=true",
+    "cached_utc": "2026-12-13T00:29:07.222764+00:00"
+  },
+  "2023": {
+    "bytes": 3812321,
+    "file": "2023-dictionary.zip",
+    "sha256": "4c542a69107631c9262d75c53097c6b882a4ca0a68b9d32bb1908c72cb76beee",
+    "url": "https://health.data.ny.gov/api/views/779r-bx9s/files/7b784084-83de-4039-87ce-4c7457fb63c7?download=true",
+    "cached_utc": "2026-12-13T00:29:02.933841+00:00"
+  },
+  "2024": {
+    "bytes": 3836499,
+    "file": "2024-dictionary.zip",
+    "sha256": "407ed67c235aef2363808bcc4661b1de876fd0b78df9c687ccc620ddeedf3fab",
+    "url": "https://health.data.ny.gov/api/views/whw3-ek2d/files/1dbb43e3-c7cd-42f3-a24d-ff3570e025cc?download=true",
+    "cached_utc": "2026-12-13T00:29:09.730052+00:00"
+  }
+}

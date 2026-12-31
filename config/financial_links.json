@@ -1,0 +1,356 @@
+{
+  "about": "Reviewed site-to-filing evidence for NY ICR financial joins. The current HFIS operating certificate is applied only to years in which no other evidence shows the site reported elsewhere. Every rule below was checked by hand against the pinned filings; census_explorer.financial_links fails if the pinned data stop matching.",
+  "pages": "f14778b0fc83c0294f7f52538ded038a501c2909",
+  "release": "hospitals-20261212T234725+0000",
+  "reviewed": "2026-12-15",
+  "separate": [
+    {
+      "pfi": "1324",
+      "filing": "7001041H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "Own ICR filing every year (Beth Israel Kings Highway Division, then Mount Sinai Beth Israel Brooklyn, then Mount Sinai Brooklyn). 7002002H filings are Mount Sinai Beth Israel in Manhattan."
+    },
+    {
+      "pfi": "208",
+      "filing": "1401002H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "Own ICR filing every year (Kaleida Health Women and Children's Hospital, then John R Oishei Children's Hospital). NY Medicaid rate schedules for code 1401002 name Golisano Childrens Hospital of Buffalo (rate00, rate01)."
+    },
+    {
+      "pfi": "896",
+      "filing": "5149001H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "Own ICR filing every year as St Charles Hospital."
+    },
+    {
+      "pfi": "704",
+      "filing": "3529000H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "Own ICR filing every year as St Anthony Community Hospital."
+    },
+    {
+      "pfi": "708",
+      "filing": "3535001H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "Own ICR filing every year as Bon Secours Community Hospital, the Port Jervis hospital."
+    },
+    {
+      "pfi": "779",
+      "filing": "4329000H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "Own ICR filing every year as Good Samaritan Hospital of Suffern."
+    },
+    {
+      "pfi": "989",
+      "filing": "5501000H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "HealthAlliance Mary's Avenue campus files its own ICR every year."
+    },
+    {
+      "pfi": "989",
+      "filing": "5501001H",
+      "first": 2010,
+      "last": 2020,
+      "evidence": "Kingston Hospital, the HealthAlliance Broadway campus, filed its own ICR through 2020."
+    },
+    {
+      "pfi": "885",
+      "filing": "5123000H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "Own ICR filing every year as Long Island Community Hospital, now NYU Langone Hospital - Suffolk."
+    },
+    {
+      "pfi": "15684",
+      "filing": "4401000H",
+      "first": 2010,
+      "last": 2024,
+      "evidence": "Own ICR filing every year as Claxton-Hepburn Medical Center. The 2238700C filing is Carthage Area Hospital."
+    },
+    {
+      "pfi": "1186",
+      "filing": "7000024H",
+      "first": 2010,
+      "last": 2021,
+      "evidence": "Own ICR filing through 2021 as North Central Bronx Hospital."
+    },
+    {
+      "pfi": "1306",
+      "filing": "7001021H",
+      "first": 2010,
+      "last": 2022,
+      "evidence": "Own ICR filing through 2022 as New York Methodist, then NewYork-Presbyterian Brooklyn Methodist."
+    },
+    {
+      "pfi": "1309",
+      "filing": "7001046H",
+      "first": 2010,
+      "last": 2020,
+      "evidence": "Own ICR filing through 2020 as Interfaith Medical Center."
+    },
+    {
+      "pfi": "1315",
+      "filing": "7001033H",
+      "first": 2010,
+      "last": 2020,
+      "evidence": "Own ICR filing through 2020 as Kingsbrook Jewish Medical Center."
+    },
+    {
+      "pfi": "4",
+      "filing": "0101003H",
+      "first": 2010,
+      "last": 2020,
+      "evidence": "Own ICR filing through 2020 as Memorial Hospital of Albany, then Samaritan Hospital - Albany Memorial Campus."
+    },
+    {
+      "pfi": "2",
+      "filing": "0101005H",
+      "first": 2010,
+      "last": 2010,
+      "evidence": "Own ICR filing in 2010 as Albany Medical Center South Clinical Campus."
+    },
+    {
+      "pfi": "118",
+      "filing": "0701001H",
+      "first": 2010,
+      "last": 2019,
+      "evidence": "Own ICR filing through 2019 as St Josephs Hospital of Elmira."
+    },
+    {
+      "pfi": "180",
+      "filing": "1302000H",
+      "first": 2010,
+      "last": 2014,
+      "evidence": "Own ICR filing through 2014 as St Francis Hospital of Poughkeepsie, now the Mid-Hudson Valley Division."
+    },
+    {
+      "pfi": "309",
+      "filing": "1564701H",
+      "first": 2010,
+      "last": 2018,
+      "evidence": "Own ICR filing through 2018 as Moses-Ludington Hospital."
+    },
+    {
+      "pfi": "511",
+      "filing": "2908000H",
+      "first": 2010,
+      "last": 2018,
+      "evidence": "Own ICR filing through 2018 as Winthrop-University Hospital, now NYU Langone Hospital-Long Island."
+    },
+    {
+      "pfi": "518",
+      "filing": "2910000H",
+      "first": 2010,
+      "last": 2015,
+      "evidence": "Own ICR filing through 2015 as Franklin Hospital, now Long Island Jewish Valley Stream."
+    },
+    {
+      "pfi": "628",
+      "filing": "3301000H",
+      "first": 2010,
+      "last": 2010,
+      "evidence": "Own ICR filing in 2010 as Community-General Hospital of Greater Syracuse."
+    },
+    {
+      "pfi": "889",
+      "filing": "5126000H",
+      "first": 2010,
+      "last": 2017,
+      "evidence": "Own ICR filing through 2017 as Southampton Hospital."
+    },
+    {
+      "pfi": "891",
+      "filing": "5127000H",
+      "first": 2010,
+      "last": 2019,
+      "evidence": "Own ICR filing through 2019 as Eastern Long Island Hospital."
+    },
+    {
+      "pfi": "1122",
+      "filing": "5922000H",
+      "first": 2010,
+      "last": 2018,
+      "evidence": "Own ICR filing through 2018 as NewYork-Presbyterian/Lawrence Hospital, now NewYork-Presbyterian Westchester."
+    },
+    {
+      "pfi": "1185",
+      "filing": "7000025H",
+      "first": 2010,
+      "last": 2011,
+      "evidence": "Own ICR filing through 2011 as New York Westchester Square Medical Center."
+    },
+    {
+      "pfi": "1304",
+      "filing": "7001019H",
+      "first": 2010,
+      "last": 2015,
+      "evidence": "Own ICR filing through 2015 as Lutheran Medical Center, now NYU Langone Hospital-Brooklyn."
+    },
+    {
+      "pfi": "1437",
+      "filing": "7002000H",
+      "first": 2010,
+      "last": 2013,
+      "evidence": "Own ICR filing through 2013 as New York Downtown Hospital, now NewYork-Presbyterian/Lower Manhattan."
+    },
+    {
+      "pfi": "1638",
+      "filing": "7003013H",
+      "first": 2010,
+      "last": 2015,
+      "evidence": "Own ICR filing through 2015 as Forest Hills Hospital."
+    },
+    {
+      "pfi": "1639",
+      "filing": "7003015H",
+      "first": 2010,
+      "last": 2014,
+      "evidence": "Own ICR filing through 2014 as Mount Sinai Hospital of Queens."
+    },
+    {
+      "pfi": "8554",
+      "filing": "1227001H",
+      "first": 2010,
+      "last": 2017,
+      "evidence": "Own ICR filing through 2017 as Tri Town Regional Healthcare."
+    }
+  ],
+  "filer": [
+    {
+      "certificate": "7002002H",
+      "filer": [
+        "BETH ISRAEL MEDICAL CENTER",
+        "MOUNT SINAI BETH ISRAEL"
+      ],
+      "pfi": [
+        "15437"
+      ],
+      "evidence": "Every 7002002H filing names Mount Sinai Beth Israel, a Manhattan hospital that is not a current directory site. The Behavioral Health Center opened 2023-06-27 and is a small part of that filing. Withheld until the owner decides how to present it."
+    },
+    {
+      "certificate": "3202003H",
+      "filer": [
+        "FAXTON-ST LUKES HEALTHCARE"
+      ],
+      "pfi": [
+        "15478"
+      ],
+      "evidence": "Wynn Hospital opened 2023-10-29. 3202003H filings through 2023 are Faxton-St Luke's Healthcare, and St Elizabeth Medical Center filed separately as 3202002H through 2023."
+    }
+  ],
+  "same_site_other_certificate": [
+    {
+      "pfi": "111",
+      "filing": "0632000H",
+      "note": "Westfield Memorial reports as 0632000H. The directory certificate is 0632001E. Not linked."
+    },
+    {
+      "pfi": "873",
+      "filing": "5022000H",
+      "note": "Ira Davenport reports as 5022000H. The directory certificate is 5022001E. Not linked."
+    },
+    {
+      "pfi": "817",
+      "filing": "4458701H",
+      "note": "Clifton-Fine reports as 4458701H. The directory certificate is 4458001E. Not linked."
+    },
+    {
+      "pfi": "15485",
+      "filing": "1624000H",
+      "note": "Alice Hyde earlier reported as 1624000H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "379",
+      "filing": "2238001H",
+      "note": "Carthage Area Hospital earlier reported as 2238001H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "383",
+      "filing": "2424000H",
+      "note": "Lewis County General earlier reported as 2424000H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "401",
+      "filing": "2625000H",
+      "note": "Community Memorial earlier reported as 2625000H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "718",
+      "filing": "3622000H",
+      "note": "Medina Memorial earlier reported as 3622000H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "804",
+      "filing": "4402000H",
+      "note": "Massena Memorial earlier reported as 4402000H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "804",
+      "filing": "4402001H",
+      "note": "Massena Hospital earlier reported as 4402001H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "812",
+      "filing": "4423000H",
+      "note": "Edward John Noble Hospital of Gouverneur earlier reported as 4423000H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "817",
+      "filing": "4458700H",
+      "note": "Clifton-Fine earlier reported as 4458700H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "10216",
+      "filing": "4720001H",
+      "note": "Cobleskill Regional earlier reported as 4720001H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "15620",
+      "filing": "6027000H",
+      "note": "Wyoming County Community Hospital earlier reported as 6027000H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "1061",
+      "filing": "5903000H",
+      "note": "Mount Vernon Hospital earlier reported as 5903000H. The current certificate has no filing in those years. Not linked."
+    },
+    {
+      "pfi": "1072",
+      "filing": "5904000H",
+      "note": "Sound Shore Medical Center earlier reported as 5904000H. The current certificate has no filing in those years. Not linked."
+    }
+  ],
+  "outside_directory": {
+    "7002031H": "Rockefeller University Hospital",
+    "1499000H": "Bry-Lin Hospital",
+    "4599001H": "Four Winds of Saratoga",
+    "5120000H": "Brunswick Hospital Center",
+    "5199001H": "South Oaks Hospital",
+    "5999000H": "Four Winds Hospital",
+    "7002043H": "Gracie Square Hospital"
+  },
+  "closed": {
+    "0427000H": "TLC Health Network",
+    "2701006H": "Monroe Community Hospital",
+    "2728001H": "Lakeside Memorial Hospital",
+    "2902000H": "Long Beach Medical Center",
+    "3101000H": "Eastern Niagara Hospital",
+    "3202002H": "St Elizabeth Medical Center",
+    "4102003H": "St Mary's Hospital (Troy)",
+    "4102004H": "Burdett Care Center",
+    "4353000H": "Summit Park Hospital",
+    "5999002H": "Rye Psychiatric Hospital Center",
+    "7001017H": "Long Island College Hospital",
+    "7002051H": "Coler Memorial Hospital",
+    "7003006H": "Peninsula Hospital Center",
+    "7099002H": "Holliswood Hospital"
+  },
+  "closed_note": "Filers with no current directory site. They stay in statewide certificate totals and are never assigned to a site."
+}

@@ -1,0 +1,100 @@
+{
+  "2011": {
+    "sha256": "cf893221cd007bc488dd7b99061290df7585eaebe92630c8929715f29d779086",
+    "bytes": 4151511,
+    "national_rows": 6152,
+    "rows": 218,
+    "ccn_count": 218
+  },
+  "2012": {
+    "sha256": "d15d3af87c702d11c6e627005294f6e517719a4ef38809336873178c9c6da456",
+    "bytes": 4203668,
+    "national_rows": 6227,
+    "rows": 217,
+    "ccn_count": 216
+  },
+  "2013": {
+    "sha256": "33d5a9c50c41e378750066b7b7992fb8f017a525a753921c9b8a03ffc5208685",
+    "bytes": 4241430,
+    "national_rows": 6248,
+    "rows": 219,
+    "ccn_count": 214
+  },
+  "2014": {
+    "sha256": "7ef533424449ea46329b5f4ba18da112254b6fa83ee0d8b60c8563c6ccf078be",
+    "bytes": 4245527,
+    "national_rows": 6250,
+    "rows": 212,
+    "ccn_count": 212
+  },
+  "2015": {
+    "sha256": "769cbc20bfd7804c8b27918ad7bbeb6e6507b20612a03e437de757c3e8b0e5b9",
+    "bytes": 4241420,
+    "national_rows": 6258,
+    "rows": 216,
+    "ccn_count": 210
+  },
+  "2016": {
+    "sha256": "525baaaf2d01115bc19fa0971f73110cb70f1d71bce8f32cdb063ab4de14af8a",
+    "bytes": 4207542,
+    "national_rows": 6211,
+    "rows": 207,
+    "ccn_count": 205
+  },
+  "2017": {
+    "sha256": "405888ab4b9e19c0e2597b59f024f0cbaddaa0d0432682ddafbfb8493760df97",
+    "bytes": 4175965,
+    "national_rows": 6175,
+    "rows": 206,
+    "ccn_count": 205
+  },
+  "2018": {
+    "sha256": "784e2f27f5ff126235c36576d2a838f8752437c5edcff7c90dda62dc59f69195",
+    "bytes": 4175984,
+    "national_rows": 6161,
+    "rows": 203,
+    "ccn_count": 203
+  },
+  "2019": {
+    "sha256": "26be9187e5acbfbd867ebfd863f842a22bacd6fe423a1088f252dcdbfe797ffb",
+    "bytes": 4159341,
+    "national_rows": 6125,
+    "rows": 201,
+    "ccn_count": 198
+  },
+  "2020": {
+    "sha256": "1c9eb532587ed02e4703a1bf954900dc2e886132419ec722fb101919a3680883",
+    "bytes": 4127703,
+    "national_rows": 6060,
+    "rows": 197,
+    "ccn_count": 195
+  },
+  "2021": {
+    "sha256": "9ad1c3655dab084e7c9666c2103aba6422f555b5acb1e860d5c80a572acfb6af",
+    "bytes": 4133308,
+    "national_rows": 6058,
+    "rows": 190,
+    "ccn_count": 190
+  },
+  "2022": {
+    "sha256": "4633eaa53eed156bb6480ba76c4fad426236a3b4f7a345a77f12bd511c427a4f",
+    "bytes": 4132213,
+    "national_rows": 6069,
+    "rows": 191,
+    "ccn_count": 190
+  },
+  "2023": {
+    "sha256": "0412fb0050b58260b1c94d4d7cbe43e249d30f37deed9e6727df705fd648b878",
+    "bytes": 4155060,
+    "national_rows": 6109,
+    "rows": 189,
+    "ccn_count": 189
+  },
+  "2024": {
+    "sha256": "bde32414133a7b4ae0bb092654f805ad9d20335764cb4f91feeb4ca129c4e782",
+    "bytes": 4153389,
+    "national_rows": 6109,
+    "rows": 187,
+    "ccn_count": 187
+  }
+}

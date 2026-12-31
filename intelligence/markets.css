@@ -1,0 +1,92 @@
+.mc .mcLine,.mc .mcControls,.mc .mcActions,.mc .mcHHI,.mc .mcEq{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.mc .mcLine,.mc .mcHHI,.mc .mcEq{justify-content:space-between}
+.mc .mcPair{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:16px}
+.mc .mcControls{gap:8px}
+.mc .mcControls label,.mcCounter label{font-size:13px;color:#3e5964;font-weight:650}
+.mc .mcControls select{display:block;font-size:14px;font-weight:520;margin-top:3px;padding:6px 9px;min-height:35px;max-width:200px}
+.mc .mcYears{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.mc .mcYears button{text-align:left;padding:9px 11px 0;border-color:#cbdcde}
+.mc .mcYears button[aria-pressed=true]{color:white;background:#103345}
+.mc .mcYears span,.mc .mcYears b,.mc .mcYears i{display:block}
+.mc .mcYears span{font-size:13px}
+.mc .mcYears b{font-size:clamp(16px,1.7vw,22px)}
+.mc .mcYears i{height:5px;background:#1c9d8b;margin-top:8px;border-radius:3px 3px 0 0}
+.mc .mcYears button[aria-pressed=true] i{background:#93e4ce}
+.mc .mcMap{width:100%;display:block;border-radius:11px;background:#e2f1f6;margin:16px 0 8px;border:1px solid #c6d7dd}
+.mc .mcMap [role=button]{cursor:pointer}
+.mc .mcMap [role=button]:is(:hover,:focus) circle:last-child{stroke:#173247;stroke-width:3.5px}
+.mc .mcMap text{font:700 16px system-ui;fill:#123749}
+.mc .mcLegend{font-size:13px;font-weight:620;margin:8px 0 0}
+.mc .mcLoss{color:#ad4222}
+.mc .mcGain{color:#00665d}
+.mc .mcDetail p,.mc .mcCounter p,.mc .mcNotes p{font-size:14px}
+.mc .mcEq{background:#11394a;color:white;border-radius:10px;padding:14px 20px;gap:6px;margin:12px 0 6px}
+.mc .mcEq small{color:#a3e9da}
+.mc .mcEq b{display:block;font-size:21px}
+.mc .mcHHI{padding:12px 0 3px;margin-top:12px;border-top:1px solid #d6e3e3;font-size:14px;font-weight:640}
+.mc .mcHHI strong{color:#123849;font-size:20px}
+.mc .mcScroll{max-height:350px}
+.mc .mcDetail .mcScroll{max-height:215px}
+.mc .mcScroll button{font-size:13px;min-height:32px;padding:4px 10px}
+.mc .mcScroll small{display:block}
+.mc .mcHere td{background:#dff4ef;font-weight:650}
+.mc .mcScroll td:first-child{overflow-wrap:anywhere}
+.mc .mcRail{display:inline-block;width:86px;background:#e5efee;border-radius:6px;overflow:hidden;margin-right:14px;vertical-align:middle}
+.mc .mcRail span{background:#087567;display:block;height:8px}
+.mc .mcCounter{background:#e1f4ef}
+.mc .mcCounter label{display:block;padding-top:10px}
+.mc .mcCounter output{float:right}
+.mc .mcCounter input{display:block;accent-color:#00685e;width:100%;margin:0;padding:0}
+.mc .mcAmount{font-size:16px;color:#11394a;margin:10px 0}
+.mc .mcAmount b{font-size:32px;letter-spacing:-.04em;margin-right:6px}
+.mc .mcNotes summary{cursor:pointer;color:#103345;font-weight:650}
+.mc .mcTrail{margin-top:15px;border-top:1px solid #d5e4e5;padding-top:14px}
+.mc .mcTrail :is(p,td,th){font-size:13px}
+.mc .mcTrail :is(td,th){padding:6px 7px}
+.mc .mcTrail .mcControls label,.mc .mcCommunity .mcControls label{min-width:0}
+.mc .mcTrail .mcControls{display:block;max-width:100%}
+.mc .mcPeer{color:#315e95}
+.mc .mcTrack{min-width:58px;text-align:right;position:relative;isolation:isolate}
+.mc .mcTrack i{position:absolute;inset:0 auto 0 0;z-index:-1;background:#a0dccd;border-radius:3px}
+.mc .mcTrack .mcPeerBar{background:#bdd9f4}
+.mc .mcTrack span{padding-right:4px}
+.mcCommunity .mcPair{margin:18px 0 16px;gap:24px}
+.mcCommunity .mcPair>div,.mcCommunity .mcControls label{min-width:0}
+.mcCommunity .mcControls{align-items:flex-end}
+.mcCommunity .mcControls button{min-height:35px;padding:5px 10px}
+.mcCommunity p{font-size:14px}
+.mc .mcCounties path{cursor:pointer}
+.mc .mcCounties path:hover{stroke:#102e43;stroke-width:2px}
+.mc .mcScale{display:flex;flex-wrap:wrap;gap:5px 11px;font-size:12px;margin-bottom:6px}
+.mc .mcScale i{display:inline-block;vertical-align:middle;height:13px;width:13px;border-radius:2px;margin-right:4px}
+.mc .mcFacts{margin:8px 0}
+.mc .mcFacts>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;font-size:14px;padding:8px;border-bottom:1px solid #d5e4e5}
+.mc .mcFacts dt{flex:1 1 130px}
+.mc .mcFacts dd{margin:0;font-weight:680;text-align:right}
+.mc .mcActive{background:#e1f4ef}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes mcResize{from{r:var(--prior)}}
+ .mc .mcMoving{animation:mcResize .55s ease-out}
+}
+@media(max-width:980px){
+ .mc .mcPair{grid-template-columns:minmax(0,1fr);gap:0}
+ .mc .mcDetail .mcScroll{max-height:335px}
+}
+@media(max-width:640px){
+ .mc .mcYears{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .mc .mcYears button{padding:6px 9px 0}
+ .mc .mcControls{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ .mc .mcControls select{width:100%;padding-inline:5px}
+ .mc .mcLine,.mc .mcActions{gap:8px}
+ .mc .mcActions button{font-size:13px;padding-inline:8px}
+ .mc .mcEq{padding:12px 9px;gap:3px}
+ .mc .mcEq small{font-size:11px}
+ .mc .mcEq b{font-size:17px}
+ .mc .mcRail{display:none}
+ .mc :is(td,th){padding:7px 4px;font-size:12px}
+}
+@media print{
+ .mc .mcScroll,.mc .mcDetail .mcScroll{max-height:none;overflow:visible}
+ .mc .mcActions,.mc .mcControls,.mc .mcCounter input{display:none}
+ .mc .mcMap,.mc .mcYears,.mc .mcDetail,.mc .mcTrail,.mc .mcFacts{break-inside:avoid}
+}

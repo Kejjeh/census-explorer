@@ -1,0 +1,21 @@
+.pyGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(20px,5vw,60px);align-items:center}
+.pyLine{margin:12px 0}
+.pyLine>div:first-child{display:flex;justify-content:space-between;gap:8px}
+.pyTrack{height:9px;background:#e7eeee;border-radius:6px;overflow:hidden;margin-top:4px}
+.pyTrack i{display:block;background:var(--teal);height:100%;border-radius:6px}
+.pyLine:nth-child(2) i{background:#64a69b}
+.pyLine:nth-child(n+3) i{background:var(--blue)}
+.pyFocus{background:var(--wash);border-radius:12px;padding:18px}
+.pyFocus strong{display:block;font-size:1.8rem;letter-spacing:-.04em;color:var(--ink)}
+.pyFocus p,.pyFocus span{font-size:.9rem}
+.pyBox{margin-top:12px}
+.pyBox select,.pyBox label,[data-cohort]{max-width:100%}
+.pyBox label{display:grid;gap:4px;min-width:0}
+.pyBox .inline{align-items:end}
+.pyBox input{font-size:1rem;width:8em;padding:9px;border:1px solid #96acb2;border-radius:7px}
+.pyRead{margin:16px 0 6px}
+.pyCompare td span{display:block;background:linear-gradient(to right,#d8eee9,#d8eee9) left center no-repeat;padding:4px 8px;color:var(--ink)}
+.pyCompare th[scope=row]{text-align:left;white-space:normal;font-weight:500;min-width:150px}
+.pyCompare td:nth-child(2){width:32%;min-width:140px}
+.pyCompare .pyChosen{background:#eff8f5;box-shadow:inset 4px 0 var(--teal)}
+@media(max-width:720px){.pyGrid{grid-template-columns:1fr;gap:8px}.pyBox .inline{align-items:stretch}}

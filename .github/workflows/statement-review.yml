@@ -1,0 +1,23 @@
+name: Review public hospital audits
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/atlas-workbench]
+    paths: ['.github/workflows/statement-review.yml','census_explorer/statement_review.py']
+permissions:
+  contents: read
+jobs:
+  fetch:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Check public financial statements')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils
+          fi
+          python -B -m census_explorer.statement_review "$RUNNER_TEMP/statements" --fetch

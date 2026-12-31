@@ -512,8 +512,9 @@ def build_registry(inputs: dict, cfg: dict, *, rules: dict | None = None,
         }
         if kind == "Bed":
             mv = (r["Measure Value"] or "").strip()
-            whole = re.fullmatch(r"\d+", mv)
-            row["certified_beds"] = int(mv) if whole else None
+            # The state's v3 export writes a comma in counts of 1,000 or more.
+            whole = re.fullmatch(r"\d+|\d{1,3}(,\d{3})+", mv)
+            row["certified_beds"] = int(mv.replace(",", "")) if whole else None
             row["count_note"] = ("" if whole else
                                  "no count published" if not mv else
                                  "published value is not a whole number")

@@ -347,7 +347,8 @@ def _fetch_socrata(run: _Run, key: str, src: dict, cfg: dict) -> dict:
     run.keep(f"{key}:metadata", provider, "metadata", f"{key}.metadata.json", meta_resp,
              [f"Socrata view metadata for {ident}: column descriptions, "
               "attribution, license and update times."])
-    resp = run.get(f"{base}/api/views/{ident}/rows.csv?accessType=DOWNLOAD")
+    # rows.csv?accessType=DOWNLOAD has returned HTTP 410 on health.data.ny.gov since December 22, 2026.
+    resp = run.get(f"{base}/api/v3/views/{ident}/export.csv")
     header, rows, had_bom = decode_csv(resp.body)
     check_header(key, header, src["expected_header"])
     q = urllib.parse.urlencode({"$select": "count(*)"})

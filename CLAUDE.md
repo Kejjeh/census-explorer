@@ -4,17 +4,18 @@
 
 `AGENTS.md` (imported above) holds the review rules for census data here. They apply in full and win over anything below.
 
-## What this is
+## Hospital Intelligence
 
-A local, offline-first tool that turns a question about a place into a print-ready brief from
-official census data: 2019-2023 ACS five-year, every New York State county and census tract
-(New York City is the default five-borough view), with definitions, denominators, margins of
-error and provenance attached. Python 3.11+, **standard library only** (no third-party packages,
-no CDN); the browser UI is plain HTML/CSS/JS in `web/`. **Current state: working.** The census-only
-explorer is published on GitHub Pages (`gh-pages` `eb96a10`, built from `efc9ea1`). Hospital
-Explorer phase 1 is built and checked locally but **not published**; it waits for independent
-acceptance (`docs/HOSPITALS.md`, `docs/RELEASE_CHECKLIST.md`). There is no HANDOFF.md or glossary;
-`docs/DATA_HANDLING.md` is the record of data decisions.
+Start with [the shared development guide](docs/platform/DEVELOPMENT.md) and [handoff](docs/platform/HANDOFF.md).
+Use a dedicated task branch from `review/atlas-workbench`. Run `python -B -m census_explorer.hospital_preview`
+in a normal clone. The ledger and five-year model are review pages. Protect private inputs and leave
+production alone during development. The Census-only publishing instructions below cannot deploy the hospital application.
+
+## Census Explorer
+
+The original Census workflow builds briefs from 2019-2023 ACS five-year county and tract data.
+It uses Python 3.11+ and plain HTML, CSS and JS in `web/`. Hospital analytics have separate
+optional dependencies. See [data handling](docs/DATA_HANDLING.md).
 
 ## Commands (verified from repo root, Windows)
 
@@ -42,7 +43,7 @@ python -m census_explorer.cli serve --data-dir data/fixture-processed   # fixtur
 | Path | Role |
 |---|---|
 | `census_explorer/cli.py` | CLI entry point (`python -m census_explorer.cli <command>`) |
-| `census_explorer/retrieve/` | the **only** modules that touch the network (Summary File, API, boundaries, roster, hospitals) |
+| `census_explorer/retrieve/` | Census retrieval modules (Summary File, API, boundaries, roster, hospitals) |
 | `pipeline.py`, `dataset.py`, `measures.py`, `metadata.py` | build the analysis dataset from the cache; resolve cells from official metadata |
 | `sentinels.py`, `reference/` | Census annotation codes as meanings, never numbers |
 | `geography.py`, `shapefile.py`, `scope.py`, `selection.py` | string GEOIDs, join accounting, scope, one validated selection |
@@ -78,7 +79,7 @@ python -m census_explorer.cli serve --data-dir data/fixture-processed   # fixtur
 
 ## Skills for this repo
 
-Load these with the Skill tool when the situation comes up; the user does not need to ask.
+Use these optional helpers when installed. The repository instructions and tests work without them.
 
 | Situation in this repo | Skill |
 |---|---|
@@ -100,6 +101,18 @@ Load these with the Skill tool when the situation comes up; the user does not ne
 3. No new network call outside `census_explorer/retrieve/`; no new third-party dependency.
 4. `git diff --stat` -> only files you meant to change; nothing under `data/`, `artifacts/` or `site/`.
 
+## Check your work end to end
+
+Run the `verify` skill first (`node .claude/skills/verify/verify.mjs`, ~8 s, offline): it opens the real pages and uses them, the Census map and hospital directory on invented rows and Hospital Intelligence on the committed release. Expect `VERIFY PASSED`. What to build, how it should read and what is worth protecting: `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/SECURITY.md`.
+
+## Lessons from past mistakes
+
+When a review finds a mistake that could happen again, the fix PR adds a test for it. If a test can't catch it, the PR adds one line here instead. Keep this list short. Drop a line only when a test would catch the mistake anywhere it could happen again.
+
+- A site's current operating certificate is not its past one. A site that joined another certificate must not show that hospital's filings, in any view (#9, then #17 for two views the first fix missed). When a rule is added, list every view that reads the same data.
+- A skipped check looks green. Two release checks were failing while CI passed, because CI skipped them (#18).
+- Growth over years runs from each report's own fiscal year end, not from the calendar year (#10).
+
 ## Model routing
 
 Safe for Sonnet: docs, UI copy and CSS, adding offline tests, running the offline commands above,
@@ -109,3 +122,5 @@ Escalate to Opus: measures, denominators, universes and uncertainty; `compare.py
 geography joins and boundary vintages; `sentinels.py`; provenance, manifests and project pinning;
 `site.py` output contract; hospital registry rules; anything that conflicts with `AGENTS.md`
 or `docs/DATA_HANDLING.md`. Per `AGENTS.md`, state the files and why before editing more than two.
+
+For hospital branch ownership, financial safeguards and correction limits, follow the [shared decision log](docs/platform/DECISIONS.md). Keep release approval separate from verification.

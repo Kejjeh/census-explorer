@@ -1,0 +1,3 @@
+# Browser integrity checks and version queries depend on exact bytes.
+/intelligence/** text eol=lf
+/models/** text eol=lf
